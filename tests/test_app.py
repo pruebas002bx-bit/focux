@@ -305,3 +305,52 @@ def test_socket_exige_acceso_y_permiso():
     s1.emit("global_chat_send", {"sender_email": email2, "receiver_email": email2, "text": "hey"})
     dm = next(e for e in s2.get_received() if e["name"] == "global_chat_new_message")
     assert dm["args"][0]["sender_email"] == email
+
+
+def test_correo_repetido():
+    _, email = nuevo_usuario()
+    c = focux.app.test_client()
+    datos = {"firstName": "Otra", "lastName": "Vez", "password": "secreta123", "confirmPassword": "secreta123"}
+    for variante in (email, email.upper(), f"  {email} "):
+        r = c.post("/register", json={**datos, "email": variante})
+        assert r.status_code == 409 and r.json["duplicate"], variante
+    assert sql("SELECT COUNT(*) AS n FROM users WHERE LOWER(email) = %s", (email,))[0]["n"] == 1
+
+
+def test_registro_simultaneo_no_duplica():
+    import gevent
+    email = f"{uuid.uuid4().hex[:10]}@prueba.co"
+    datos = {"firstName": "A", "lastName": "B", "email": email, "password": "secreta123", "confirmPassword": "secreta123"}
+    tareas = [gevent.spawn(lambda: focux.app.test_client().post("/register", json=datos).status_code) for _ in range(5)]
+    gevent.joinall(tareas)
+    assert sorted(t.value for t in tareas) == [201, 409, 409, 409, 409]
+
+
+def test_registro_explica_si_no_hay_base(monkeypatch):
+    def sin_base():
+        raise focux.psycopg2.OperationalError('password authentication failed for user "focux"')
+    monkeypatch.setattr(focux, "get_db_connection", sin_base)
+    monkeypatch.setattr(focux.mantenimiento, "get_db_connection", sin_base)
+    r = focux.app.test_client().post("/register", json={
+        "firstName": "A", "lastName": "B", "email": "a@b.co", "password": "secreta123", "confirmPassword": "secreta123"})
+    assert r.status_code == 503 and "base de datos" in r.json["message"] and "authentication" not in r.json["message"]
+    base = admin().get("/admin/ia/estado").json["base"]
+    assert not base["conectada"] and "authentication" in base["detalle"]
+
+
+def test_borrar_todas_las_cuentas():
+    c, email = nuevo_usuario()
+    ruta = "/admin/cuentas/borrar-todas"
+    assert c.post(ruta, json={"confirmacion": "BORRAR TODO", "password": "admin-de-prueba"}).status_code == 401
+    a = admin()
+    assert a.post(ruta, json={"password": "admin-de-prueba"}).status_code == 400
+    assert a.post(ruta, json={"confirmacion": "BORRAR TODO", "password": "mala"}).status_code == 403
+    copia = a.get("/admin/cuentas/respaldo")
+    assert email in copia.get_data(as_text=True)
+    assert all("password" not in u for u in json.loads(copia.data)["users"])
+    asistentes = sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"]
+    assert a.post(ruta, json={"confirmacion": "borrar todo", "password": "admin-de-prueba"}).json["success"]
+    for tabla in ("users", "boards", "collaborators", "conversations", "direct_messages"):
+        assert sql(f"SELECT COUNT(*) AS n FROM {tabla}")[0]["n"] == 0, tabla
+    assert sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"] == asistentes
+    nuevo_usuario()

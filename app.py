@@ -23,6 +23,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 load_dotenv()
 
 import ia
+import mantenimiento
 import rutas_extra
 import seguridad
 from avisos import crear_notificaciones, enviar_telegram
@@ -192,8 +193,13 @@ def init_db():
         conn = get_db_connection()
         cur = conn.cursor()
         for command in commands:
-            cur.execute(command)
-        conn.commit()
+            # Cada tabla se guarda por separado: si una falla, las demás sí quedan creadas.
+            try:
+                cur.execute(command)
+                conn.commit()
+            except psycopg2.Error as e:
+                conn.rollback()
+                print(f"🚨 No se pudo crear una tabla: {e}\n{command}")
         cur.close()
         print("✅ Esquema de PostgreSQL (con tablas de admin) verificado/creado exitosamente.")
     except Exception as error:
@@ -206,6 +212,20 @@ def init_db():
 def migrate_database():
     """Añade columnas faltantes a tablas existentes para asegurar compatibilidad."""
     migrations = [
+        # Una base creada con una versión anterior puede no tener todas las columnas del registro.
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_date TEXT;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login TEXT;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS manager_id TEXT;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS access_expires_on TEXT;",
+        "ALTER TABLE users ALTER COLUMN password TYPE TEXT;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS created_date TEXT;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS updated_date TEXT;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS category TEXT;",
+        "ALTER TABLE collaborators ADD COLUMN IF NOT EXISTS permission_level TEXT NOT NULL DEFAULT 'editor';",
+        # Falla mientras existan correos repetidos; se crea al limpiar las cuentas.
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_correo_unico ON users (LOWER(TRIM(email)));",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT NULL;",
         "ALTER TABLE documents ADD COLUMN IF NOT EXISTS user_email TEXT;",
         "ALTER TABLE documents ADD COLUMN IF NOT EXISTS version TEXT;",
@@ -318,6 +338,10 @@ def get_available_databases():
             conn.close()
     return jsonify(success=True, databases=[{"filename": n, "display_name": n} for n in sorted(nombres)])
 
+def correo_repetido():
+    return jsonify(success=False, duplicate=True, message="Ya existe una cuenta con este correo. Inicia sesión."), 409
+
+
 @app.route('/register', methods=['POST'])
 def register():
     data = request.get_json()
@@ -340,9 +364,9 @@ def register():
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
+        cursor.execute("SELECT 1 FROM users WHERE LOWER(TRIM(email)) = %s", (email,))
         if cursor.fetchone():
-            return jsonify(success=False, message="El correo ya está registrado."), 409
+            return correo_repetido()
 
         now = datetime.now(timezone.utc).isoformat()
         cursor.execute(
@@ -371,10 +395,18 @@ def register():
         
         conn.commit()
         return jsonify(success=True, message="Registro exitoso"), 201
+    except psycopg2.errors.UniqueViolation as e:
+        conn.rollback()
+        if 'email' in str(e) or 'correo' in str(e):
+            # Dos registros con el mismo correo al mismo tiempo.
+            return correo_repetido()
+        mensaje, codigo = mantenimiento.explicar_error_de_base(e)
+        return jsonify(success=False, message=mensaje), codigo
     except Exception as e:
-        if conn: conn.rollback()
+        if conn and not conn.closed: conn.rollback()
         print(f"🚨 ERROR en /register: {e}")
-        return jsonify(success=False, message="Error interno del servidor."), 500
+        mensaje, codigo = mantenimiento.explicar_error_de_base(e)
+        return jsonify(success=False, message=mensaje), codigo
     finally:
         if conn: conn.close()
 
@@ -446,7 +478,8 @@ def login():
         return jsonify(success=True, message="Login exitoso", user=safe_user, first_login=first_login)
     except Exception as e:
         print(f"🚨 ERROR en /login: {e}")
-        return jsonify(success=False, message="Error interno del servidor."), 500
+        mensaje, codigo = mantenimiento.explicar_error_de_base(e)
+        return jsonify(success=False, message=mensaje), codigo
     finally:
         if conn: conn.close()
 
@@ -2273,6 +2306,7 @@ try:
     # --- LÍNEA AÑADIDA ---
     print("🔄 Ejecutando migraciones de base de datos...")
     migrate_database()
+    mantenimiento.mantener_despierto()
     # ---------------------
 
 except Exception as e:

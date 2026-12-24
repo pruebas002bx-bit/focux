@@ -538,11 +538,26 @@
                         showModal(loginModal);
                     }, 1500);
                 } else {
-                    throw new Error(data.message); // Lanza el error para ser atrapado abajo
+                    const fallo = new Error(data.message);
+                    fallo.repetido = data.duplicate;
+                    throw fallo; // Se muestra abajo
                 }
             } catch (error) {
                 clearInterval(interval); // Detener la animación también en caso de error
-                statusEl.textContent = `Error: ${error.message}`;
+                const sinRespuesta = error instanceof SyntaxError || error instanceof TypeError;
+                statusEl.textContent = sinRespuesta ? 'El servidor no respondió. Inténtalo en un minuto.' : error.message;
+                if (error.repetido) {
+                    const enlace = document.createElement('button');
+                    enlace.type = 'button';
+                    enlace.className = 'ml-1 underline';
+                    enlace.textContent = 'Ir a ingresar';
+                    enlace.addEventListener('click', () => {
+                        localStorage.setItem('registeredEmail', payload.email);
+                        hideModal(registerModal);
+                        showModal(loginModal);
+                    });
+                    statusEl.append(' ', enlace);
+                }
                 statusEl.className = 'text-sm text-center font-medium h-4 text-red-600';
                 // Volver a mostrar el botón y ocultar el progreso
                 progressContainer.classList.add('hidden');

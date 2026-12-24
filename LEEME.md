@@ -29,6 +29,7 @@ Necesitas tener instalados Python y Git en el computador.
 - `seguridad.py`: sesiones, contraseñas y límites de uso.
 - `db.py`: conexiones a la base de datos.
 - `avisos.py`: notificaciones.
+- `mantenimiento.py`: estado de la base, limpieza de cuentas y señal de actividad.
 - `static/focux.css`: colores de la marca. `portada.css`, `tablero.css` y `admin.css` ajustan cada zona.
 
 Si agregas clases nuevas de Tailwind en `templates/`, regenera los estilos:

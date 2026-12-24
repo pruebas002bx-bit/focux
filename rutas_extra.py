@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 from flask import Blueprint, Response, jsonify, request, session
 
 import ia
+import mantenimiento
 from avisos import crear_notificaciones, enviar_telegram
 from db import get_db_connection
 from seguridad import (
@@ -148,7 +149,7 @@ def estado_ia():
 @extra.get("/admin/ia/estado")
 def estado_ia_admin():
     return jsonify(
-        success=True, ia=ia.estado(),
+        success=True, ia=ia.estado(), base=mantenimiento.estado_de_la_base(),
         password_admin_propia=bool(os.getenv("ADMIN_PASSWORD")),
         telegram=bool(os.getenv("TELEGRAM_BOT_TOKEN")),
     )
@@ -619,6 +620,27 @@ def respaldar_base():
         ensure_ascii=False, indent=2, default=str,
     )
     return Response(contenido, mimetype="application/json")
+
+
+@extra.get("/admin/cuentas/respaldo")
+def respaldar_cuentas():
+    with cursor_db() as cur:
+        return Response(mantenimiento.respaldar_cuentas(cur), mimetype="application/json")
+
+
+@extra.post("/admin/cuentas/borrar-todas")
+def borrar_todas_las_cuentas():
+    """No se puede deshacer: pide la contraseña de administrador y escribir la confirmación."""
+    datos = cuerpo()
+    if excede_limite(f"borrar-cuentas:{request.remote_addr}", 5, 300):
+        raise Fallo("Demasiados intentos. Espera unos minutos.", 429)
+    if str(datos.get("confirmacion") or "").strip().upper() != "BORRAR TODO":
+        raise Fallo("Escribe BORRAR TODO para confirmar.")
+    if not password_admin_correcta(datos.get("password")):
+        raise Fallo("La contraseña de administrador no es correcta.", 403)
+    with cursor_db() as cur:
+        cuentas = mantenimiento.borrar_todas_las_cuentas(cur)
+    return jsonify(success=True, message=f"Se borraron {cuentas} cuentas con sus tableros y chats.")
 
 
 @extra.delete("/admin/focux-view/delete-<tipo>")

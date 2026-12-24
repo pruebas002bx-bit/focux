@@ -21,6 +21,17 @@
     .estado { grid-row: span 2; padding: 5px 11px; border-radius: 7px; font-size: .8125rem; font-weight: 600; background: #f3f4f6; color: #4b5563; white-space: nowrap; }
     .estado.bien { background: #dcfce7; color: #166534; }
     .estado.falta { background: #ffedd5; color: #9a3412; }
+    .peligro { margin-top: 32px; padding: 24px; background: #fff; border: 1px solid #fecaca; border-radius: 14px; }
+    .peligro h2 { font-size: 1.0625rem; font-weight: 650; }
+    .peligro p { margin: 6px 0 16px; color: #4b5563; max-width: 66ch; }
+    .peligro form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .peligro label { font-size: .875rem; font-weight: 600; }
+    .peligro input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 9px; font-size: .9375rem; }
+    .peligro button { justify-self: start; }
+    .peligro output { grid-column: 1 / -1; font-weight: 500; }
+    .peligro output.mal { color: #b91c1c; }
+    .peligro output.bien { color: #166534; }
+    @media (max-width: 560px) { .peligro form { grid-template-columns: 1fr; } }
     @media (max-width: 560px) { .fila { grid-template-columns: 1fr; } .estado { grid-row: auto; justify-self: start; } }
   </style>
 <link rel="stylesheet" href="/static/focux.css">
@@ -34,6 +45,21 @@
     <div id="servicios" aria-live="polite">
       <div class="fila"><h2>Consultando el servidor</h2><span class="estado">Un momento</span><p>&nbsp;</p></div>
     </div>
+
+    <section class="peligro">
+      <h2>Borrar todas las cuentas</h2>
+      <p>Elimina a todos los usuarios con sus tableros, notas, documentos y chats. No se puede deshacer. Antes de borrar se descarga un respaldo, que no incluye las contraseñas ni los archivos PDF. Los asistentes y los mensajes de FOCUX se conservan.</p>
+      <form id="form-borrar">
+        <label>Contraseña de administrador
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <label>Escribe BORRAR TODO
+          <input type="text" name="confirmacion" required autocomplete="off">
+        </label>
+        <button class="btn danger" type="submit">Descargar respaldo y borrar</button>
+        <output id="resultado-borrar"></output>
+      </form>
+    </section>
   </main>
   <script>
     const contenedor = document.getElementById('servicios');
@@ -57,7 +83,16 @@
         const respuesta = await fetch('/admin/ia/estado');
         const datos = await respuesta.json();
         const ia = datos.ia || {};
+        const base = datos.base || {};
         contenedor.replaceChildren(
+          crearFila({
+            titulo: 'Base de datos',
+            bien: base.conectada,
+            etiqueta: base.conectada ? 'Conectada' : 'Sin conexión',
+            texto: base.conectada
+              ? `${base.usuarios} usuarios y ${base.tableros} tableros. Correos repetidos: ${base.repetidas}.`
+              : `Nadie puede registrarse ni entrar. Revisa DATABASE_URL en Render y que la base siga activa. Detalle: ${base.detalle}`
+          }),
           crearFila({
             titulo: 'Inteligencia artificial',
             bien: ia.activa,
@@ -90,6 +125,43 @@
         }));
       }
     }
+
+    document.getElementById('form-borrar').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const formulario = evento.currentTarget;
+      const datos = Object.fromEntries(new FormData(formulario));
+      const boton = formulario.querySelector('button');
+      const resultado = document.getElementById('resultado-borrar');
+      const avisar = (texto, clase) => { resultado.textContent = texto; resultado.className = clase; };
+      if (datos.confirmacion.trim().toUpperCase() !== 'BORRAR TODO') {
+        return avisar('Escribe BORRAR TODO para confirmar.', 'mal');
+      }
+      boton.disabled = true;
+      avisar('Descargando el respaldo…', '');
+      try {
+        const copia = await fetch('/admin/cuentas/respaldo');
+        if (!copia.ok) throw new Error('No se pudo descargar el respaldo, así que no se borró nada.');
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(await copia.blob());
+        enlace.download = `focux-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+        enlace.click();
+        avisar('Borrando las cuentas…', '');
+        const respuesta = await fetch('/admin/cuentas/borrar-todas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+        const final = await respuesta.json();
+        if (!final.success) throw new Error(final.message);
+        formulario.reset();
+        avisar(final.message, 'bien');
+        cargarEstado();
+      } catch (error) {
+        avisar(error.message, 'mal');
+      } finally {
+        boton.disabled = false;
+      }
+    });
     cargarEstado();
   </script>
 </body>
