@@ -384,9 +384,9 @@ def tablero_de_prueba():
     return c, email, bid
 
 
-def test_asistente_lee_el_tablero_y_propone_cambios(monkeypatch):
+def test_asistente_lee_el_tablero_y_solo_lo_cambia_si_se_lo_piden(monkeypatch):
     c, email, bid = tablero_de_prueba()
-    enviado = {}
+    enviado, pidio = {}, [False]
     acciones = [
         {"tipo": "crear_columna", "titulo": "Arduino"},
         {"tipo": "crear_tarjeta", "columna": "Arduino", "titulo": "Riego", "descripcion": "<script>x</script>", "inicio": "2027-01-09", "fin": "mal"},
@@ -400,10 +400,12 @@ def test_asistente_lee_el_tablero_y_propone_cambios(monkeypatch):
 
     def preguntar(mensajes, **k):
         enviado["sistema"] = mensajes[0]["content"]
-        return json.dumps({"respuesta": "Te propongo esto.", "acciones": acciones})
+        return json.dumps({"pidio": pidio[0], "respuesta": "Listo.", "acciones": acciones})
 
     monkeypatch.setattr(ia, "preguntar", preguntar)
     peticion = {"assistant_id": f"x-{bid}", "message": "organiza", "board_id": bid, "hoy": "2027-01-08"}
+    assert c.post("/chat/ask", json=peticion).json["acciones"] == []   # la persona no pidió cambios
+    pidio[0] = True
     r = c.post("/chat/ask", json=peticion)
     assert r.status_code == 200, r.json
     assert "C1 columna «Ideas» (1 tarjetas)" in enviado["sistema"] and "T1 «Comprar sensores» | Tres DHT22" in enviado["sistema"]
@@ -413,7 +415,7 @@ def test_asistente_lee_el_tablero_y_propone_cambios(monkeypatch):
     assert tarjeta["columna"] == columna["columna"] and tarjeta["inicio"] == tarjeta["fin"] == "2027-01-09"
     assert "<script>" not in tarjeta["descripcion"]
     assert (movida["tarjeta"], movida["columna"], borrada["tarjeta"]) == ("t-1", "b", "t-2")
-    # Proponer no cambia nada por sí solo.
+    # El servidor no escribe: los cambios los aplica la página.
     tablero = next(b for b in c.get(f"/boards?email={email}").json["boards"] if b["id"] == bid)
     assert len(tablero["data"]["cards"]) == 2 and len(tablero["data"]["columns"]) == 2
 

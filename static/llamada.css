@@ -177,17 +177,44 @@
 /* Llamada con asistentes de IA */
 .de-ia .ll-escena { display: flex; gap: 14px; }
 .ia-quienes { flex: 1; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; gap: 22px 44px; padding: 20px; border-radius: 16px; background: #1e242e; text-align: center; overflow-y: auto; }
-.ia-asistente { display: grid; justify-items: center; gap: 20px; max-width: 220px; }
+.ia-asistente { display: grid; justify-items: center; gap: 8px; max-width: 280px; }
 .ia-asistente b { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
-.ia-orbe { position: relative; display: grid; place-items: center; width: 132px; height: 132px; margin: 16px; }
-.ia-orbe::before, .ia-orbe::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--fx-naranja); opacity: .14; transition: opacity .3s; }
-.ia-orbe::after { inset: -15px; opacity: .07; }
-.ia-orbe .fx-avatar { position: relative; z-index: 1; width: 112px; height: 112px; }
-#llamada .ia-orbe .fx-avatar svg { width: 46px; height: 46px; }
-.de-ia[data-estado=habla] .ia-asistente:is(.turno, :only-of-type) .ia-orbe::before { animation: ia-habla .9s ease-in-out infinite alternate; }
-.de-ia[data-estado=habla] .ia-asistente:is(.turno, :only-of-type) .ia-orbe::after { animation: ia-habla .9s .18s ease-in-out infinite alternate; }
-.de-ia[data-estado=piensa] .ia-asistente:is(.turno, :only-of-type) .ia-orbe::before { background: none; border: 3px solid var(--fx-naranja); border-right-color: transparent; opacity: .9; animation: girar 1.1s linear infinite; }
-@keyframes ia-habla { to { transform: scale(1.16); opacity: .3; } }
+/* El tamaño de todo el personaje sale de --rostro. */
+.ia-quienes { --rostro: 232px; }
+.en-grupo .ia-quienes { --rostro: 168px; }
+.mostrando .ia-quienes { --rostro: 124px; }
+.ia-orbe { position: relative; width: var(--rostro); height: var(--rostro); margin: calc(var(--rostro) * .1); }
+.ia-orbe::before, .ia-orbe::after { content: ''; position: absolute; inset: -5%; border-radius: 50%; background: var(--fx-naranja); opacity: .16; transition: opacity .3s; }
+.ia-orbe::after { inset: -11%; opacity: .07; }
+.ia-rostro { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+#llamada .rostro { display: block; width: 100%; height: 100%; }
+.de-ia[data-estado=habla] .activo .ia-orbe::before { animation: ia-habla .9s ease-in-out infinite alternate; }
+.de-ia[data-estado=habla] .activo .ia-orbe::after { animation: ia-habla .9s .18s ease-in-out infinite alternate; }
+.de-ia[data-estado=piensa] .activo .ia-orbe::before { background: none; border: 3px solid var(--fx-naranja); border-right-color: transparent; opacity: .9; animation: girar 1.1s linear infinite; }
+@keyframes ia-habla { to { transform: scale(1.07); opacity: .28; } }
+
+/* Gestos: cada parte gira o se mueve en las medidas del dibujo. */
+.r-cabeza { transform-origin: 100px 150px; transition: transform .6s ease; animation: r-respira 5.5s ease-in-out infinite; }
+.r-mirada, .r-cejas { transition: transform .35s ease; }
+.r-parpado { animation: r-parpado 4.6s linear infinite; }
+.r-pestana { transform-origin: 100px 97px; animation: r-pestana 4.6s linear infinite; }
+.ia-asistente:nth-child(2n) :is(.r-parpado, .r-pestana) { animation-duration: 5.7s; }
+.ia-asistente:nth-child(3n) :is(.r-parpado, .r-pestana) { animation-duration: 3.9s; }
+.ia-asistente:nth-child(2n) .r-cabeza { animation-delay: -2.4s; }
+.de-ia[data-estado=escucha] .r-cabeza { animation: r-asiente 6.5s ease-in-out infinite; }
+.de-ia[data-estado=escucha] .r-cejas { transform: translateY(-1.2px); }
+.de-ia[data-estado=habla] .activo .r-cabeza { animation: r-habla 3.4s ease-in-out infinite; }
+.de-ia[data-estado=habla] .activo .r-cejas { animation: r-cejas 2.9s ease-in-out infinite; }
+.de-ia[data-estado=piensa] .activo .r-cabeza { transform: rotate(3deg); animation: none; }
+.de-ia[data-estado=piensa] .activo .r-mirada { transform: translate(2.4px, -2.2px); }
+.de-ia[data-estado=piensa] .activo .r-cejas { transform: translateY(-2.4px); }
+@keyframes r-respira { 50% { transform: translateY(.9px) rotate(-.5deg); } }
+@keyframes r-asiente { 0%, 55%, 100% { transform: rotate(-1.6deg); } 28% { transform: rotate(-.4deg); } 63% { transform: rotate(-1.6deg) translateY(2px); } 70% { transform: rotate(-1.6deg); } 77% { transform: rotate(-1.6deg) translateY(1.6px); } }
+@keyframes r-habla { 0%, 100% { transform: rotate(-1deg); } 22% { transform: rotate(1.4deg) translateY(1px); } 47% { transform: rotate(.2deg) translateY(-.6px); } 73% { transform: rotate(-2deg) translateY(1.2px); } }
+@keyframes r-cejas { 0%, 38%, 58%, 100% { transform: none; } 47% { transform: translateY(-2.2px); } }
+@keyframes r-parpado { 0%, 95.4% { opacity: 0; } 95.5%, 98.9% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes r-pestana { 0%, 95.4% { transform: none; } 95.5%, 98.9% { transform: scaleY(-.6); } 99%, 100% { transform: none; } }
+
 .ia-estado { flex: 0 0 100%; color: #fdba74; font-size: .9375rem; font-weight: 600; }
 .de-ia[data-estado=silencio] .ia-estado { color: #fca5a5; }
 .ia-subtitulo { flex: 0 0 100%; min-height: 3.2em; margin: -10px 0 0; padding: 0 max(0px, 50% - 320px); font-size: 1.125rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -195,9 +222,6 @@
 .ia-muestra { position: relative; flex: 2.4; min-width: 0; border-radius: 16px; overflow: hidden; background: #0b0e13; }
 .ia-muestra video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .ia-muestra.espejo video { transform: scaleX(-1); }
-.mostrando .ia-orbe { width: 84px; height: 84px; margin: 10px; }
-.mostrando .ia-orbe .fx-avatar { width: 70px; height: 70px; }
-#llamada.mostrando .ia-orbe .fx-avatar svg { width: 30px; height: 30px; }
 .mostrando .ia-asistente { gap: 8px; }
 .mostrando .ia-quienes { gap: 14px 20px; }
 .mostrando .ia-subtitulo { margin-top: -4px; font-size: 1rem; }
@@ -206,15 +230,14 @@
 .de-ia aside input[type=text]::placeholder { color: #94a3b8; }
 .de-ia aside form button { flex: none; display: grid; place-items: center; width: 42px; border-radius: 9px; background: var(--fx-naranja-3); color: #fff; }
 .de-ia .ll-frase .propuesta { margin: 10px 0 14px; font-size: .875rem; }
-.de-ia .ll-frase .propuesta b { display: inline; margin: 0; color: var(--fx-naranja-3); font-size: inherit; }
+.de-ia .ll-frase .propuesta b:not(.borrar) { display: inline; margin: 0; color: var(--fx-naranja-3); font-size: inherit; }
+#llamada .propuesta li { display: block; padding: 10px 15px; }
 #llamada.de-ia > footer button { min-width: 96px; }
 #llamada.de-ia.mini > footer button { min-width: 0; }
 .de-ia.mini .ia-quienes { gap: 4px; padding: 6px 12px; border-radius: 0; align-content: center; overflow: hidden; }
 .de-ia.mini .ia-asistente { gap: 0; }
-.de-ia.mini .ia-asistente ~ .ia-asistente:not(.turno), .de-ia.mini .ia-asistente:has(~ .turno), .de-ia.mini .ia-asistente b, .de-ia.mini .ia-muestra, .de-ia.mini .ia-estado { display: none; }
-.de-ia.mini .ia-orbe { width: 58px; height: 58px; margin: 8px; }
-.de-ia.mini .ia-orbe .fx-avatar { width: 48px; height: 48px; }
-#llamada.de-ia.mini .ia-orbe .fx-avatar svg { width: 22px; height: 22px; }
+.de-ia.mini .ia-asistente ~ .ia-asistente:not(.activo), .de-ia.mini .ia-asistente:has(~ .activo), .de-ia.mini .ia-asistente b, .de-ia.mini .ia-muestra, .de-ia.mini .ia-estado { display: none; }
+.de-ia.mini .ia-quienes { --rostro: 92px; }
 .de-ia.mini .ia-subtitulo { min-height: 0; max-height: 2.9em; margin: 0; overflow: hidden; font-size: .8125rem; line-height: 1.45; }
 #llamada.de-ia.mini :is(.ia-fila, aside) { display: none; }
 #llamada.de-ia.mini > footer :is([data-hacer=texto], [data-hacer=voz], [data-hacer=camara]) { display: none; }
@@ -224,14 +247,11 @@
     .de-ia .ll-escena { flex-direction: column; }
     #llamada.de-ia > footer button { min-width: 0; }
     .ia-muestra { flex: 1.3; }
-    .mostrando .ia-orbe { width: 60px; height: 60px; }
-    .mostrando .ia-orbe .fx-avatar { width: 50px; height: 50px; }
-    .en-grupo:not(.mini) .ia-quienes { gap: 16px 10px; padding: 16px 10px; }
+    .de-ia:not(.mini) .ia-quienes { --rostro: 208px; }
+    .de-ia.mostrando:not(.mini) .ia-quienes { --rostro: 92px; }
+    .de-ia.en-grupo:not(.mini) .ia-quienes { --rostro: 88px; gap: 16px 10px; padding: 16px 10px; }
     .en-grupo:not(.mini) .ia-asistente { width: 30%; gap: 6px; }
     .en-grupo:not(.mini) .ia-asistente b { font-size: .8125rem; }
-    .en-grupo:not(.mini) .ia-orbe { width: 68px; height: 68px; }
-    .en-grupo:not(.mini) .ia-orbe .fx-avatar { width: 56px; height: 56px; }
-    #llamada.en-grupo:not(.mini) .ia-orbe .fx-avatar svg { width: 26px; height: 26px; }
     .en-grupo .ia-subtitulo { margin-top: 0; }
     .de-ia.mini .ia-subtitulo { display: none; }
 }

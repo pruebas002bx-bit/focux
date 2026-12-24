@@ -63,7 +63,7 @@ Las imágenes y los archivos se guardan en la base de datos, porque el disco gra
 - `app.py`: páginas, tableros, usuarios y chat en tiempo real.
 - `rutas_extra.py`: documentos, notificaciones, Telegram y administración.
 - `ia.py`: modelos de IA y textos que se les envían.
-- `tablero_ia.py`: lo que los asistentes leen del tablero y los cambios que pueden proponer.
+- `tablero_ia.py`: lo que los asistentes leen del tablero y los cambios que hacen cuando la persona los pide.
 - `planes.py`: plus de IA, con las versiones y los cupos de tableros y asistentes de cada cuenta.
 - `seguridad.py`: sesiones, contraseñas y límites de uso.
 - `db.py`: conexiones a la base de datos.
@@ -71,6 +71,7 @@ Las imágenes y los archivos se guardan en la base de datos, porque el disco gra
 - `cuenta.py`: recuperar la contraseña, confirmar el correo y elegir los avisos.
 - `chat.py`: buscar personas, solicitudes para conectarse, chats individuales, grupos y chat del tablero, con archivos, tablas y mensajes fijados. Su pantalla está en `static/chat.js`.
 - `reuniones.py`: videollamadas de los chats, permisos para entrar, notas y resumen de la IA. Su pantalla está en `static/llamada.js` y `static/llamada.css`, y `static/voz.js` pasa la voz a texto.
+- `static/rostros.js`: personajes ilustrados de los asistentes y el movimiento de la boca.
 - `static/llamada-asistente.js`: llamadas de voz con los asistentes, que también ven la pantalla o la cámara.
 - `static/graficos.js`: tablas y gráficos del chat, y la ventana para crearlos.
 - `cambios.py`: lo que pasa al guardar un tablero (papelera, menciones, repeticiones, dependencias y automatizaciones).

@@ -51,6 +51,5 @@ a.fx-boton { display: block; box-sizing: border-box; margin-top: 20px; text-alig
 .fx-avatar[data-tono="5"] { background: #cffafe; color: #155e75; }
 .fx-avatar.resto { background: #e5e7eb; color: #374151; }
 
-/* Asistentes de IA: placa cuadrada con icono, para distinguirlos de las personas */
-.fx-avatar.asistente { border-radius: 28%; background: #1f2937; color: #fff; }
-.fx-avatar.asistente svg { width: 56%; height: 56%; }
+/* Asistentes de IA: retrato cuadrado, para distinguirlos de las personas */
+.fx-avatar.asistente { border-radius: 28%; }

@@ -3172,6 +3172,7 @@
 <link rel="stylesheet" href="/static/tablero.css">
 <link rel="stylesheet" href="/static/llamada.css">
 <script src="/static/focux.js"></script>
+<script src="/static/rostros.js"></script>
 <script src="/static/herramientas.js"></script>
 <script src="/static/graficos.js"></script>
 <script src="/static/voz.js"></script>
@@ -7466,7 +7467,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function botonAccesoTablero() {
         const activo = iaVeTablero();
-        return `<button type="button" class="acceso-tablero" role="switch" aria-checked="${activo}" title="Si está activo, el asistente lee el tablero abierto. Los cambios siempre los apruebas tú."><span>Ve mi tablero</span><i></i></button>`;
+        return `<button type="button" class="acceso-tablero" role="switch" aria-checked="${activo}" title="Si está activo, el asistente lee el tablero abierto. Solo hace cambios cuando se los pides."><span>Ve mi tablero</span><i></i></button>`;
     }
 
     document.getElementById('ai-chat-view').addEventListener('click', (e) => {
@@ -7483,7 +7484,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const ESTADOS_PROPUESTA = {
-        aplicada: 'Cambios aplicados', descartada: 'Propuesta descartada', deshecha: 'Cambios deshechos', reemplazada: 'Reemplazada por una propuesta más reciente',
+        pendiente: 'Sin aplicar', aplicada: 'Cambios aplicados', deshecha: 'Cambios deshechos',
     };
 
     function detalleDePropuesta(a) {
@@ -7504,18 +7505,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return { nombre, lineas };
     }
 
-    // Le recuerda a la IA qué propuso y qué decidió la persona.
+    // Le recuerda a la IA qué cambió y si la persona lo deshizo.
     function notaDePropuesta(propuesta) {
         if (!propuesta) return '';
         const resumen = propuesta.acciones.slice(0, 8).map(a => `${VERBOS_PROPUESTA[a.tipo]} «${detalleDePropuesta(a).nombre}»`).join(', ');
-        return `\n[Propuesta ${propuesta.estado}: ${resumen}]`;
-    }
-
-    function reemplazarPropuestasPendientes(historial) {
-        historial.filter(m => m.propuesta?.estado === 'pendiente').forEach(m => {
-            m.propuesta.estado = 'reemplazada';
-            m.propuesta.repintar?.();
-        });
+        return `\n[${ESTADOS_PROPUESTA[propuesta.estado]}: ${resumen}]`;
     }
 
     function crearPropuesta(propuesta) {
@@ -7525,48 +7519,37 @@ document.addEventListener('DOMContentLoaded', () => {
             const pendiente = propuesta.estado === 'pendiente';
             caja.dataset.estado = propuesta.estado;
             caja.innerHTML = `
-                <header>Cambios propuestos en «${escaparHTML(propuesta.boardName)}»</header>
-                <ul>${propuesta.acciones.map((a, i) => {
+                <header>Cambios en «${escaparHTML(propuesta.boardName)}»</header>
+                <ul>${propuesta.acciones.map(a => {
                     const { nombre, lineas } = detalleDePropuesta(a);
-                    return `<li class="${a.omitida ? 'omitida' : ''}"><label>
-                        <input type="checkbox" data-indice="${i}" ${a.omitida ? '' : 'checked'} ${pendiente ? '' : 'disabled'}>
-                        <span><b class="verbo ${a.tipo === 'borrar_tarjeta' ? 'borrar' : ''}">${VERBOS_PROPUESTA[a.tipo]}</b> <strong>${escaparHTML(nombre)}</strong>
-                        ${lineas.map(l => `<small>${escaparHTML(l)}</small>`).join('')}</span></label></li>`;
+                    return `<li><b class="verbo ${a.tipo === 'borrar_tarjeta' ? 'borrar' : ''}">${VERBOS_PROPUESTA[a.tipo]}</b> <strong>${escaparHTML(nombre)}</strong>
+                        ${lineas.map(l => `<small>${escaparHTML(l)}</small>`).join('')}</li>`;
                 }).join('')}</ul>
                 <footer>
-                    ${pendiente ? '<button type="button" class="aplicar"></button><button type="button" class="descartar">Descartar</button>' : `<span>${ESTADOS_PROPUESTA[propuesta.estado]}</span>`}
-                    ${propuesta.estado === 'aplicada' ? '<button type="button" class="deshacer">Deshacer</button>' : ''}
+                    <span>${ESTADOS_PROPUESTA[propuesta.estado]}</span>
+                    ${propuesta.estado === 'aplicada' ? '<button type="button" class="deshacer">Deshacer</button>' : pendiente ? '<button type="button" class="aplicar">Reintentar</button>' : ''}
                     <p role="status">${escaparHTML(aviso)}</p>
                 </footer>`;
             const aplicar = caja.querySelector('.aplicar');
-            const contar = () => {
-                const n = propuesta.acciones.filter(a => !a.omitida).length;
-                aplicar.textContent = n === 1 ? 'Aplicar 1 cambio' : `Aplicar ${n} cambios`;
-                aplicar.disabled = n === 0;
-            };
-            if (aplicar) {
-                contar();
-                aplicar.onclick = () => resolverPropuesta(propuesta, caja, aplicarPropuesta);
-                caja.querySelector('.descartar').onclick = () => { propuesta.estado = 'descartada'; propuesta.repintar(); };
-                caja.querySelector('ul').onchange = (e) => {
-                    propuesta.acciones[e.target.dataset.indice].omitida = !e.target.checked;
-                    e.target.closest('li').classList.toggle('omitida', !e.target.checked);
-                    contar();
-                };
-            }
+            if (aplicar) aplicar.onclick = () => resolverPropuesta(propuesta, caja, aplicarPropuesta);
             const deshacer = caja.querySelector('.deshacer');
             if (deshacer) deshacer.onclick = () => resolverPropuesta(propuesta, caja, deshacerPropuesta);
         };
-        propuesta.repintar();
+        propuesta.repintar(propuesta.aviso);
         return caja;
     }
 
     async function resolverPropuesta(propuesta, caja, accion) {
-        if (currentBoardId !== propuesta.boardId) return propuesta.repintar(`Abre el tablero «${propuesta.boardName}» para hacer este cambio.`);
-        if (currentUserPermissionLevel !== 'editor') return propuesta.repintar('Necesitas permiso de editor en este tablero.');
-        caja.querySelectorAll('button, input').forEach(x => { x.disabled = true; });
-        propuesta.repintar(await accion(propuesta));
+        caja?.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        propuesta.aviso = currentBoardId !== propuesta.boardId ? `Abre el tablero «${propuesta.boardName}» para hacer este cambio.`
+            : currentUserPermissionLevel !== 'editor' ? 'Necesitas permiso de editor en este tablero.'
+            : await accion(propuesta);
+        propuesta.repintar?.(propuesta.aviso);
     }
+
+    /* «Deshazlo» o «deshacer los cambios», como frase completa. */
+    const PIDE_DESHACER = /^(?:(?:no|por favor) )?(?:deshaz|deshazlo|deshazlos|deshacer|deshacerlo)(?: (?:el|los|ese|esos|eso|este|estos|esto|lo ultimo))?(?: ultimos?)?(?: cambios?)?(?: por favor)?$/;
+    const pideDeshacer = texto => PIDE_DESHACER.test(texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim());
 
     // Guarda y, solo si el servidor lo aceptó, avisa a las demás personas del tablero.
     async function guardarCambiosDeIA(respaldo, avisos) {
@@ -7606,7 +7589,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const columnaReal = id => columnsConfig.find(c => c.id === (nuevasColumnas[id] || id));
         const alFinal = columnId => 1 + Math.max(-1, ...[...cardDataStore.values()].filter(t => t.columnId === columnId).map(t => t.order || 0));
 
-        for (const a of propuesta.acciones.filter(x => !x.omitida)) {
+        for (const a of propuesta.acciones) {
             const tarjeta = a.tarjeta && cardDataStore.get(a.tarjeta);
             const columna = a.columna && columnaReal(a.columna);
             const falta = (a.tarjeta && !tarjeta) || (a.columna && a.tipo !== 'crear_columna' && !columna);
@@ -7724,7 +7707,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!chatHistories[assistant.id]) {
         chatHistories[assistant.id] = [{ 
             sender: 'ai', 
-            content: iaVeTablero() ? 'Hola, ¿en qué te ayudo? Puedo ver el tablero que tienes abierto y proponerte cambios; tú decides si se aplican.' : 'Hola, ¿en qué te ayudo?',
+            content: iaVeTablero() ? 'Hola, ¿en qué te ayudo? Puedo ver el tablero que tienes abierto y, si me lo pides, crear o cambiar tarjetas.' : 'Hola, ¿en qué te ayudo?',
             assistant_id: assistant.id 
         }];
       }
@@ -7816,6 +7799,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const userMsgObj = { sender: 'user', content: userMessage, assistant_id: null };
         appendAiChatMessage(userMsgObj, messagesContainer);
 
+        const ultimo = pideDeshacer(userMessage) && currentHistory.findLast(m => m.propuesta?.estado === 'aplicada');
+        if (ultimo) {
+            const { propuesta } = ultimo;
+            await resolverPropuesta(propuesta, null, deshacerPropuesta);
+            const assistant = assistantsToAsk.find(a => a.id === ultimo.assistant_id) || assistantsToAsk[0];
+            const reply = propuesta.estado === 'deshecha' ? 'Listo, el tablero quedó como estaba.' : propuesta.aviso;
+            appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id }, messagesContainer);
+            return [{ assistant, reply }];
+        }
+
         const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '...', escribiendo: true, assistant_id: enReunion ? null : assistantsToAsk[0].id }, messagesContainer, false);
         
         const unifiedHistory = currentHistory.map(msg => ({ 
@@ -7877,10 +7870,14 @@ document.addEventListener('DOMContentLoaded', () => {
         
         typingIndicator.remove();
 
-        responses.forEach(({ assistant, reply, propuesta }) => {
-            if (propuesta) reemplazarPropuestasPendientes(currentHistory);
-            appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id, propuesta }, messagesContainer);
-        });
+        for (const r of responses) {
+            // La persona ya lo pidió: se aplica de una vez y se puede deshacer.
+            if (r.propuesta) {
+                await resolverPropuesta(r.propuesta, null, aplicarPropuesta);
+                if (r.propuesta.estado !== 'aplicada') r.reply = `No pude hacer el cambio. ${r.propuesta.aviso}`;
+            }
+            appendAiChatMessage({ sender: 'ai', content: r.reply, assistant_id: r.assistant.id, propuesta: r.propuesta }, messagesContainer);
+        }
         return responses;
     }
 
@@ -11455,7 +11452,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return askAssistant(texto, asistentes, caja, { imagen, alElegir });
         },
         crearPropuesta,
-        aplicarPropuesta: (propuesta, caja) => resolverPropuesta(propuesta, caja, aplicarPropuesta),
         alEntrar: () => chatBox.classList.remove('abierto'),
         alSalir(hilo) {
             const caja = document.getElementById('ai-active-chat-messages');

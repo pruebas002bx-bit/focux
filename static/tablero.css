@@ -546,24 +546,19 @@ path.zona:hover { opacity: .85; }
 .propuesta header { padding: 11px 15px; border-bottom: 1px solid var(--fx-linea); font-weight: 600; }
 .propuesta ul { max-height: 380px; overflow-y: auto; }
 .propuesta li + li { border-top: 1px solid #f1f5f9; }
-.propuesta label { display: flex; gap: 11px; padding: 10px 15px; cursor: pointer; }
-.propuesta:not([data-estado="pendiente"]) label { cursor: default; }
-.propuesta input { flex: none; width: 17px; height: 17px; margin-top: 2px; accent-color: var(--fx-naranja-3); }
-.propuesta label > span { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.propuesta li { padding: 10px 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .propuesta strong { font-weight: 600; }
 .propuesta small { display: block; margin-top: 2px; color: #64748b; font-size: .8125rem; }
 .propuesta .verbo { color: var(--fx-naranja-3); font-weight: 600; }
 .propuesta .verbo.borrar { color: #b91c1c; }
-.propuesta .omitida label > span { opacity: .5; }
 .propuesta footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 15px; border-top: 1px solid var(--fx-linea); background: #f9fafb; }
 .propuesta footer > span { color: #475569; font-weight: 600; }
 .propuesta[data-estado="aplicada"] footer > span { color: #15803d; }
 .propuesta footer button { padding: 8px 14px; border-radius: 8px; font-size: .8438rem; font-weight: 600; }
 .propuesta .aplicar { background: var(--fx-naranja-3); color: #fff; }
 .propuesta .aplicar:hover { background: var(--fx-naranja-4); }
-.propuesta .aplicar:disabled { opacity: .5; cursor: not-allowed; }
-.propuesta .descartar, .propuesta .deshacer { border: 1px solid #d1d5db; background: #fff; color: #374151; }
-.propuesta .descartar:hover, .propuesta .deshacer:hover { background: #f1f5f9; }
+.propuesta .deshacer { border: 1px solid #d1d5db; background: #fff; color: #374151; }
+.propuesta .deshacer:hover { background: #f1f5f9; }
 .propuesta footer p { flex: 1 1 100%; color: #b45309; font-size: .8125rem; }
 .propuesta footer p:empty { display: none; }
 @media (max-width: 760px) { .acceso-tablero span { display: none; } .propuesta ul { max-height: none; } }

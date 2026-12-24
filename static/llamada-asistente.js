@@ -1,7 +1,7 @@
 /* Llamada de voz con uno o varios asistentes de IA. La persona habla, el asistente responde en voz alta y ve
    la pantalla o la cámara que le muestren en el momento de cada pregunta.
    No usa el servicio de video: la voz del asistente la pone el navegador. Los estilos están en llamada.css. */
-function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearPropuesta, aplicarPropuesta, alEntrar, alSalir }) {
+function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearPropuesta, alEntrar, alSalir }) {
   const e = escaparHTML;
   const trazo = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICONO = {
@@ -39,21 +39,41 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     if (lista.length && lista.at(-1).length + f.length < 90) lista[lista.length - 1] += f; else lista.push(f);
     return lista;
   }, []);
-  function vozDe(indice) {
-    const lista = voces(), elegida = lista.find(v => v.voiceURI === gustos.voz);
-    if (!indice) return elegida || lista[0];
-    const otras = lista.filter(v => v !== (elegida || lista[0]));
-    return otras[(indice - 1) % otras.length] || lista[0];
+  // Las voces no dicen si son de hombre o mujer; se reconocen por su nombre.
+  const GENERO_VOZ = {
+    f: /salome|sabina|helena|laura|elvira|dalia|paulina|monica|mónica|marisol|angelica|angélica|francisca|elena|camila|catalina|valentina|ximena|paloma|lucia|lucía|isabela|soledad|google|female|mujer/i,
+    m: /gonzalo|raul|raúl|pablo|jorge|juan|diego|alvaro|álvaro|tomas|tomás|carlos|enrique|alonso|lorenzo|mateo|sebastian|sebastián|emilio|rodrigo|andres|andrés|\bmale|hombre/i,
+  };
+  /* La voz que eligió la persona, o una que vaya con el personaje. En una reunión se reparten para que suenen distinto. */
+  function vozDe(asistente, asistentes) {
+    const lista = voces(), genero = Rostros.genero(asistente);
+    const elegida = lista.find(v => v.voiceURI === gustos.voces?.[asistente.id]);
+    if (elegida) return { voz: elegida, tono: 1 };
+    const propias = lista.filter(v => GENERO_VOZ[genero].test(v.name));
+    const iguales = asistentes.filter(a => Rostros.genero(a) === genero), puesto = iguales.indexOf(asistente);
+    if (propias.length) return { voz: propias[puesto % propias.length], tono: 1 + Math.floor(puesto / propias.length) * .08 };
+    return { voz: lista[0], tono: genero === 'm' ? .8 : 1.12 };
   }
-  function decirFrase(texto, voz) {
+  function decirFrase(texto, { voz, tono }, boca) {
     return new Promise(si => {
+      const velocidad = gustos.velocidad || 1.05;
+      let reserva, arranque;
+      const terminar = completa => { clearTimeout(reserva); clearTimeout(arranque); boca.callar(completa); si(); };
+      boca.preparar(texto, velocidad);
+      if (!voz) { // sin voz en español, el texto se lee en pantalla
+        boca.empezar();
+        reserva = setTimeout(terminar, 900 + texto.length * 60);
+        return;
+      }
       const f = new SpeechSynthesisUtterance(texto);
-      if (voz) f.voice = voz;
-      f.lang = voz?.lang || 'es-CO';
-      f.rate = gustos.velocidad || 1.05;
-      // A veces el navegador no avisa que terminó de hablar.
-      const reserva = setTimeout(si, 3000 + texto.length * 130);
-      f.onend = f.onerror = () => { clearTimeout(reserva); si(); };
+      Object.assign(f, { voice: voz, lang: voz.lang, rate: velocidad, pitch: tono });
+      // A veces el navegador no avisa que empezó a hablar, o que terminó.
+      reserva = setTimeout(terminar, 3000 + texto.length * 130);
+      arranque = setTimeout(() => boca.empezar(), 900);
+      f.onstart = () => boca.empezar();
+      f.onboundary = ev => { boca.empezar(); boca.palabra(ev.charIndex); };
+      f.onend = () => terminar(true);
+      f.onerror = () => terminar();
       decirFrase.actual = f; // si nadie la guarda, algunos navegadores la borran antes de terminar
       parlante.speak(f);
     });
@@ -72,7 +92,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     const puedeCompartir = Boolean(navigator.mediaDevices?.getDisplayMedia);
     const inicio = Date.now();
     let estado = 'abre', micPrendido = true, micro = null, muestra = null, turno = 0, cerrada = false;
-    let dicho = '', parcial = '', espera, panel = false, mini = false, hablando = asistentes[0], propuesta = null, lineas = [];
+    let dicho = '', parcial = '', espera, panel = false, mini = false, hablando = asistentes[0], lineas = [];
 
     const el = document.createElement('section');
     el.id = 'llamada';
@@ -86,7 +106,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
         <button type="button" class="ll-icono" data-hacer="achicar"></button></header>
       <div class="ll-cuerpo"><div class="ll-escena">
           <div class="ia-muestra" hidden><video autoplay playsinline muted></video><div class="b-nombre"><span></span></div></div>
-          <div class="ia-quienes">${asistentes.map(a => `<div class="ia-asistente" data-id="${e(a.id)}"><div class="ia-orbe">${avatarAsistenteHTML(a)}</div><b>${e(a.name)}</b></div>`).join('')}
+          <div class="ia-quienes">${asistentes.map(a => `<div class="ia-asistente" data-id="${e(a.id)}"><div class="ia-orbe"><div class="ia-rostro">${Rostros.dibujar(a)}</div></div><b>${e(a.name)}</b></div>`).join('')}
             <p class="ia-estado"></p><p class="ia-subtitulo"></p><div class="ia-fila"><button type="button" class="ll-secundario" data-hacer="interrumpir" hidden>Interrumpir</button></div></div>
         </div><aside hidden><header><h3>Conversación</h3><button type="button" class="ll-icono" data-hacer="texto" aria-label="Cerrar">${ICONO.cerrar}</button></header>
           <div class="ll-panel"></div><form><input type="text" placeholder="También puedes escribir" aria-label="Escribirle al asistente" maxlength="2000" autocomplete="off"><button type="submit" aria-label="Enviar">${ICONO.enviar}</button></form></aside></div>
@@ -94,6 +114,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       <footer>${boton('mic', 'mic', 'Micrófono')}${boton('camara', 'camara', 'Cámara')}${puedeCompartir ? boton('pantalla', 'pantalla', 'Compartir') : ''}
         ${boton('texto', 'texto', 'Conversación')}${boton('voz', 'voz', 'Voz')}${boton('salir', 'colgar', 'Salir', 'class="ll-salir"')}</footer>`;
     const $ = s => el.querySelector(s);
+    const rostros = new Map([...el.querySelectorAll('.ia-asistente')].map((x, i) => [asistentes[i], Rostros.vivo(x)]));
     const marcar = (accion, clase, si) => $(`footer [data-hacer=${accion}]`)?.classList.toggle(clase, si);
 
     function pintar() {
@@ -101,7 +122,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       $('[data-estado]').textContent = ESTADOS[visible];
       $('.ia-estado').textContent = ESTADOS[visible];
       el.dataset.estado = visible;
-      el.querySelectorAll('.ia-asistente').forEach(x => x.classList.toggle('turno', enGrupo && ['piensa', 'habla'].includes(estado) && x.dataset.id === String(hablando.id)));
+      el.querySelectorAll('.ia-asistente').forEach(x => { const suyo = ['piensa', 'habla'].includes(estado) && x.dataset.id === String(hablando.id); x.classList.toggle('activo', suyo); });
       $('[data-hacer=interrumpir]').hidden = estado !== 'habla';
       const mic = $('footer [data-hacer=mic]');
       if (mic.dataset.icono !== String(micPrendido)) { mic.querySelector('svg').outerHTML = micPrendido ? ICONO.mic : ICONO.sinMic; mic.dataset.icono = micPrendido; }
@@ -137,6 +158,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     function abrirPanel(si) {
       panel = si;
       $('aside').hidden = !si;
+      if (si) aviso('');
       $('.ll-panel').scrollTop = $('.ll-panel').scrollHeight;
       pintar();
     }
@@ -210,44 +232,21 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       return lienzo.toDataURL('image/jpeg', .75);
     }
 
-    const ORDEN = /^(?:(?:si|dale|listo|bueno|por favor) )?(aplica|aplicar|aplicalo|aplicalos|descarta|descartar|descartalo|descartalos)(?: (?:el|los|ese|esos|este|estos))?(?: cambios?)?(?: por favor)?$/;
-    const llano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
-
     async function preguntar(texto) {
       const mio = ++turno;
       subtitulo(texto);
       anotar('Tú', texto);
-      const orden = propuesta?.datos.estado === 'pendiente' && llano(texto).match(ORDEN)?.[1];
-      if (orden) return cumplir(orden, mio);
       pasarA('piensa');
       const imagen = foto();
       const respuestas = await responder(texto, { asistentes, hilo, imagen, alElegir(a) { hablando = a; pintar(); } });
       for (const r of respuestas) {
         if (cerrada) return;
         hablando = r.assistant;
-        let caja = null;
-        if (r.propuesta) {
-          caja = crearPropuesta(r.propuesta);
-          propuesta = { datos: r.propuesta, caja };
-        }
-        anotar(r.assistant.name, r.reply, caja);
-        if (caja) abrirPanel(true);
+        anotar(r.assistant.name, r.reply, r.propuesta ? crearPropuesta(r.propuesta) : null);
+        if (r.propuesta?.estado === 'aplicada' && !panel) aviso('El tablero cambió. Para volver atrás di «deshazlo» o abre Conversación.');
         if (mio !== turno) return;
-        await decir(`${r.reply}${caja ? ' Si estás de acuerdo, di: aplica los cambios.' : ''}`, mio);
+        await decir(r.reply, mio);
       }
-      if (mio === turno && !cerrada) pasarA('escucha');
-    }
-
-    async function cumplir(orden, mio) {
-      pasarA('piensa');
-      const { datos, caja } = propuesta;
-      if (orden.startsWith('descarta')) caja.querySelector('.descartar')?.click();
-      else await aplicarPropuesta(datos, caja);
-      const problema = caja.querySelector('footer p')?.textContent;
-      const respuesta = datos.estado === 'aplicada' ? `Listo, ya quedó en el tablero. ${problema || ''}`.trim() : datos.estado === 'descartada' ? 'De acuerdo, no cambio nada.' : problema || 'No pude aplicar los cambios.';
-      anotar(hablando.name, respuesta);
-      if (mio !== turno) return;
-      await decir(respuesta, mio);
       if (mio === turno && !cerrada) pasarA('escucha');
     }
 
@@ -255,11 +254,10 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       const frases = enFrases(paraDecir(texto));
       if (cerrada || !frases.length) return;
       pasarA('habla');
-      const voz = parlante && vozDe(asistentes.indexOf(hablando));
+      const voz = vozDe(hablando, asistentes), boca = rostros.get(hablando);
       for (const frase of frases) {
         subtitulo(frase.trim());
-        if (parlante) await decirFrase(frase, voz);
-        else await new Promise(si => setTimeout(si, 900 + frase.length * 55));
+        await decirFrase(frase, voz, boca);
         if (mio !== turno || cerrada) return;
       }
       subtitulo('');
@@ -268,6 +266,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     function interrumpir() {
       turno++;
       parlante?.cancel();
+      rostros.forEach(r => r.callar());
       subtitulo('');
       pasarA('escucha');
     }
@@ -312,17 +311,20 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     // Ajustes de la voz
 
     function ajustes() {
-      const lista = voces(), actual = vozDe(0);
-      const v = ventana('Voz del asistente', lista.length
-        ? `<label>Voz<select name="voz">${lista.map(x => `<option value="${e(x.voiceURI)}"${x === actual ? ' selected' : ''}>${e(x.name.replace(/^Microsoft |Online |\(Natural\) /g, ''))}</option>`).join('')}</select></label>
+      const lista = voces();
+      const opciones = actual => lista.map(x => `<option value="${e(x.voiceURI)}"${x === actual ? ' selected' : ''}>${e(x.name.replace(/^Microsoft |Online |\(Natural\) /g, ''))}</option>`).join('');
+      const v = ventana(enGrupo ? 'Voces de los asistentes' : 'Voz del asistente', lista.length
+        ? `${asistentes.map((a, i) => `<label>${enGrupo ? e(a.name) : 'Voz'}<select data-quien="${i}">${opciones(vozDe(a, asistentes).voz)}</select></label>`).join('')}
           <label>Velocidad<select name="velocidad">${[[.9, 'Lenta'], [1.05, 'Normal'], [1.25, 'Rápida']].map(([n, t]) => `<option value="${n}"${n === (gustos.velocidad || 1.05) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
           <p class="nota">Las voces las pone tu navegador. Microsoft Edge suele tener las más naturales.</p>`
         : '<p class="vacio">Este dispositivo no tiene una voz en español. Las respuestas aparecen escritas. Prueba con Microsoft Edge o Chrome.</p>');
       v.contenido.addEventListener('change', async ev => {
-        recordar({ [ev.target.name]: ev.target.name === 'voz' ? ev.target.value : Number(ev.target.value) });
+        const quien = asistentes[ev.target.dataset.quien];
+        recordar(quien ? { voces: { ...gustos.voces, [quien.id]: ev.target.value } } : { velocidad: Number(ev.target.value) });
         if (estado !== 'escucha') return;
         // La muestra no debe entrar por el micrófono.
         const mio = ++turno;
+        hablando = quien || hablando;
         await decir('Así voy a sonar.', mio);
         if (mio === turno && !cerrada) pasarA('escucha');
       });
@@ -338,6 +340,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       clearInterval(segundero);
       parlante?.cancel();
       escucha.terminar().finally(() => micro?.stop());
+      rostros.forEach(r => r.apagar());
       dejarDeMostrar();
       despierta?.release().catch(() => {});
       removeEventListener('pagehide', callar);
