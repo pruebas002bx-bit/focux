@@ -6,12 +6,15 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <title>Focux</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/fuentes.css">
   <link rel="stylesheet" href="/static/focux.css">
 </head>
 <body class="fx-centrado">
   <main class="fx-tarjeta">
-    <a class="fx-marca" href="/"><img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onerror="this.remove()">Focux</a>
+    <a class="fx-marca" href="/" aria-label="Focux, inicio"><img src="/static/logo.svg" alt=""></a>
   {% if modo == 'clave' %}
     <h1>Elige una contraseña nueva</h1>
     <p>Es para la cuenta {{ email }}.</p>

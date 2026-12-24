@@ -68,8 +68,8 @@ def url_publica():
     return (os.getenv("URL_PUBLICA") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8080").rstrip("/")
 
 
-# El mismo logo de la página. En los correos tiene que ser una dirección pública.
-LOGO = "https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png"
+# Los correos no muestran SVG: llevan el logo en PNG, desde la dirección pública de FOCUX.
+LOGO = "/static/logo-correo.png"
 _plantillas = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")), autoescape=True)
 
 
@@ -77,7 +77,7 @@ def html_del_correo(titulo, texto, boton=None, nota=None, motivo=None, mostrar_e
     return _plantillas.get_template("correo.html").render(
         titulo=titulo, parrafos=[p.strip() for p in texto.split("\n\n") if p.strip()] or [titulo], boton=boton, nota=nota,
         mostrar_enlace=mostrar_enlace, motivo=motivo or "Recibes este correo porque tienes una cuenta en Focux.",
-        logo=LOGO, sitio=url_publica(), anio=datetime.now().year,
+        logo=url_publica() + LOGO, sitio=url_publica(), anio=datetime.now().year,
     )
 
 

@@ -28,6 +28,7 @@ sys.stdout.reconfigure(line_buffering=True)
 
 import ia
 import cambios
+import chat  # agrega sus rutas a rutas_extra
 import cuenta
 import herramientas  # noqa: F401  (agrega sus rutas a rutas_extra)
 import mantenimiento
@@ -53,6 +54,11 @@ rutas_extra.registrar(app, socketio)
 
 ZONA_COLOMBIA = timezone(timedelta(hours=-5))
 active_users = {}
+
+
+@app.route('/favicon.ico')
+def favicon():
+    return app.send_static_file('favicon.ico')
 
 
 @app.after_request
@@ -275,6 +281,7 @@ def migrate_database():
             huella TEXT PRIMARY KEY, email TEXT NOT NULL, tipo TEXT NOT NULL, vence TIMESTAMPTZ NOT NULL
         );""",
         "CREATE TABLE IF NOT EXISTS envios (clave TEXT PRIMARY KEY, fecha TIMESTAMPTZ NOT NULL DEFAULT now());",
+        *chat.MIGRACIONES,
     ]
     conn = None
     try:
@@ -664,30 +671,6 @@ def remove_collaborator(board_id):
         if conn: conn.close()
 
 # ############################################################################
-# # SECCIÓN 3.5: NUEVAS RUTAS Y FUNCIONES AUXILIARES PARA CHATS PERSONALES   #
-# ############################################################################
-
-def get_conversation_id(email1, email2):
-    """Crea un ID de conversación consistente y ordenado para dos emails."""
-    return "__".join(sorted([email1.lower().strip(), email2.lower().strip()]))
-
-@app.route('/users/directory', methods=['GET'])
-def get_user_directory():
-    """Devuelve una lista de todos los usuarios para iniciar nuevos chats."""
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT id, first_name, last_name, email FROM users")
-        users = [dict(row) for row in cursor.fetchall()]
-        return jsonify(success=True, users=users)
-    except Exception as e:
-        print(f"🚨 ERROR en /users/directory: {e}")
-        return jsonify(success=False, message="Error interno del servidor."), 500
-    finally:
-        if conn: conn.close()
-
-# ############################################################################
 # # SECCIÓN 4: SOCKET.IO PARA COMUNICACIÓN EN TIEMPO REAL
 # ############################################################################
 
@@ -763,34 +746,6 @@ def get_collaborator_status(data):
 # --- FIN DEL BLOQUE CORREGIDO ---
 
 
-@socketio.on('new_chat_message')
-def handle_new_chat_message(data):
-    """Recibe, guarda y retransmite un mensaje de chat de un tablero."""
-    board_id = data.get('board_id')
-    if en_sala(board_id) and str(data.get('message') or '').strip():
-        data['user_email'] = session['email']
-        # Añade la hora del servidor para consistencia
-        data['timestamp'] = datetime.now(timezone.utc).isoformat()
-        
-        # Guardar el mensaje en la base de datos (¡muy importante!)
-        conn = None
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute(
-                "INSERT INTO board_chats (board_id, user_email, user_name, message, timestamp) VALUES (%s, %s, %s, %s, %s)",
-                (board_id, data.get('user_email'), data.get('user_name'), data.get('message'), data['timestamp'])
-            )
-            conn.commit()
-        except Exception as e:
-            print(f"🚨 ERROR guardando mensaje de chat: {e}")
-        finally:
-            if conn: conn.close()
-            
-        # Emite el mensaje a todos en la sala del tablero
-        emit('chat_message_received', data, room=str(board_id))
-
-
 # ############################################################################
 # # SECCIÓN 4.5: NUEVOS HANDLERS DE SOCKET.IO PARA CHATS PERSONALES          #
 # ############################################################################
@@ -802,195 +757,6 @@ def handle_subscribe(data):
     if email:
         join_room(email)
         active_users.setdefault(request.sid, {'email': email, 'board_id': None})
-
-@socketio.on('global_chat_list_conversations')
-def handle_list_conversations(data):
-    """Obtiene y envía la lista de conversaciones personales para un usuario."""
-    user_email = session.get('email')
-    if not user_email:
-        return
-    
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        # Esta consulta es más compleja para ser eficiente:
-        # 1. Encuentra todas las conversaciones del usuario.
-        # 2. Para cada una, obtiene el último mensaje.
-        # 3. Cuenta los mensajes no leídos.
-        # 4. Obtiene el nombre del otro participante.
-        query = """
-            WITH UserConversations AS (
-                SELECT DISTINCT conv_id,
-                       CASE WHEN sender_email = %s THEN receiver_email ELSE sender_email END AS peer_email
-                FROM direct_messages
-                WHERE sender_email = %s OR receiver_email = %s
-            ),
-            LastMessage AS (
-                SELECT conv_id, text, ts,
-                       ROW_NUMBER() OVER(PARTITION BY conv_id ORDER BY ts DESC) as rn
-                FROM direct_messages
-            ),
-            UnreadCounts AS (
-                SELECT conv_id, COUNT(*) as unread_count
-                FROM direct_messages
-                WHERE receiver_email = %s AND is_read = 0
-                GROUP BY conv_id
-            )
-            SELECT
-                uc.conv_id,
-                uc.peer_email,
-                u.first_name || ' ' || u.last_name AS peer_name,
-                lm.text AS last_message,
-                lm.ts AS last_ts,
-                COALESCE(ucnt.unread_count, 0) AS unread_count
-            FROM UserConversations uc
-            LEFT JOIN LastMessage lm ON uc.conv_id = lm.conv_id AND lm.rn = 1
-            LEFT JOIN UnreadCounts ucnt ON uc.conv_id = ucnt.conv_id
-            LEFT JOIN users u ON uc.peer_email = u.email
-            ORDER BY lm.ts DESC;
-        """
-        cursor.execute(query, (user_email, user_email, user_email, user_email))
-        conversations = [dict(row) for row in cursor.fetchall()]
-        
-        emit('global_chat_conversations', {'conversations': conversations})
-    except Exception as e:
-        print(f"🚨 ERROR en 'global_chat_list_conversations': {e}")
-        traceback.print_exc()
-    finally:
-        if conn: conn.close()
-
-@socketio.on('global_chat_start')
-def handle_start_conversation(data):
-    """Carga el historial de una conversación específica."""
-    user_email = session.get('email')
-    partner_email = data.get('partner_email')
-    if not user_email or not partner_email:
-        return
-
-    conv_id = get_conversation_id(user_email, partner_email)
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        cursor.execute(
-            "SELECT dm.*, u.first_name || ' ' || u.last_name as sender_name FROM direct_messages dm "
-            "JOIN users u ON dm.sender_email = u.email WHERE conv_id = %s ORDER BY ts ASC", (conv_id,)
-        )
-        messages = [dict(row) for row in cursor.fetchall()]
-
-        cursor.execute("SELECT first_name, last_name, email FROM users WHERE email = %s", (partner_email,))
-        partner = cursor.fetchone()
-        if not partner:
-            return
-        partner_info = dict(partner)
-
-        emit('global_chat_history', {
-            'conv_id': conv_id,
-            'peer_name': f"{partner_info['first_name']} {partner_info['last_name']}",
-            'peer_email': partner_info['email'],
-            'messages': messages
-        })
-        
-        # Marcar mensajes como leídos
-        cursor.execute(
-            "UPDATE direct_messages SET is_read = 1 WHERE conv_id = %s AND receiver_email = %s",
-            (conv_id, user_email)
-        )
-        conn.commit()
-
-    except Exception as e:
-        print(f"🚨 ERROR en 'global_chat_start': {e}")
-    finally:
-        if conn: conn.close()
-        
-
-@socketio.on('global_chat_send')
-def handle_global_chat_send(data):
-    """Guarda un nuevo mensaje y lo retransmite a ambos participantes."""
-    sender_email = session.get('email')
-    receiver_email = seguridad.normalizar(data.get('receiver_email'))
-    text = data.get('text')
-    if not all([sender_email, receiver_email, text]): return
-    
-    conv_id = get_conversation_id(sender_email, receiver_email)
-    now = datetime.now(timezone.utc).isoformat()
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        cursor.execute(
-            "INSERT INTO conversations (id, participants_json, last_ts) VALUES (%s, %s, %s) ON CONFLICT (id) DO UPDATE SET last_ts = EXCLUDED.last_ts",
-            (conv_id, json.dumps(sorted([sender_email, receiver_email])), now)
-        )
-
-        cursor.execute(
-            "INSERT INTO direct_messages (conv_id, sender_email, receiver_email, text, ts, is_read) VALUES (%s, %s, %s, %s, %s, 0) RETURNING *",
-            (conv_id, sender_email, receiver_email, text, now)
-        )
-        new_message = dict(cursor.fetchone())
-        conn.commit()
-        
-        message_payload = {**new_message, 'sender_name': data.get('sender_name', sender_email)}
-        
-        # Emite a ambos participantes, lo cual es correcto.
-        emit('global_chat_new_message', message_payload, room=sender_email)
-        emit('global_chat_new_message', message_payload, room=receiver_email)
-    except Exception as e:
-        if conn: conn.rollback()
-        print(f"🚨 ERROR en 'global_chat_send': {e}")
-        traceback.print_exc()
-    finally:
-        if conn: conn.close()
-
-
-@socketio.on('mark_general_chat_read')
-def handle_mark_as_read(data):
-    """Marca mensajes de una conversación como leídos para un usuario."""
-    conv_id = data.get('conv_id')
-    user_email = session.get('email')
-    if not conv_id or not user_email: return
-    
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "UPDATE direct_messages SET is_read = 1 WHERE conv_id = %s AND receiver_email = %s AND is_read = 0",
-            (conv_id, user_email)
-        )
-        conn.commit()
-    except Exception as e:
-        if conn: conn.rollback()
-        print(f"🚨 ERROR en 'mark_general_chat_read': {e}")
-    finally:
-        if conn: conn.close()
-
-@app.route('/boards/<int:board_id>/chat', methods=['GET'])
-def get_board_chat_history(board_id):
-    """Obtiene el historial de chat para un tablero específico."""
-    email = session['email']
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT 1 FROM collaborators WHERE board_id = %s AND user_email = %s", (board_id, email))
-        if not cursor.fetchone():
-            return jsonify(success=False, message="Acceso denegado a este chat."), 403
-
-        cursor.execute("SELECT * FROM board_chats WHERE board_id = %s ORDER BY timestamp ASC", (board_id,))
-        messages = [dict(row) for row in cursor.fetchall()]
-        return jsonify(success=True, messages=messages)
-    except psycopg2.errors.UndefinedTable:
-        return jsonify(success=True, messages=[]) # Devuelve vacío si la tabla aún no existe
-    except Exception as e:
-        print(f"🚨 ERROR en GET /boards/{board_id}/chat: {e}")
-        return jsonify(success=False, message="Error interno del servidor."), 500
-    finally:
-        if conn: conn.close()
-
 
 @app.route('/boards', methods=['GET'])
 def get_boards():
@@ -2267,94 +2033,6 @@ def update_board(board_id):
     finally:
         if conn: conn.close()
 
-
-@socketio.on('global_chat_delete_conversation')
-def handle_delete_conversation(data):
-    """Elimina permanentemente una conversación y todos sus mensajes."""
-    conv_id = data.get('conv_id')
-    user_email = session.get('email')
-    if not all([conv_id, user_email]): return
-
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        
-        # Verificamos que el usuario sea participante para seguridad
-        cursor.execute(
-            "SELECT 1 FROM conversations WHERE id = %s AND participants_json::jsonb ? %s",
-            (conv_id, user_email)
-        )
-        if cursor.fetchone():
-            # ON DELETE CASCADE se encargará de los mensajes en direct_messages
-            cursor.execute("DELETE FROM conversations WHERE id = %s", (conv_id,))
-            conn.commit()
-            
-            # Notifica al cliente que la eliminación fue exitosa para que refresque su lista
-            emit('conversation_deleted', {'conv_id': conv_id})
-            
-    except Exception as e:
-        if conn: conn.rollback()
-        print(f"🚨 ERROR en 'global_chat_delete_conversation': {e}")
-    finally:
-        if conn: conn.close()
-
-
-@socketio.on('global_chat_clear_conversation')
-def handle_clear_conversation(data):
-    """Elimina todos los mensajes de una conversación, pero la mantiene en la lista."""
-    conv_id = data.get('conv_id')
-    user_email = session.get('email')
-    if not all([conv_id, user_email]): return
-
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-
-        # Verificamos que el usuario sea participante
-        cursor.execute(
-            "SELECT 1 FROM conversations WHERE id = %s AND participants_json::jsonb ? %s",
-            (conv_id, user_email)
-        )
-        if cursor.fetchone():
-            cursor.execute("DELETE FROM direct_messages WHERE conv_id = %s", (conv_id,))
-            
-            # Actualizamos el timestamp para que no aparezca con mensaje antiguo
-            cursor.execute("UPDATE conversations SET last_ts = %s WHERE id = %s", (datetime.now(timezone.utc).isoformat(), conv_id))
-            
-            conn.commit()
-
-            # Notifica al cliente para que actualice la vista
-            emit('conversation_cleared', {'conv_id': conv_id})
-
-    except Exception as e:
-        if conn: conn.rollback()
-        print(f"🚨 ERROR en 'global_chat_clear_conversation': {e}")
-    finally:
-        if conn: conn.close()
-
-
-@app.route('/direct-chats/partners', methods=['GET'])
-def get_chat_partners():
-    email = request.args.get('me', '').lower().strip()
-    conn = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("""
-            SELECT DISTINCT
-                CASE WHEN sender_email = %s THEN receiver_email ELSE sender_email END as partner_email
-            FROM direct_messages
-            WHERE sender_email = %s OR receiver_email = %s
-        """, (email, email, email))
-        partners = [row['partner_email'] for row in cursor.fetchall()]
-        return jsonify(success=True, partners=partners)
-    except Exception as e:
-        print(f"🚨 ERROR en GET /direct-chats/partners: {e}")
-        return jsonify(success=False, message="Error interno del servidor"), 500
-    finally:
-        if conn: conn.close()
 
 @app.route('/focux_messages', methods=['GET'])
 def get_active_focux_messages():

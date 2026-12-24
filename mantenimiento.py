@@ -15,6 +15,7 @@ CORREO = "LOWER(TRIM(email))"
 # Datos de las personas. Se conservan los asistentes del panel, los mensajes de FOCUX,
 # los tableros creados con IA desde el panel y la configuración de cada base.
 TABLAS_DE_CUENTAS = (
+    "chat_archivos", "chat_miembros", "chat_grupo_mensajes", "chat_grupos", "chat_bloqueos", "chat_contactos",
     "papelera", "actividad", "enlaces_correo", "envios",
     "user_notifications", "assistant_sharing", "direct_messages", "conversations", "board_chats",
     "board_references", "document_files", "documents", "notes", "collaborators", "boards", "users",
@@ -51,10 +52,10 @@ def estado_de_la_base():
 
 
 def respaldar_cuentas(cur):
-    """Copia en JSON de lo que se va a borrar, sin contraseñas ni el contenido de los PDF."""
+    """Copia en JSON de lo que se va a borrar, sin contraseñas ni el contenido de los archivos."""
     copia = {}
     for tabla in TABLAS_DE_CUENTAS:
-        if tabla == "document_files":
+        if tabla in ("document_files", "chat_archivos"):
             continue
         cur.execute(f"SELECT * FROM {tabla}")
         copia[tabla] = [{k: v for k, v in dict(fila).items() if k != "password"} for fila in cur.fetchall()]

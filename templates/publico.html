@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>{{ tablero or 'Enlace no disponible' }} | Focux</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/fuentes.css">
   <link rel="stylesheet" href="/static/focux.css">
   <link rel="stylesheet" href="/static/publico.css">
@@ -12,6 +15,7 @@
 {% if not tablero %}
 <body class="fx-centrado">
   <main class="fx-tarjeta">
+    <a class="fx-marca" href="/" aria-label="Focux, inicio"><img src="/static/logo.svg" alt=""></a>
     <h1>Este enlace ya no está disponible</h1>
     <p>Quien lo compartió lo desactivó o lo cambió. Pídele uno nuevo.</p>
   </main>
@@ -47,7 +51,7 @@
     </section>
     {% endfor %}
   </main>
-  <footer>Vista de solo lectura hecha con <a href="/">Focux</a></footer>
+  <footer><img src="/static/logo.svg" alt="" width="28" height="28">Vista de solo lectura hecha con <a href="/">Focux</a></footer>
 </body>
 {% endif %}
 </html>

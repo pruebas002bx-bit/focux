@@ -14,6 +14,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 ADMIN_HASH_ANTERIOR = "scrypt:32768:8:1$deyiXoe6o23fAPr8$ba4f54081fd3b322867ef2d23e827fa4143b755b02afd4791589021248199316676a5f568e157a7ef65c629dac93ff5e276b34fd05af86ca3830b928f29e9c5c"
 
 RUTAS_PUBLICAS = {
+    "/favicon.ico",
     "/", "/index.html", "/Index.html", "/Tablero.html", "/health", "/login", "/register", "/logout",
     "/focux_messages", "/admin/available-databases", "/admin/login",
     "/cuenta/recuperar", "/cuenta/restablecer", "/cuenta/confirmar", "/cuenta/reenviar",

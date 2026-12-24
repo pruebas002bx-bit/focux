@@ -328,8 +328,9 @@ def _buscar_documento(cur, doc_id, editar=False):
 
 PAGINA_CLAVE = """<!DOCTYPE html><html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Documento protegido · Focux</title>
+<link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/static/focux.css"><body class="fx-centrado"><form method="post" class="fx-tarjeta">
-<h1>Documento protegido</h1><p>Escribe la contraseña para abrirlo.</p>
+<span class="fx-marca"><img src="/static/logo.svg" alt="Focux"></span><h1>Documento protegido</h1><p>Escribe la contraseña para abrirlo.</p>
 <input type="password" name="clave" aria-label="Contraseña" autofocus required>
 <p class="fx-error" role="alert">@@ERROR@@</p><button class="fx-boton">Abrir documento</button></form></body></html>"""
 
@@ -561,6 +562,8 @@ def cambiar_expiracion():
 
 @extra.delete("/admin/user/delete")
 def eliminar_usuario():
+    import chat  # chat usa este módulo
+
     email = normalizar(cuerpo().get("email"))
     with cursor_db() as cur:
         cur.execute("DELETE FROM users WHERE email = %s", (email,))
@@ -571,7 +574,7 @@ def eliminar_usuario():
         cur.execute("DELETE FROM assistant_sharing WHERE user_email = %s", (email,))
         cur.execute("DELETE FROM assistants WHERE owner_email = %s", (email,))
         cur.execute("DELETE FROM user_notifications WHERE user_email = %s", (email,))
-        cur.execute("DELETE FROM conversations WHERE participants_json::jsonb ? %s", (email,))
+        chat.olvidar(cur, email)
     return jsonify(success=True, message="Usuario eliminado.")
 
 

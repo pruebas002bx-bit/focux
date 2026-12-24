@@ -7,6 +7,9 @@
 
 
     <title>Focux - Claridad en Acción</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
     <link rel="stylesheet" href="/static/tailwind.css">
     <link rel="stylesheet" href="/static/fuentes.css">
 
@@ -3169,6 +3172,8 @@
 <link rel="stylesheet" href="/static/tablero.css">
 <script src="/static/focux.js"></script>
 <script src="/static/herramientas.js"></script>
+<script src="/static/graficos.js"></script>
+<script src="/static/chat.js"></script>
 </head>
 <body class="h-screen flex flex-col bg-gray-100">
 
@@ -3188,7 +3193,7 @@
             
             <div class="flex items-center gap-4 flex-shrink-0">
                 <img id="institution-logo-img" 
-                     src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" 
+                     src="/static/logo.svg" 
                      alt="" 
                      class="h-12 w-auto">
             </div>
@@ -4229,16 +4234,12 @@
                             <span id="chat-typing-indicator"></span>
                             <button type="button" id="open-active-users">Ver participantes</button>
                         </div>
-                        <div id="chat-messages" class="chat-mensajes"></div>
-                        <form id="board-chat-form" class="chat-form">
-                            <input type="text" id="board-chat-input" placeholder="Escribe al equipo del tablero" aria-label="Mensaje para el tablero" class="chat-input-field" autocomplete="off">
-                            <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
-                        </form>
+                        <div id="hilo-tablero" class="chat-panel"></div>
                     </div>
 
                     <div id="general-chat-view" class="chat-view chat-doble">
                         <div id="user-directory-container" class="chat-panel"></div>
-                        <div id="conversation-view-container" class="chat-panel"><div class="chat-vacio"><strong>Elige una conversación</strong><p>O empieza una con «Nuevo chat».</p></div></div>
+                        <div id="conversation-view-container" class="chat-panel"></div>
                     </div>
 
                     <div id="ai-chat-view" class="chat-view chat-doble"></div>
@@ -5091,24 +5092,6 @@
         </div>
     </div>
 
-    <div id="user-selector-modal" class="hidden fixed inset-0 z-[52] flex items-center justify-center">
-            <div id="user-selector-overlay" class="absolute inset-0 backdrop-blur-sm bg-black bg-opacity-50"></div>
-            <div class="bg-white rounded-lg p-6 z-10 w-96 max-w-[90vw] transform transition-all scale-95 opacity-0">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">Iniciar Nuevo Chat</h3>
-                    <button type="button" id="user-selector-close-btn" class="p-1 rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                </div>
-                <div class="mb-4">
-                    <input type="text" id="new-chat-user-search" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-red-500" placeholder="Buscar por nombre o email...">
-                </div>
-                <div id="new-chat-user-list" class="space-y-2 max-h-60 overflow-y-auto pr-2">
-                    </div>
-            </div>
-        </div>
-
-
     <div id="pexels-modal" class="hidden fixed inset-0 z-[52]">
         <div id="pexels-overlay" class="modal-overlay fixed inset-0 bg-black bg-opacity-70 opacity-0"></div>
         <div id="pexels-content" class="bg-gray-100 h-full w-[600px] max-w-full absolute top-0 right-0 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out translate-x-full">
@@ -5334,15 +5317,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Cargar dinámicamente el logo de la institución
     const institutionLogoImg = document.getElementById('institution-logo-img');
     if (institutionLogoImg) {
-        const defaultLogo = "https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png";
+        const defaultLogo = "/static/logo.svg";
         
         // La URL del logo ahora viene desde el login y se guarda en localStorage
         const dbLogoUrl = currentUser.logo_url; 
         
-        institutionLogoImg.src = dbLogoUrl || defaultLogo;
+        // El logo anterior de FOCUX pudo quedar guardado: se reemplaza por el nuevo
+        const esLogoAnterior = (dbLogoUrl || '').includes('Qt6r571n');
+        institutionLogoImg.src = dbLogoUrl && !esLogoAnterior ? dbLogoUrl : defaultLogo;
         
         // Si la URL personalizada falla, vuelve al logo por defecto
         institutionLogoImg.onerror = () => {
+            institutionLogoImg.onerror = null;
             console.warn('La URL del logo personalizado falló. Usando el logo por defecto.');
             institutionLogoImg.src = defaultLogo;
         };
@@ -5495,7 +5481,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let cardDataStore = new Map();
 
-    let conversationsCache = []; 
 
     let isProgrammaticallyChangingTrix = false; 
 
@@ -5541,9 +5526,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!guardadoPendiente && addCardContent.classList.contains('translate-x-full')) loadBoardData(currentBoardId);
             }
 
-            // 2. Pide la lista de conversaciones de chat personal existentes.
-            //    El servidor responderá con un evento 'global_chat_conversations' para poblar la lista.
-            socket.emit('global_chat_list_conversations', { email: currentUser.email });
+            chatPersonal.recargar();
         }
     });
 
@@ -5625,15 +5608,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('🔌 ❌ Socket.IO desconectado:', reason);
     });
 
-    socket.on('chat_message_received', (data) => {
-        if (data.board_id == currentBoardId) {
-            // Evita volver a pintar tu propio mensaje que ya se mostró
-            if (data.user_email !== currentUser.email) {
-                appendBoardChatMessage(data);
-            }
-        }
-    });
-
     // ========================================================================
     // == LISTENERS PARA LA SINCRONIZACIÓN EN TIEMPO REAL
     // ========================================================================
@@ -5693,169 +5667,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 // Global chat DOM elements
-    const userSelectorModal = document.getElementById('user-selector-modal');
-    const userSelectorOverlay = document.getElementById('user-selector-overlay');
-    const userSelectorContent = userSelectorModal.querySelector('.transform');
-    const newChatUserList = document.getElementById('new-chat-user-list');
-
-    // Muestra el modal de selección de usuario
-    async function showUserSelectorModal() {
-        userSelectorModal.classList.remove('hidden');
-        setTimeout(() => {
-            userSelectorContent.classList.remove('scale-95', 'opacity-0');
-            userSelectorContent.classList.add('scale-100', 'opacity-100');
-        }, 10);
-
-        await fetchAllUsersForSelector();
-    }
-
-    // Oculta el modal de selección de usuario
-    function hideUserSelectorModal() {
-        userSelectorContent.classList.add('scale-95', 'opacity-0');
-        setTimeout(() => userSelectorModal.classList.add('hidden'), 200);
-    }
-
-
-    async function fetchAllUsersForSelector() {
-        newChatUserList.innerHTML = '<div class="p-4 text-center text-gray-500">Cargando...</div>';
-        try {
-            const response = await fetch(`${API_BASE_URL}/users/directory`);
-            const data = await response.json();
-            if (data.success) {
-                const otherUsers = data.users.filter(user => user.email !== currentUser.email);
-                renderUserSelectorList(otherUsers);
-            } else {
-                newChatUserList.innerHTML = '<div class="p-4 text-center text-red-500">Error al cargar usuarios.</div>';
-            }
-        } catch (error) {
-            newChatUserList.innerHTML = '<div class="p-4 text-center text-red-500">Error de conexión.</div>';
-        }
-    }
-
-
-
-
-
-    function renderConversationList(conversations) {
-        const container = document.getElementById('user-directory-container');
-        conversationsCache = conversations;
-        container.innerHTML = `
-            <div class="chat-barra">
-                <strong>Conversaciones</strong>
-                <button type="button" id="add-new-conversation-btn" class="chat-nuevo">Nuevo chat</button>
-            </div>
-            <div class="chat-lista">
-                ${conversations.length > 0 ? conversations.map(c => conversationListItemTemplate(c)).join('') : `
-                <div class="chat-vacio"><strong>Aún no tienes conversaciones</strong><p>Escríbele a una persona de tu equipo.</p></div>`}
-            </div>
-        `;
-        container.querySelector('#add-new-conversation-btn').onclick = showUserSelectorModal;
-    }
-
-
-    // --- PLANTILLA CORREGIDA PARA EL DIRECTORIO DE USUARIOS AL CREAR NUEVO CHAT ---
-    function renderUserSelectorList(users) {
-        newChatUserList.innerHTML = '';
-        users.forEach(user => {
-            const fullName = `${user.first_name} ${user.last_name}`;
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'persona-fila';
-            item.dataset.email = user.email;
-            item.innerHTML = `${avatarHTML(fullName)}<span class="chat-item-texto"><strong>${escaparHTML(fullName)}</strong><span>${escaparHTML(user.email)}</span></span>`;
-
-            item.addEventListener('click', () => {
-                hideUserSelectorModal();
-                socket.emit('global_chat_start', { email: currentUser.email, partner_email: user.email });
-            });
-            newChatUserList.appendChild(item);
-        });
-
-        document.getElementById('new-chat-user-search').addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase();
-            newChatUserList.querySelectorAll('.persona-fila').forEach(item => {
-                const email = item.dataset.email.toLowerCase();
-                const name = item.querySelector('.font-semibold').textContent.toLowerCase();
-                item.style.display = (email.includes(query) || name.includes(query)) ? 'flex' : 'none';
-            });
-        });
-    }
-
-
-
-
-    // Event listeners para el nuevo modal
-    userSelectorModal.querySelector('#user-selector-close-btn').addEventListener('click', hideUserSelectorModal);
-    userSelectorOverlay.addEventListener('click', hideUserSelectorModal);
-
-
-
-
     const MINIMUM_LOADER_TIME = 150;
-
-
-
-
-
-
-
-    async function loadGeneralChatUserDirectory() {
-        currentGeneralConvId = null;
-        const userDirContainer = document.getElementById('user-directory-container');
-        const convContainer = document.getElementById('conversation-view-container');
-        userDirContainer.classList.remove('hidden');
-        userDirContainer.classList.add('flex');
-        convContainer.classList.add('hidden');
-        
-        userDirContainer.innerHTML = '<div class="p-4 text-center text-gray-500">Cargando conversaciones...</div>';
-
-        try {
-            // --- INICIO DE LA CORRECCIÓN ---
-            // Se cambia la llamada para obtener el directorio completo de usuarios
-            const response = await fetch(`${API_BASE_URL}/users/directory`, {
-                
-            });
-            const data = await response.json();
-
-            if (data.success && data.users) {
-                // Se renderiza el directorio de usuarios en lugar de la lista de conversaciones
-                renderUserDirectory(data.users);
-            } else {
-                throw new Error(data.message || 'No se pudo cargar el directorio.');
-            }
-            // --- FIN DE LA CORRECCIÓN ---
-
-        } catch (error) {
-            userDirContainer.innerHTML = '<div class="p-4 text-center text-red-500">Error de conexión al cargar conversaciones.</div>';
-        }
-    }
-
-
-    socket.on('global_chat_conversations', (data) => {
-        const conversations = data.conversations || [];
-        renderConversationList(conversations);
-        
-        // Calcular el total de mensajes no leídos
-        const totalUnread = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
-        const totalBadge = document.getElementById('chat-total-unread-badge');
-        
-        // --- INICIO DE LA CORRECCIÓN ---
-        // Se añade una verificación para asegurar que el elemento 'totalBadge' existe
-        // antes de intentar modificarlo. Esto previene el error 'Cannot read properties of null'.
-        if (totalBadge) {
-            if (totalUnread > 0) {
-                totalBadge.textContent = totalUnread;
-                totalBadge.classList.remove('hidden');
-                totalBadge.classList.add('flex');
-            } else {
-                totalBadge.classList.add('hidden');
-            }
-        }
-        // --- FIN DE LA CORRECCIÓN ---
-    });
-
-
-
 
     const excelFileInput = document.getElementById('excel-file-input');
     const excelFileLabel = document.getElementById('excel-file-label');
@@ -7950,6 +7762,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${isUserMessage || !esReunion ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
                 <div class="burbuja texto-ia">${cuerpo}</div>
             </div>`;
+        if (!isUserMessage) mejorarTablas(el.querySelector('.burbuja'), [['Enviar a un chat', chatPersonal.compartir]]);
         if (message.propuesta) el.querySelector('.burbuja-grupo').appendChild(crearPropuesta(message.propuesta));
         container.appendChild(el);
         // Una respuesta larga se empieza a leer por arriba.
@@ -8131,13 +7944,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (mode === 'board') {
         activate('chat-mode-board');
         activate('board-chat-view');
-        if(document.getElementById('chat-messages').innerHTML === ''){
-            fetchChatHistory(currentBoardId);
-        }
+        if (currentBoardId) chatPersonal.abrirTablero(currentBoardId);
       } else if (mode === 'general') {
         activate('chat-mode-general');
         activate('general-chat-view');
-        socket.emit('global_chat_list_conversations', { email: currentUser.email });
+        chatPersonal.recargar();
       } else if (mode === 'ai') {
         activate('chat-mode-ai');
         activate('ai-chat-view');
@@ -8414,9 +8225,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 socket.emit('leave_board', { board_id: currentBoardId });
             }
 
-            // El chat del tablero anterior no debe quedarse en pantalla.
-            if (currentBoardId !== boardData.id) document.getElementById('chat-messages').innerHTML = '';
-
             currentBoardId = boardData.id;
             socket.emit('join_board', { board_id: currentBoardId, email: currentUser.email });
 
@@ -8515,207 +8323,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // El siguiente bloque de código que deshabilita el chat ha sido eliminado para
         // permitir que todos los usuarios puedan escribir en él.
     }
-
-
-    // --- Utilidades para Chats Personales ---
-    function conversationId(a, b) {
-        const al = (a || '').trim().toLowerCase();
-        const bl = (b || '').trim().toLowerCase();
-        return [al, bl].sort().join('__');
-    }
-
-    let currentDMWith = null;
-
-    // Llamar esto cuando el usuario abre "Chats Personales" o al iniciar la app
-    async function loadPersonalChatPartners() {
-        try {
-            const res = await fetch(`${API_BASE_URL}/direct-chats/partners?me=${encodeURIComponent(currentUser.email)}`, {
-                
-            });
-            const data = await res.json();
-            const listEl = document.getElementById('personal-chats-list'); // lista de conversaciones
-            if (!listEl) return;
-            listEl.innerHTML = '';
-
-            const partners = (data.success && Array.isArray(data.partners)) ? data.partners : [];
-            if (partners.length === 0) {
-                listEl.innerHTML = `<div class="text-sm text-gray-500">Aún no tienes chats.</div>`;
-                return;
-            }
-
-            partners.forEach(email => {
-                const item = document.createElement('button');
-                item.className = 'w-full text-left px-3 py-2 rounded hover:bg-gray-100';
-                item.textContent = email;
-                item.addEventListener('click', () => {
-                    openPersonalChat(email);
-                });
-                listEl.appendChild(item);
-            });
-        } catch (e) {
-            console.error('Partners DM:', e);
-        }
-    }
-
-    function openPersonalChat(otherEmail) {
-        // Salir de sala anterior de conversación normalizada
-        if (currentDMWith) {
-            socket.emit('leave_direct', { me: currentUser.email, with: currentDMWith });
-        }
-        currentDMWith = otherEmail;
-
-        // Unirse a sala normalizada (para eventos 'direct_message')
-        socket.emit('join_direct', { me: currentUser.email, with: currentDMWith });
-
-        // Cargar historial desde el backend (persistido en Excel)
-        loadDirectChatHistory(currentUser.email, currentDMWith);
-    }
-
-    async function loadDirectChatHistory(me, other) {
-        try {
-            const res = await fetch(`${API_BASE_URL}/direct-chats/history?me=${encodeURIComponent(me)}&with=${encodeURIComponent(other)}`, {
-                
-            });
-            const data = await res.json();
-            if (data.success) {
-                renderDirectChatMessages(data.messages || []);
-            } else {
-                renderDirectChatMessages([]);
-            }
-        } catch (e) {
-            console.error('Historial DM:', e);
-            renderDirectChatMessages([]);
-        }
-    }
-
-    function renderDirectChatMessages(messages) {
-        const box = document.getElementById('personal-chat-messages'); // contenedor de mensajes
-        if (!box) return;
-        box.innerHTML = '';
-        (messages || []).forEach(m => {
-            const row = document.createElement('div');
-            row.className = 'py-1 text-sm';
-            const who = (m.from_name || m.from_email || '').trim();
-            const when = (m.timestamp || '').replace('T', ' ').split('.')[0];
-            row.textContent = `[${when}] ${who}: ${m.message}`;
-            box.appendChild(row);
-        });
-        box.scrollTop = box.scrollHeight;
-    }
-
-
-    // Botón ENVIAR del chat personal
-    const btn = document.getElementById('personal-chat-send'); // <-- ajusta si tu ID es otro
-    if (btn) {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            sendDirectMessage(); // dispara el envío
-        });
-    }
-
-    // Enter para enviar (Shift+Enter = salto de línea)
-    const input = document.getElementById('personal-chat-input'); // <-- ajusta si tu ID es otro
-    if (input) {
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendDirectMessage();
-            }
-        });
-    }
-
-    // Si el input está dentro de un <form>, evita el submit/recarga
-    const form = document.getElementById('personal-chat-form'); // <-- si usas un form, ponle ID
-    if (form) {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            sendDirectMessage();
-        });
-    }
-
-
-
-    function sendDirectMessage() {
-        const input = document.getElementById('personal-chat-input'); // <-- ajusta ID si difiere
-        if (!input) {
-            console.warn('⚠️ No existe el input del chat personal');
-            return;
-        }
-        const text = (input.value || '').trim();
-        if (!text) return;
-
-        if (!currentUser || !currentUser.email) {
-            console.warn('⚠️ No hay usuario logueado');
-            return;
-        }
-        if (!currentDMWith) {
-            console.warn('⚠️ No hay conversación abierta (currentDMWith vacío)');
-            return;
-        }
-
-        const payload = {
-            from_email: String(currentUser.email).trim(),
-            from_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || String(currentUser.email).trim(),
-            to_email: String(currentDMWith).trim(),
-            to_name: String(currentDMWith).trim(),
-            message: text
-        };
-
-        // Usa el MISMO evento que maneja el backend (ver bloque en app.py)
-        console.debug('📤 Enviando DM:', payload);
-        socket.emit('private_message', payload);
-
-        // Limpia y mantiene foco
-        input.value = '';
-        input.focus();
-    }
-
-
-    async function openPersonalChat(otherEmail) {
-        // Salir de la sala anterior
-        if (currentDMWith) {
-            socket.emit('leave_direct', { me: currentUser.email, with: currentDMWith });
-        }
-
-        currentDMWith = otherEmail;
-
-        // Unirse a la sala normalizada (para recibir 'direct_message')
-        socket.emit('join_direct', { me: currentUser.email, with: currentDMWith });
-
-        // Habilitar UI de envío
-        const btn = document.getElementById('personal-chat-send');
-        const input = document.getElementById('personal-chat-input');
-        if (btn) btn.disabled = false;
-        if (input) input.disabled = false;
-
-        // Cargar historial persistido
-        await loadDirectChatHistory(currentUser.email, currentDMWith);
-    }
-
-    // Listener entrante (añadir una sola vez)
-    socket.on('direct_message', (msg) => {
-        // Solo si estamos en esta conversación
-        if (!currentDMWith) return;
-        const cid = conversationId(msg.from_email, msg.to_email);
-        const currentCid = conversationId(currentUser.email, currentDMWith);
-        if (cid !== currentCid) return;
-
-        const box = document.getElementById('personal-chat-messages');
-        if (!box) return;
-        const row = document.createElement('div');
-        row.className = 'py-1 text-sm';
-        const who = (msg.from_name || msg.from_email || '').trim();
-        const when = (msg.timestamp || '').replace('T', ' ').split('.')[0];
-        row.textContent = `[${when}] ${who}: ${msg.message}`;
-        box.appendChild(row);
-        box.scrollTop = box.scrollHeight;
-
-        // Refrescar lista de partners (aparece tras primer mensaje si estaba vacía)
-        loadPersonalChatPartners();
-    });
-
 
 
     const startMeetingBtn = document.getElementById('start-meeting-btn');
@@ -11486,7 +11093,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     let currentChatMode = 'board';
-    let currentGeneralConvId = null;
 
     // DOM Elements
     const chatBox = document.getElementById('chat-box');
@@ -11496,99 +11102,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatModeGeneralBtn = document.getElementById('chat-mode-general');
     const boardChatView = document.getElementById('board-chat-view');
     const generalChatView = document.getElementById('general-chat-view');
-    const chatMessages = document.getElementById('chat-messages');
-    const chatForm = document.getElementById('chat-form');
-    const chatInput = document.getElementById('chat-input');
-
-    // --- Lógica del Chat del Tablero ---
-
-    async function loadBoardChatHistory(boardId) {
-        try {
-            const res = await fetch(`${API_BASE_URL}/boards/${boardId}/chat`, {
-                
-            });
-            const data = await res.json();
-            if (data.success) {
-                renderBoardChatMessages(data.messages || []);
-            }
-        } catch (err) {
-            console.error('Error cargando historial de chat:', err);
-        }
-    }
 
     chatModeBoardBtn.addEventListener('click', () => switchChatMode('board'));
     chatModeGeneralBtn.addEventListener('click', () => switchChatMode('general'));
-
-    async function fetchChatHistory(boardId) {
-        try {
-            // --- INICIO DE LA CORRECCIÓN CLAVE ---
-            // Añadimos el email del usuario a la petición
-            const response = await fetch(`${API_BASE_URL}/boards/${boardId}/chat?email=${encodeURIComponent(currentUser.email)}`, {
-                
-            });
-            // --- FIN DE LA CORRECCIÓN CLAVE ---
-            const data = await response.json();
-            if (boardId !== currentBoardId) return; // se cambió de tablero mientras cargaba
-            if (data.success) {
-                renderBoardChatMessages(data.messages || []);
-            } else {
-                 document.getElementById('chat-messages').innerHTML = `<div class="chat-vacio"><strong>No se pudo cargar el chat</strong><p>${escaparHTML(data.message)}</p></div>`;
-            }
-        } catch (error) {
-            console.error("Error cargando historial de chat del tablero:", error);
-            document.getElementById('chat-messages').innerHTML = '<div class="chat-vacio"><strong>No se pudo cargar el chat</strong><p>Revisa tu conexión e inténtalo de nuevo.</p></div>';
-        }
-    }
-
-    // 3. Reemplaza la función de renderizado con esta versión mejorada
-    function renderBoardChatMessages(messages) {
-        const container = document.getElementById('chat-messages');
-        if (!container) return;
-        container.innerHTML = messages.length ? '' : '<div class="chat-vacio"><strong>Este chat está vacío</strong><p>Los mensajes los ven todas las personas del tablero.</p></div>';
-        messages.forEach(msg => appendBoardChatMessage(msg));
-        container.scrollTop = container.scrollHeight;
-    }
-
-
-    function sendBoardChatMessage() {
-        const input = document.getElementById('board-chat-input');
-        if (!input || !input.value.trim() || !currentBoardId) return;
-
-        const payload = {
-            board_id: currentBoardId,
-            user_email: currentUser.email,
-            // --- INICIO DE LA CORRECCIÓN ---
-            // Añadimos el nombre del usuario al paquete de datos que enviamos
-            user_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || currentUser.email,
-            // --- FIN DE LA CORRECCIÓN ---
-            message: input.value.trim()
-        };
-
-        // Muestra el mensaje en tu propia pantalla inmediatamente
-        appendBoardChatMessage(payload); 
-        
-        // Envía el mensaje al servidor para que lo guarde y lo retransmita a otros
-        socket.emit('new_chat_message', payload);
-        
-        input.value = '';
-        input.focus();
-    }
-
-    socket.on('chat_message', (msg) => {
-        // Solo pintar si corresponde a este tablero
-        if (String(msg.board_id) !== String(currentBoardId)) return;
-
-        const list = document.getElementById('board-chat-messages'); // <-- ajusta a tu ID real
-        if (!list) return;
-
-        const item = document.createElement('div');
-        item.className = 'py-1 text-sm';
-        const who = (msg.user_name || msg.user_email || '').trim();
-        const when = (msg.timestamp || '').replace('T', ' ').split('.')[0];
-        item.textContent = `[${when}] ${who}: ${msg.message}`;
-        list.appendChild(item);
-        list.scrollTop = list.scrollHeight;
-    });
 
     function updateAssistantDisplay() {
         if (availableAssistants.length === 0) return;
@@ -11657,46 +11173,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
     }
-
-    function renderUserDirectory(users) {
-        const userDirContainer = document.getElementById('user-directory-container');
-        userDirContainer.innerHTML = `
-            <div class="flex-shrink-0 p-3 border-b">
-                <input type="text" id="user-directory-search" class="chat-input-field" placeholder="Buscar usuario por nombre o email...">
-            </div>
-            <div id="user-directory-list" class="flex-grow overflow-y-auto">
-                ${users.map(user => userDirectoryItemTemplate(user)).join('')}
-            </div>
-        `;
-
-        document.getElementById('user-directory-search').addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase();
-            document.querySelectorAll('.user-directory-item').forEach(item => {
-                const name = item.dataset.name.toLowerCase();
-                const email = item.dataset.email.toLowerCase();
-                item.style.display = (name.includes(query) || email.includes(query)) ? 'flex' : 'none';
-            });
-        });
-    }
-
-    function userDirectoryItemTemplate(user) {
-        const fullName = `${user.first_name} ${user.last_name}`;
-        const initials = (fullName).split(' ').map(n => n[0]).join('').substring(0, 2);
-        return `
-            <div class="user-directory-item" data-name="${fullName}" data-email="${user.email}">
-                <div class="chat-avatar ${getUserColor(user.email).bg} mr-3">${initials}</div>
-                <div class="flex-grow">
-                    <div class="font-semibold text-gray-800 text-sm">${fullName}</div>
-                    <div class="text-xs text-gray-500">${user.email}</div>
-                </div>
-            </div>
-        `;
-    }
-
-
-
-
-
 
     function renderAssistantsList(assistants) {
       const container = document.getElementById('ai-directory-container');
@@ -11956,248 +11432,23 @@ document.addEventListener('DOMContentLoaded', () => {
             : f.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
     }
 
-    // Burbuja común para el chat del tablero y los chats personales
-    function pintarBurbuja(container, { email, nombre, texto, fecha }) {
-        if (!container || !String(texto || '').trim()) return;
-        container.querySelector('.chat-vacio')?.remove();
-        const mio = (email || '').toLowerCase() === (currentUser.email || '').toLowerCase();
-        const seguido = container.lastElementChild?.dataset.email === email;
-        const contenido = String(texto).trim();
-        const esImagen = /^(https?:\/\/\S+\.(jpe?g|gif|png|webp|svg)|data:image\/\S+)$/i.test(contenido);
-        const cuerpo = esImagen
-            ? `<img src="${escaparHTML(contenido)}" alt="Imagen enviada" loading="lazy">`
-            : escaparHTML(contenido).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-
-        const fila = document.createElement('div');
-        fila.dataset.email = email;
-        fila.className = `burbuja-fila ${mio ? 'mia' : ''} ${seguido ? 'seguida' : ''}`;
-        fila.innerHTML = `
-            ${mio ? '' : avatarHTML(nombre)}
-            <div class="burbuja-grupo">
-                ${mio || seguido ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
-                <div class="burbuja ${esImagen ? 'imagen' : ''}">${cuerpo}<time>${horaCorta(fecha)}</time></div>
-            </div>`;
-        container.appendChild(fila);
-        container.scrollTop = container.scrollHeight;
-    }
-
-    function appendBoardChatMessage(msg) {
-        pintarBurbuja(document.getElementById('chat-messages'), { email: msg.user_email, nombre: msg.user_name || msg.user_email || 'Usuario', texto: msg.message, fecha: msg.timestamp });
-    }
-
-    function appendGeneralChatMessage(msg, container) {
-        const conocido = conversationsCache.find(c => c.peer_email === msg.sender_email)?.peer_name;
-        pintarBurbuja(container, { email: msg.sender_email, nombre: msg.sender_name || conocido || msg.sender_email || 'Usuario', texto: msg.text || msg.message, fecha: msg.ts || msg.timestamp });
-    }
-
-
-    function sendMessage(messageContent) {
-        const content = (messageContent || '').trim();
-        if (!content) return;
-
-        if (currentChatMode === 'board') {
-            const payload = {
-                board_id: currentBoardId,
-                user_email: currentUser.email,
-                user_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim(),
-                message: content
-            };
-            appendBoardChatMessage(payload);
-            socket.emit('new_chat_message', payload);
-
-        } else if (currentChatMode === 'general') {
-            const peerEmail = document.getElementById('conversation-view-container').dataset.peerEmail;
-            if (!peerEmail) return;
-
-            const payload = {
-                sender_email: currentUser.email,
-                receiver_email: peerEmail,
-                text: content,
-                sender_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
-            };
-            
-            socket.emit('global_chat_send', payload);
-        }
-    }
-
-
-    function conversationListItemTemplate(conv) {
-        const nombre = conv.peer_name || conv.peer_email || 'Usuario';
-        return `
-            <div class="conversation-list-item ${String(conv.conv_id) === String(currentGeneralConvId) ? 'activo' : ''}" role="button" tabindex="0" data-conv-id="${escaparHTML(conv.conv_id)}" data-email="${escaparHTML(conv.peer_email)}" data-name="${escaparHTML(nombre)}">
-                ${avatarHTML(nombre)}
-                <div class="chat-item-texto">
-                    <strong>${escaparHTML(nombre)}</strong>
-                    <span>${escaparHTML(conv.last_message || conv.peer_email)}</span>
-                </div>
-                <div class="chat-item-lado">
-                    <time>${horaCorta(conv.last_ts)}</time>
-                    ${conv.unread_count > 0 ? `<b>${conv.unread_count}</b>` : ''}
-                </div>
-                <button type="button" class="delete-conversation-btn" title="Eliminar chat" aria-label="Eliminar chat" data-conv-id="${escaparHTML(conv.conv_id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-            </div>
-        `;
-    }
-
-
-    function renderGeneralChatConversation(data) {
-        currentGeneralConvId = data.conv_id;
-        const userDir = document.getElementById('user-directory-container');
-        const convView = document.getElementById('conversation-view-container');
-        generalChatView.classList.add('conversando');
-        userDir.querySelectorAll('.conversation-list-item').forEach(x => x.classList.toggle('activo', x.dataset.convId === String(data.conv_id)));
-        convView.dataset.peerEmail = data.peer_email;
-
-        convView.innerHTML = `
-            <div id="conversation-header" class="chat-cabecera">
-                <button type="button" id="back-to-directory-btn" class="chat-boton" aria-label="Volver a las conversaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-                ${avatarHTML(data.peer_name)}
-                <div class="chat-item-texto"><strong>${escaparHTML(data.peer_name)}</strong><span>${escaparHTML(data.peer_email)}</span></div>
-                <button type="button" id="clear-active-conversation-btn" class="chat-texto" title="Borrar los mensajes y conservar el chat" data-conv-id="${escaparHTML(data.conv_id)}">Vaciar</button>
-                <button type="button" id="delete-active-conversation-btn" class="chat-boton peligro" title="Eliminar chat" aria-label="Eliminar chat" data-conv-id="${escaparHTML(data.conv_id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-            </div>
-            <div id="general-chat-messages" class="chat-mensajes"></div>
-            <form id="general-chat-form" class="chat-form">
-                <input type="text" id="general-chat-input" placeholder="Escribe un mensaje" aria-label="Mensaje" class="chat-input-field" autocomplete="off">
-                <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
-            </form>
-        `;
-
-        const messagesContainer = document.getElementById('general-chat-messages');
-        if (!(data.messages || []).length) messagesContainer.innerHTML = `<div class="chat-vacio"><strong>Empieza la conversación</strong><p>Solo tú y ${escaparHTML(data.peer_name)} verán estos mensajes.</p></div>`;
-        (data.messages || []).forEach(msg => appendGeneralChatMessage(msg, messagesContainer));
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-        document.getElementById('back-to-directory-btn').onclick = () => {
-            generalChatView.classList.remove('conversando');
-            convView.innerHTML = '<div class="chat-vacio"><strong>Elige una conversación</strong><p>O empieza una con «Nuevo chat».</p></div>';
-            currentGeneralConvId = null;
-            socket.emit('global_chat_list_conversations', { email: currentUser.email });
-        };
-
-        document.getElementById('general-chat-form').onsubmit = (e) => {
-            e.preventDefault();
-            const input = document.getElementById('general-chat-input');
-            if (input.value.trim()) {
-                sendMessage(input.value);
-                input.value = '';
-            }
-        };
-        
-        document.getElementById('clear-active-conversation-btn').onclick = (e) => handleClearConversation(e.currentTarget.dataset.convId);
-        document.getElementById('delete-active-conversation-btn').onclick = (e) => handleDeleteConversation(e.currentTarget.dataset.convId, true);
-        
-        socket.emit('mark_general_chat_read', { conv_id: data.conv_id, user_email: currentUser.email });
-    }
-
-    socket.on('global_chat_new_message', (data) => {
-        if (currentGeneralConvId === data.conv_id) {
-            const container = document.getElementById('general-chat-messages');
-            if (container) {
-                appendGeneralChatMessage(data, container);
-                if (data.sender_email !== currentUser.email && document.visibilityState === 'visible' && chatBox.classList.contains('abierto')) {
-                    socket.emit('mark_general_chat_read', { conv_id: data.conv_id, user_email: currentUser.email });
-                }
-            }
-        }
-        socket.emit('global_chat_list_conversations', { email: currentUser.email });
+    // Chats entre personas, de grupos y del tablero: ver static/chat.js.
+    const chatPersonal = iniciarChat({
+        socket,
+        vista: generalChatView,
+        abierto: () => chatBox.classList.contains('abierto') && generalChatView.classList.contains('active'),
+        vistaTablero: document.getElementById('hilo-tablero'),
+        tablero: () => boardsData.find(b => b && b.id === currentBoardId),
+        horaCorta,
+        ...herramientas.piezas,
     });
-
-    async function handleDeleteConversation(convId, isActiveConversation = false) {
-        const confirmed = await showGenericConfirmModal(
-            'Eliminar Chat',
-            '¿Estás seguro? Se borrará permanentemente toda la conversación para ambos participantes.'
-        );
-        if (confirmed) {
-            console.log(`Emitiendo 'global_chat_delete_conversation' para ${convId}`);
-            socket.emit('global_chat_delete_conversation', {
-                conv_id: convId,
-                user_email: currentUser.email
-            });
-            // Si es la conversación activa, volvemos a la lista principal de chats
-            if (isActiveConversation) {
-                document.getElementById('back-to-directory-btn').click();
-            }
-        }
-    }
-
-    // Función para manejar el vaciado de una conversación
-    async function handleClearConversation(convId) {
-        const confirmed = await showGenericConfirmModal(
-            'Vaciar Chat',
-            'Se borrarán todos los mensajes de esta conversación. El chat permanecerá en tu lista.'
-        );
-        if (confirmed) {
-            console.log(`Emitiendo 'global_chat_clear_conversation' para ${convId}`);
-            socket.emit('global_chat_clear_conversation', {
-                conv_id: convId,
-                user_email: currentUser.email
-            });
-        }
-    }
-
-    // Listener de eventos unificado para el panel de chats personales
-    generalChatView.addEventListener('click', (e) => {
-        // Botón para eliminar un chat de la lista
-        const deleteBtn = e.target.closest('.delete-conversation-btn');
-        if (deleteBtn) {
-            e.stopPropagation();
-            handleDeleteConversation(deleteBtn.dataset.convId);
-            return;
-        }
-        
-        // Botón para vaciar un chat de la lista
-        const clearBtn = e.target.closest('.clear-conversation-btn');
-        if (clearBtn) {
-            e.stopPropagation();
-            handleClearConversation(clearBtn.dataset.convId);
-            return;
-        }
-        
-        // Clic en un item de la lista para abrir la conversación
-        const convItem = e.target.closest('.conversation-list-item');
-        if (convItem) {
-            const peerEmail = convItem.dataset.email;
-            if (peerEmail) {
-                socket.emit('global_chat_start', { email: currentUser.email, partner_email: peerEmail });
-            }
-        }
-    });
-
-    // Listener para cuando el servidor confirma la eliminación del chat
-    socket.on('conversation_deleted', (data) => {
-        console.log(`Recibido 'conversation_deleted' para ${data.conv_id}, actualizando lista.`);
-        // Refrescamos la lista de conversaciones para que desaparezca la eliminada
-        socket.emit('global_chat_list_conversations', { email: currentUser.email });
-    });
-
-    // Listener para cuando el servidor confirma el vaciado del chat
-    socket.on('conversation_cleared', (data) => {
-        console.log(`Recibido 'conversation_cleared' para ${data.conv_id}, actualizando UI.`);
-        // Si la conversación vaciada es la que está abierta, vaciamos los mensajes en la pantalla
-        if (currentGeneralConvId === data.conv_id) {
-            const messagesContainer = document.getElementById('general-chat-messages');
-            if (messagesContainer) {
-                messagesContainer.innerHTML = '';
-            }
-        }
-        // Y siempre refrescamos la lista para actualizar el "último mensaje"
-        socket.emit('global_chat_list_conversations', { email: currentUser.email });
-    });
-
-    // Socket Listeners for General Chat
-    socket.on('global_chat_history', (data) => {
-        renderGeneralChatConversation(data);
-    });
-
-
 
     // El chat se abre como ventana centrada sobre el tablero
     function abrirChat() {
         chatBox.classList.add('abierto');
         chatBox.querySelectorAll('.chat-mensajes').forEach(m => { m.scrollTop = m.scrollHeight; });
         (window.innerWidth > 760 && chatBox.querySelector('.chat-view.active .chat-form input') || chatBox).focus();
-        if (currentGeneralConvId) socket.emit('mark_general_chat_read', { conv_id: currentGeneralConvId, user_email: currentUser.email });
+        chatPersonal.alAbrir();
     }
 
     function cerrarChat() {
@@ -12210,7 +11461,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('chat-fondo').addEventListener('click', cerrarChat);
     document.addEventListener('keydown', (e) => {
         if (!chatBox.classList.contains('abierto')) return;
-        const hayOtraVentana = document.querySelector('dialog[open]') || ['generic-confirm-modal', 'user-selector-modal', 'ai-group-chat-modal', 'attendance-modal']
+        const hayOtraVentana = document.querySelector('dialog[open], :popover-open') || ['generic-confirm-modal', 'ai-group-chat-modal', 'attendance-modal']
             .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (hayOtraVentana) return;
         if (e.key === 'Escape') cerrarChat();
@@ -13468,40 +12719,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.body.addEventListener('submit', (e) => {
-        // Maneja el envío desde el formulario del chat del tablero
-        if (e.target.id === 'board-chat-form') {
-            e.preventDefault();
-            const input = document.getElementById('board-chat-input');
-            if (input && input.value.trim()) {
-                sendMessage(input.value.trim());
-                input.value = '';
-            }
-        }
-
-        // Maneja el envío desde el formulario del chat personal
-        if (e.target.id === 'general-chat-form') {
-            e.preventDefault();
-            const input = document.getElementById('general-chat-input');
-            if (input && input.value.trim()) {
-                sendMessage(input.value.trim());
-                input.value = '';
-            }
-        }
-    });
-    // Listener del formulario de chat general (CORREGIDO Y UNIFICADO)
-    // Se usa delegación de eventos, ya que este formulario se crea dinámicamente
-    generalChatView.addEventListener('submit', (e) => {
-        if (e.target && e.target.id === 'general-chat-form') {
-            e.preventDefault();
-            const input = document.getElementById('general-chat-input');
-            const message = input.value.trim();
-            if (message) {
-                sendMessage(message); // Usa la función unificada
-                input.value = '';
-            }
-        }
-    });
 
 
 
@@ -16580,9 +15797,6 @@ function showMoveSuccessModal() {
     });
 
 
-    // Event listeners para el nuevo modal
-    userSelectorModal.querySelector('#user-selector-close-btn').addEventListener('click', hideUserSelectorModal);
-    userSelectorOverlay.addEventListener('click', hideUserSelectorModal);
     
 
     // Modificar los listeners del chat para que ahora se listen en el modo "general"

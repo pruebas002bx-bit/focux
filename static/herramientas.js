@@ -558,5 +558,5 @@ function iniciarHerramientas(focux) {
     if (directa) HERRAMIENTAS[directa.dataset.abrirHerramienta][2]();
   });
 
-  return { marcas, terminada, abrirCampos, mencionados, textoDeComentario, avisar };
+  return { marcas, terminada, abrirCampos, mencionados, textoDeComentario, avisar, piezas: { pedir, ventana, confirmado, avisar } };
 }

@@ -12,11 +12,8 @@ html { scroll-behavior: smooth; }
 /* Cabecera */
 .p-cabecera { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--fx-linea); }
 .p-cabecera-fila { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; }
-.p-marca { display: inline-flex; align-items: center; gap: 10px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.875rem; font-weight: 700; line-height: 1; }
-.p-logo { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--fx-naranja-2); color: #fff; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.5rem; font-weight: 700; line-height: 1; }
-.p-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
-.p-logo.listo { background: none; color: transparent; }
-.p-logo.listo img { opacity: 1; }
+.p-marca { display: inline-flex; align-items: center; }
+.p-logo { display: block; width: 48px; height: 48px; }
 .p-menu { display: flex; gap: 32px; font-size: .9375rem; font-weight: 550; color: #374151; }
 .p-menu a:hover, .p-pie a:hover { color: var(--fx-naranja-3); }
 .p-acceso { display: flex; align-items: center; gap: 8px; }
@@ -158,12 +155,11 @@ html { scroll-behavior: smooth; }
 .p-pie { padding: 40px 0; font-size: .9375rem; color: #4b5563; }
 .p-pie-fila { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; }
 .p-pie nav { display: flex; flex-wrap: wrap; gap: 8px 26px; }
-.p-pie .p-marca { color: var(--fx-tinta); font-size: 1.5rem; }
 
 /* Ventanas de ingreso y registro */
 .portada .modal .modal-content { position: relative; max-width: 440px; padding: 36px; border-radius: 20px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .portada .modal .text-center { text-align: left; }
-.portada .modal .p-logo { width: 44px; height: 44px; margin-bottom: 18px; border-radius: 11px; font-size: 1.875rem; }
+.portada .modal .p-logo { width: 60px; height: 60px; margin-bottom: 16px; }
 .portada .modal .modal-content h2 { font-size: 1.625rem; line-height: 1.2; letter-spacing: -.022em; }
 .portada .modal input { padding: 11px 13px; border-radius: 10px; }
 .portada .modal .cta-button { background: var(--fx-naranja-3); border-radius: 10px; box-shadow: none; font-weight: 600; }
@@ -183,8 +179,7 @@ html { scroll-behavior: smooth; }
 @media (max-width: 560px) {
     .p-ancho { width: calc(100% - 36px); }
     .p-cabecera-fila { height: 62px; gap: 8px; }
-    .p-marca { font-size: 1.5rem; gap: 8px; }
-    .p-logo { width: 31px; height: 31px; font-size: 1.25rem; }
+    .p-logo { width: 42px; height: 42px; }
     .p-acceso { gap: 2px; }
     .p-acceso .p-boton { padding: 9px 11px; font-size: .875rem; }
     .p-inicio .p-acciones .p-boton, .p-plan .p-acciones .p-boton { flex: 1 1 100%; }

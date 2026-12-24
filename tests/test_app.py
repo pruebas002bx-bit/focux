@@ -58,7 +58,7 @@ def primer_tablero(c, email):
 
 def test_sin_sesion_no_hay_datos():
     c = focux.app.test_client()
-    for ruta in ("/boards?email=a@b.co", "/users/directory", "/admin/dashboard", "/telegram/stats", "/notes"):
+    for ruta in ("/boards?email=a@b.co", "/chats", "/admin/dashboard", "/telegram/stats", "/notes"):
         assert c.get(ruta).status_code == 401, ruta
     assert c.get("/admin/dashboard.html").status_code == 302
     assert c.get("/").status_code == c.get("/health").status_code == 200
@@ -111,7 +111,7 @@ def test_tableros_notas_y_permisos():
     assert c.post(f"/boards/{bid}/save-beacon", json={"email": email, "boardData": datos}).status_code == 200
     assert otro.post(f"/boards/{bid}/save-beacon", json={"boardData": datos}).status_code == 403
     assert c.patch(f"/boards/{bid}/category", json={"email": email, "category": "Laboral"}).status_code == 200
-    assert c.get(f"/boards/{bid}/chat").status_code == 200
+    assert c.get(f"/chats/tablero/{bid}").status_code == 200
     assert c.delete(f"/boards/{bid}/cards/k1?email={email}").status_code == 200
     assert c.delete(f"/boards/{bid}?email={email}").status_code == 200
 
@@ -296,16 +296,10 @@ def test_socket_exige_acceso_y_permiso():
     s1.emit("card_moved", {"board_id": bid})
     assert "card_moved" in eventos(s2)
     s2.emit("card_moved", {"board_id": bid})
-    s2.emit("new_chat_message", {"board_id": bid, "message": "hola", "user_email": email})
     recibidos = s1.get_received()
     assert "card_moved" not in [e["name"] for e in recibidos]
-    chat = next(e for e in recibidos if e["name"] == "chat_message_received")
-    assert chat["args"][0]["user_email"] == email2
     s1.emit("card_assigned", {"board_id": bid, "card_title": "T", "assignees": [email2]})
     assert "assignment_notification" in eventos(s2)
-    s1.emit("global_chat_send", {"sender_email": email2, "receiver_email": email2, "text": "hey"})
-    dm = next(e for e in s2.get_received() if e["name"] == "global_chat_new_message")
-    assert dm["args"][0]["sender_email"] == email
 
 
 def test_correo_repetido():

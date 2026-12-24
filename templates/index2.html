@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Administración | Focux</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icono-180.png">
   <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
@@ -50,8 +53,7 @@
       overflow-y: auto;
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; }
-    .marca { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--fx-naranja-2); color: #fff; font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; line-height: 1; }
-    .brand h1 { font-family: 'Cormorant Garamond', serif; font-size: 1.625rem; font-weight: 700; line-height: 1; color: #fff; }
+    .brand h1 { line-height: 0; }
     .grupo { padding: 16px 12px 6px; color: #94a3b8; font-size: .75rem; font-weight: 600; }
     nav { display: flex; flex-direction: column; gap: 2px; }
     .nav-btn {
@@ -103,8 +105,7 @@
     </div>
     <aside id="menu-lateral">
       <div class="brand">
-        <span class="marca">F</span>
-        <h1>Focux</h1>
+        <h1><img src="/static/logo.svg" alt="Focux" width="46" height="46"></h1>
       </div>
       <nav aria-label="Administración">
         <button class="nav-btn" data-src="dashboard.html"><i data-lucide="layout-dashboard"></i>Resumen</button>

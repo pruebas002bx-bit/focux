@@ -35,6 +35,13 @@ Necesitas tener instalados Python y Git en el computador.
 
 Sin estas variables todo lo demás funciona, y las cuentas nuevas entran sin confirmar el correo.
 
+## Espacio para archivos del chat
+
+Las imágenes y los archivos se guardan en la base de datos, porque el disco gratuito de Render se borra en cada publicación. Las fotos se reducen antes de enviarlas, cada archivo puede pesar hasta 5 MB y solo los ven las personas de ese chat. Estos límites son opcionales y se cambian en Render, en Environment:
+
+- `CHAT_MB_POR_CUENTA`: espacio de cada cuenta (50).
+- `CHAT_MB_TOTAL`: espacio de todas las cuentas juntas (500). La base gratuita tiene 1 GB para todo.
+
 ## Archivos
 
 - `app.py`: páginas, tableros, usuarios y chat en tiempo real.
@@ -46,6 +53,8 @@ Sin estas variables todo lo demás funciona, y las cuentas nuevas entran sin con
 - `db.py`: conexiones a la base de datos.
 - `avisos.py`: notificaciones, Telegram y correos. El diseño de los correos está en `templates/correo.html`.
 - `cuenta.py`: recuperar la contraseña, confirmar el correo y elegir los avisos.
+- `chat.py`: buscar personas, solicitudes para conectarse, chats individuales, grupos y chat del tablero, con archivos, tablas y mensajes fijados. Su pantalla está en `static/chat.js`.
+- `static/graficos.js`: tablas y gráficos del chat, y la ventana para crearlos.
 - `cambios.py`: lo que pasa al guardar un tablero (papelera, menciones, repeticiones, dependencias y automatizaciones).
 - `programadas.py`: recordatorios de cada mañana, resumen de los lunes y limpieza de la papelera.
 - `herramientas.py`: Mi trabajo, papelera, calendario, importación, enlace de solo lectura y ayudas de IA.

@@ -23,7 +23,7 @@
 .publico .lista { color: #15803d; font-weight: 600; }
 .publico .atrasada { color: #b91c1c; font-weight: 600; }
 .publico .vacia { padding: 10px 2px; color: var(--fx-gris); font-size: .875rem; }
-.publico > footer { padding: 14px 28px 20px; color: var(--fx-gris); font-size: .875rem; }
+.publico > footer { display: flex; align-items: center; gap: 8px; padding: 14px 28px 20px; color: var(--fx-gris); font-size: .875rem; }
 .publico a { color: var(--fx-naranja-3); font-weight: 600; }
 @media (max-width: 640px) {
     .publico > header, .publico main { padding: 18px 16px; }
