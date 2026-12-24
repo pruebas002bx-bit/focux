@@ -280,10 +280,24 @@ def mejorar_texto(texto, modo):
     return respuesta
 
 
+# Van después del prompt de cada asistente, así que también valen para los ya creados.
+ESTILO_CHAT = """Cómo respondes en este chat (tiene prioridad sobre cualquier otra indicación de formato):
+- Habla como una persona con experiencia que ayuda a un compañero: español claro, cercano y directo, de tú.
+- Responde primero a lo que te preguntaron, en 2 a 4 frases (unas 80 palabras como máximo).
+- Pasa de ahí solo si te piden más detalle, un paso a paso o un documento. Aun así, no superes 250 palabras.
+- Contesta solo lo que se pregunta. No agregues secciones, plantillas, ejercicios ni próximos pasos que nadie pidió.
+- Escribe en párrafos cortos. Usa una lista de hasta 5 puntos breves solo cuando haya pasos o varias opciones.
+- Usa una tabla pequeña (máximo 4 columnas y 6 filas) solo si piden una tabla o comparar varias cosas.
+- No uses títulos, líneas divisorias, citas ni emojis. Usa negrita como mucho en una o dos palabras clave.
+- No saludes ni te presentes en cada mensaje, no repitas la pregunta y no cierres con frases de relleno.
+- Si el tema es amplio, da lo esencial y ofrece en una frase corta ampliar una parte concreta."""
+
+
 def conversar(asistente, historial, mensaje):
     sistema = asistente["prompt"] or "Eres un asistente servicial."
     if asistente["knowledge_base"]:
         sistema += f"\n\nInformación de referencia:\n{asistente['knowledge_base'][:MAX_CONTEXTO]}"
+    sistema += f"\n\n{ESTILO_CHAT}"
     mensajes = [{"role": "system", "content": sistema}]
     for m in (historial or [])[-12:]:
         contenido = _limpio(m.get("content"), 2000)

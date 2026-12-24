@@ -354,3 +354,15 @@ def test_borrar_todas_las_cuentas():
         assert sql(f"SELECT COUNT(*) AS n FROM {tabla}")[0]["n"] == 0, tabla
     assert sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"] == asistentes
     nuevo_usuario()
+
+
+def test_asistentes_responden_corto_aunque_su_prompt_sea_viejo(monkeypatch):
+    enviado = {}
+    monkeypatch.setattr(ia, "preguntar", lambda mensajes, **k: enviado.update(mensajes=mensajes) or "ok")
+    asistente = {"prompt": "Responde siempre con tablas largas.", "knowledge_base": "Dato clave"}
+    historial = [{"sender": "ai", "content": "Hola"}, {"sender": "user", "content": "¿Qué es?"}]
+    assert ia.conversar(asistente, historial, "¿Qué es?") == "ok"
+    sistema, *resto = enviado["mensajes"]
+    assert sistema["content"].startswith("Responde siempre con tablas largas.")
+    assert sistema["content"].endswith(ia.ESTILO_CHAT) and "Dato clave" in sistema["content"]
+    assert resto == [{"role": "assistant", "content": "Hola"}, {"role": "user", "content": "¿Qué es?"}]

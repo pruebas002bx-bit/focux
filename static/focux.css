@@ -44,3 +44,7 @@ button, input, select, textarea { font-family: inherit; }
 .fx-avatar[data-tono="4"] { background: #fce7f3; color: #9d174d; }
 .fx-avatar[data-tono="5"] { background: #cffafe; color: #155e75; }
 .fx-avatar.resto { background: #e5e7eb; color: #374151; }
+
+/* Asistentes de IA: placa cuadrada con icono, para distinguirlos de las personas */
+.fx-avatar.asistente { border-radius: 28%; background: #1f2937; color: #fff; }
+.fx-avatar.asistente svg { width: 56%; height: 56%; }

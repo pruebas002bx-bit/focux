@@ -117,7 +117,7 @@
         .remove-file-btn:hover { color: var(--error-color); }
         .assistant-preview { display: grid; grid-template-columns: 64px 1fr; gap: 1.5rem; padding: 1.5rem; margin-bottom: 1rem; background: linear-gradient(135deg, var(--bg-light) 0%, #f1f5f9 100%); border: 1px solid var(--border-light); border-left: 4px solid var(--primary-orange); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); transition: all var(--transition-fast); }
         .assistant-preview:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
-        .assistant-avatar img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid white; box-shadow: var(--shadow-md); }
+        .assistant-avatar .fx-avatar { width: 56px; height: 56px; }
         .assistant-details h4 { font-size: 1.1rem; font-weight: 700; color: var(--text-dark); margin: 0 0 0.5rem 0; }
         .assistant-prompt { font-size: 0.9rem; color: var(--text-medium); line-height: 1.6; background-color: #f8fafc; padding: 0.75rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
         .assistant-prompt strong { color: var(--text-dark); }
@@ -254,7 +254,6 @@
 
     <script>
         const API_BASE = window.location.origin;
-        const DEFAULT_AVATAR_URL = 'https://i.ibb.co/ZR8zNXGn/imagen-2025-08-17-163425695.png';
         const MAX_FILE_SIZE_MB = 5;
         const MAX_TEXT_LENGTH = 15000;
         let generatedBoardData = null;
@@ -372,7 +371,6 @@
             const suggestedAssistants = [];
             document.querySelectorAll('#suggested-assistants-content .assistant-preview').forEach(el => {
                 const profile = el.querySelector('.assistant-details h4')?.textContent.trim();
-                const avatar_url = el.querySelector('.assistant-avatar img')?.src;
                 const promptContainer = el.querySelector('.assistant-prompt');
                 const prompt = promptContainer ? promptContainer.dataset.prompt : '';
                 const knowledge_base = promptContainer ? promptContainer.dataset.knowledge : '';
@@ -380,9 +378,9 @@
                 if (profile && prompt) {
                     suggestedAssistants.push({
                         name: profile,
-                        description: profile,
+                        description: '',
                         prompt: prompt,
-                        avatar_url: avatar_url || DEFAULT_AVATAR_URL,
+                        avatar_url: '',
                         knowledge_base: knowledge_base
                     });
                 }
@@ -622,7 +620,7 @@
                 const assistantDiv = document.createElement('div');
                 assistantDiv.className = 'assistant-preview fade-in';
                 assistantDiv.innerHTML = `
-                    <div class="assistant-avatar"><img src="${assistant.avatar_url || DEFAULT_AVATAR_URL}" alt="Avatar"></div>
+                    <div class="assistant-avatar">${avatarAsistenteHTML({ name: assistant.profile })}</div>
                     <div class="assistant-details">
                         <h4>${escapeHTML(assistant.profile)}</h4>
                         <div class="assistant-prompt" 
@@ -657,7 +655,7 @@
                         name: name,
                         prompt: promptContainer.dataset.prompt,
                         knowledge_base: promptContainer.dataset.knowledge,
-                        avatar_url: el.querySelector('.assistant-avatar img')?.src || DEFAULT_AVATAR_URL
+                        avatar_url: ''
                     });
                 }
             });

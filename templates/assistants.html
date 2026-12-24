@@ -235,8 +235,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="f-avatar">URL del Avatar</label>
-                    <input id="f-avatar" class="form-input" placeholder="https://..." />
+                    <label for="f-avatar">Foto propia (opcional)</label>
+                    <input id="f-avatar" class="form-input" placeholder="https://... Si lo dejas vacío, se usa un icono según el tema" />
                 </div>
 
 
@@ -299,7 +299,6 @@
 
   <script>
     const API_BASE_DEFAULT = window.location.origin;
-    const DEFAULT_AVATAR_URL = 'https://i.ibb.co/ZR8zNXGn/imagen-2025-08-17-163425695.png'; // Nueva URL de imagen
     let API_BASE_URL = window.location.origin;
 
     function apiUrl(path) { return API_BASE_URL.replace(/\/$/, '') + (path.startsWith('/') ? path : '/' + path); }
@@ -339,7 +338,7 @@
             item.dataset.id = a.id;
             if (a.id === selectedAssistantId) { item.classList.add('active'); }
             item.innerHTML = `
-                ${avatarHTML(a.name || 'Sin nombre', a.avatar_url)}
+                ${avatarAsistenteHTML(a)}
                 <span class="list-item-texto"><strong class="list-item-name">${escaparHTML(a.name || 'Sin nombre')}</strong><small>${a.is_public ? 'Público' : 'Privado'}</small></span>`;
             item.addEventListener('click', () => {
                 selectedAssistantId = a.id;
@@ -358,7 +357,7 @@
         document.getElementById('f-id').value = assistant.id;
         document.getElementById('f-name').value = assistant.name || '';
         document.getElementById('f-description').value = assistant.description || ''; // <-- AÑADIDO
-        document.getElementById('f-avatar').value = assistant.avatar_url || '';
+        document.getElementById('f-avatar').value = (assistant.avatar_url || '').includes(AVATAR_GENERICO) ? '' : assistant.avatar_url || '';
         document.getElementById('f-prompt').value = assistant.prompt || '';
         document.getElementById('f-knowledge').value = assistant.knowledge_base || '';
         document.getElementById('f-public').checked = !!assistant.is_public;
@@ -648,7 +647,7 @@
       CACHE.assistants.push({ 
         id: newId, 
         name: newName, // Se usa el nuevo nombre de marcador de posición
-        avatar_url: DEFAULT_AVATAR_URL,
+        avatar_url: '',
         description: '',
         prompt: '', 
         knowledge_base: '', 

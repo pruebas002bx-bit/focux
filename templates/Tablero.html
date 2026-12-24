@@ -4158,20 +4158,23 @@
 
 
         <div id="collaborative-chat-container" class="hidden">
-            <section id="chat-box" aria-label="Chat">
-                <button type="button" id="chat-header" aria-expanded="false" aria-controls="chat-cuerpo">
-                    <svg class="chat-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H4l2.5-3A8 8 0 1121 12z"/></svg>
-                    <span class="chat-titulo">Chat</span>
-                    <span id="chat-total-unread-badge" class="hidden">0</span>
-                    <svg id="chat-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-                <div id="chat-cuerpo">
+            <button type="button" id="chat-header" aria-haspopup="dialog" aria-controls="chat-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H4l2.5-3A8 8 0 1121 12z"/></svg>
+                <span class="chat-titulo">Chat</span>
+                <span id="chat-total-unread-badge" class="hidden">0</span>
+            </button>
+            <div id="chat-fondo"></div>
+            <section id="chat-box" role="dialog" aria-modal="true" aria-label="Chat" tabindex="-1">
+                <header class="chat-superior">
+                    <h2>Chat</h2>
                     <div id="chat-mode-selector">
                         <button type="button" id="chat-mode-board" class="chat-mode-btn">Tablero</button>
                         <button type="button" id="chat-mode-general" class="chat-mode-btn">Personales</button>
                         <button type="button" id="chat-mode-ai" class="chat-mode-btn">Asistentes</button>
                     </div>
-
+                    <button type="button" id="chat-cerrar" class="chat-boton" aria-label="Cerrar el chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </header>
+                <div id="chat-cuerpo">
                     <div id="board-chat-view" class="chat-view">
                         <div class="chat-barra">
                             <span id="chat-typing-indicator"></span>
@@ -4184,12 +4187,12 @@
                         </form>
                     </div>
 
-                    <div id="general-chat-view" class="chat-view">
+                    <div id="general-chat-view" class="chat-view chat-doble">
                         <div id="user-directory-container" class="chat-panel"></div>
-                        <div id="conversation-view-container" class="chat-panel hidden"></div>
+                        <div id="conversation-view-container" class="chat-panel"><div class="chat-vacio"><strong>Elige una conversación</strong><p>O empieza una con «Nuevo chat».</p></div></div>
                     </div>
 
-                    <div id="ai-chat-view" class="chat-view"></div>
+                    <div id="ai-chat-view" class="chat-view chat-doble"></div>
                 </div>
             </section>
         </div>
@@ -5321,10 +5324,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${url.split('?')[0]}?auto=compress&cs=tinysrgb&w=${window.innerWidth > 1300 ? 1920 : 1280}`;
     }
 
-    function formatAiResponse(text) {
-        if (!text) return '';
-        return escaparHTML(text).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-    }
     
 
     // ... Pega aquí el RESTO de tus funciones de JavaScript que ya funcionaban ...
@@ -7214,6 +7213,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Error crítico: El contenedor #ai-chat-view no existe.");
             return;
         }
+        if (document.getElementById('ai-assistant-list')) return; // ya está cargada: se conserva la conversación abierta
         aiView.innerHTML = '<div class="chat-vacio"><p>Cargando asistentes...</p></div>';
 
         try {
@@ -7231,6 +7231,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 aiView.innerHTML = `
+                    <div class="chat-panel">
                     <div class="chat-barra">
                         <input type="search" id="ai-assistant-filter" class="chat-input-field" placeholder="Buscar asistente" aria-label="Buscar asistente">
                         <button type="button" id="group-chat-btn" class="chat-nuevo" ${availableAssistants.length < 2 ? 'hidden' : ''} title="Conversar con varios asistentes a la vez">Reunión</button>
@@ -7238,11 +7239,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div id="ai-assistant-list" class="chat-lista">
                         ${availableAssistants.map(a => `
                             <button type="button" class="assistant-list-item" data-assistant-id="${escaparHTML(a.id)}" data-assistant-name="${escaparHTML(a.name)}" data-assistant-description="${escaparHTML(a.description || '')}">
-                                ${avatarHTML(a.name, a.avatar_url)}
-                                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(a.description || 'Asistente de IA')}</span></span>
+                                ${avatarAsistenteHTML(a)}
+                                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(subtituloAsistente(a))}</span></span>
                             </button>
                         `).join('')}
                     </div>
+                    </div>
+                    <div id="ai-conversacion" class="chat-panel"><div class="chat-vacio"><strong>Elige un asistente</strong><p>Pregúntale lo que necesites sobre tu trabajo.</p></div></div>
                 `;
 
                 document.getElementById('ai-assistant-filter').addEventListener('input', (e) => {
@@ -7299,8 +7302,8 @@ document.addEventListener('DOMContentLoaded', () => {
             item.className = 'persona-fila';
             item.innerHTML = `
                 <input type="checkbox" data-assistant-id="${escaparHTML(a.id)}">
-                ${avatarHTML(a.name, a.avatar_url)}
-                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(a.description || 'Asistente de IA')}</span></span>
+                ${avatarAsistenteHTML(a)}
+                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(subtituloAsistente(a))}</span></span>
             `;
             item.querySelector('input').addEventListener('change', (e) => {
                 if (e.target.checked) {
@@ -7325,19 +7328,25 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => aiGroupChatModal.classList.add('hidden'), 200);
     }
     
+    function marcarAsistente(id) {
+        document.getElementById('ai-chat-view').classList.add('conversando');
+        document.querySelectorAll('#ai-assistant-list .assistant-list-item').forEach(x => x.classList.toggle('activo', x.dataset.assistantId === String(id)));
+    }
+
     function renderAssistantConversation(assistant) {
-      const aiView = document.getElementById('ai-chat-view');
+      const aiView = document.getElementById('ai-conversacion');
       if (!aiView) return;
       
       isGroupChatActive = false;
+      marcarAsistente(assistant.id);
 
       aiView.innerHTML = `
         <div class="chat-cabecera">
           <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-          ${avatarHTML(assistant.name, assistant.avatar_url)}
-          <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(assistant.description || 'Asistente de IA')}</span></div>
+          ${avatarAsistenteHTML(assistant)}
+          <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(subtituloAsistente(assistant))}</span></div>
         </div>
-        <div id="ai-active-chat-messages" class="chat-mensajes"></div>
+        <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="${escaparHTML(assistant.id)}"></div>
         <form id="ai-active-chat-form" class="chat-form">
           <input type="text" id="ai-active-chat-input" placeholder="Pregúntale a ${escaparHTML(assistant.name)}" aria-label="Mensaje para el asistente" class="chat-input-field" autocomplete="off">
           <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
@@ -7348,14 +7357,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!chatHistories[assistant.id]) {
         chatHistories[assistant.id] = [{ 
             sender: 'ai', 
-            content: `Hola, soy ${assistant.name}. ¿En qué puedo ayudarte?`,
+            content: 'Hola, ¿en qué te ayudo?',
             assistant_id: assistant.id 
         }];
       }
       chatHistories[assistant.id].forEach(msg => appendAiChatMessage(msg, messagesContainer, false));
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-      document.getElementById('back-to-assistants-btn').onclick = loadAndRenderAssistants;
+      document.getElementById('back-to-assistants-btn').onclick = () => document.getElementById('ai-chat-view').classList.remove('conversando');
 
       document.getElementById('ai-active-chat-form').onsubmit = (e) => {
         e.preventDefault();
@@ -7374,30 +7383,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const isUserMessage = message.sender === 'user';
         const senderAssistant = message.assistant_id ? availableAssistants.find(a => String(a.id) === String(message.assistant_id)) : null;
         
-        if (!isGroupChatActive && senderAssistant && saveToHistory) {
-             if (!chatHistories[senderAssistant.id]) chatHistories[senderAssistant.id] = [];
-             chatHistories[senderAssistant.id].push(message);
-        }
-        
-        if (isGroupChatActive && saveToHistory) {
-            if (!chatHistories['group']) chatHistories['group'] = [];
-            chatHistories['group'].push(message);
-        }
+        // Cada panel sabe a qué conversación pertenece, aunque se abra otra mientras llega la respuesta.
+        const hilo = container.dataset.hilo;
+        const esReunion = hilo === 'group';
+        if (saveToHistory) (chatHistories[hilo] ||= []).push(message);
+        const visible = document.getElementById('ai-active-chat-messages');
+        if (visible?.dataset.hilo === hilo) container = visible;
 
         const el = document.createElement('div');
-        const nombre = senderAssistant ? senderAssistant.name : (isGroupChatActive ? 'Reunión' : 'Asistente');
+        const nombre = senderAssistant ? senderAssistant.name : (esReunion ? 'Reunión' : 'Asistente');
         const cuerpo = message.escribiendo
             ? '<div class="typing-indicator"><span></span><span></span><span></span></div>'
-            : formatAiResponse(message.content);
+            : formatearRespuesta(message.content);
         el.className = `burbuja-fila ${isUserMessage ? 'mia' : ''}`;
         el.innerHTML = `
-            ${isUserMessage ? '' : avatarHTML(nombre, senderAssistant?.avatar_url)}
+            ${isUserMessage ? '' : avatarAsistenteHTML(senderAssistant || { name: nombre })}
             <div class="burbuja-grupo">
-                ${isUserMessage || !isGroupChatActive ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
-                <div class="burbuja">${cuerpo}</div>
+                ${isUserMessage || !esReunion ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
+                <div class="burbuja texto-ia">${cuerpo}</div>
             </div>`;
         container.appendChild(el);
-        container.scrollTop = container.scrollHeight;
+        // Una respuesta larga se empieza a leer por arriba.
+        container.scrollTop = isUserMessage || message.escribiendo ? container.scrollHeight : el.offsetTop - container.offsetTop - 60;
         return el;
     }
     
@@ -7511,25 +7518,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     function renderGroupChatConversation(assistants) {
-        const aiView = document.getElementById('ai-chat-view');
+        const aiView = document.getElementById('ai-conversacion');
         if (!aiView) return;
 
         const groupNames = assistants.map(a => a.name).join(', ');
+        marcarAsistente(null);
 
         aiView.innerHTML = `
         <div class="chat-cabecera">
           <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-          ${assistants.slice(0, 3).map(a => avatarHTML(a.name, a.avatar_url)).join('')}
+          ${assistants.slice(0, 3).map(a => avatarAsistenteHTML(a)).join('')}
           <div class="chat-item-texto"><strong>Reunión</strong><span>${escaparHTML(groupNames)}</span></div>
         </div>
-        <div id="ai-active-chat-messages" class="chat-mensajes"></div>
+        <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="group"></div>
         <form id="ai-active-chat-form" class="chat-form">
           <input type="text" id="ai-active-chat-input" placeholder="Escribe a la reunión" aria-label="Mensaje para el asistente" class="chat-input-field" autocomplete="off">
           <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
         </form>
       `;
         
-        document.getElementById('back-to-assistants-btn').onclick = loadAndRenderAssistants;
+        document.getElementById('back-to-assistants-btn').onclick = () => document.getElementById('ai-chat-view').classList.remove('conversando');
 
         const messagesContainer = document.getElementById('ai-active-chat-messages');
         const firstMessage = {
@@ -9739,10 +9747,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    function formatAiResponse(text) {
-        if (!text) return '';
-        return escaparHTML(text).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-    }
 
 
     let pendingBoardName = null; // Guardará el nombre del tablero mientras se elige la plantilla
@@ -10929,7 +10933,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // DOM Elements
     const chatBox = document.getElementById('chat-box');
     const chatHeader = document.getElementById('chat-header');
-    const chatToggleIcon = document.getElementById('chat-toggle-icon');
     const chatModeSelector = document.getElementById('chat-mode-selector');
     const chatModeBoardBtn = document.getElementById('chat-mode-board');
     const chatModeGeneralBtn = document.getElementById('chat-mode-general');
@@ -11463,7 +11466,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function conversationListItemTemplate(conv) {
         const nombre = conv.peer_name || conv.peer_email || 'Usuario';
         return `
-            <div class="conversation-list-item" role="button" tabindex="0" data-conv-id="${escaparHTML(conv.conv_id)}" data-email="${escaparHTML(conv.peer_email)}" data-name="${escaparHTML(nombre)}">
+            <div class="conversation-list-item ${String(conv.conv_id) === String(currentGeneralConvId) ? 'activo' : ''}" role="button" tabindex="0" data-conv-id="${escaparHTML(conv.conv_id)}" data-email="${escaparHTML(conv.peer_email)}" data-name="${escaparHTML(nombre)}">
                 ${avatarHTML(nombre)}
                 <div class="chat-item-texto">
                     <strong>${escaparHTML(nombre)}</strong>
@@ -11483,9 +11486,8 @@ document.addEventListener('DOMContentLoaded', () => {
         currentGeneralConvId = data.conv_id;
         const userDir = document.getElementById('user-directory-container');
         const convView = document.getElementById('conversation-view-container');
-        userDir.classList.add('hidden');
-        convView.classList.remove('hidden');
-        convView.classList.add('flex');
+        generalChatView.classList.add('conversando');
+        userDir.querySelectorAll('.conversation-list-item').forEach(x => x.classList.toggle('activo', x.dataset.convId === String(data.conv_id)));
         convView.dataset.peerEmail = data.peer_email;
 
         convView.innerHTML = `
@@ -11509,8 +11511,8 @@ document.addEventListener('DOMContentLoaded', () => {
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
         document.getElementById('back-to-directory-btn').onclick = () => {
-            convView.classList.add('hidden');
-            userDir.classList.remove('hidden');
+            generalChatView.classList.remove('conversando');
+            convView.innerHTML = '<div class="chat-vacio"><strong>Elige una conversación</strong><p>O empieza una con «Nuevo chat».</p></div>';
             currentGeneralConvId = null;
             socket.emit('global_chat_list_conversations', { email: currentUser.email });
         };
@@ -11535,7 +11537,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('general-chat-messages');
             if (container) {
                 appendGeneralChatMessage(data, container);
-                if (data.sender_email !== currentUser.email && document.visibilityState === 'visible') {
+                if (data.sender_email !== currentUser.email && document.visibilityState === 'visible' && chatBox.classList.contains('abierto')) {
                     socket.emit('mark_general_chat_read', { conv_id: data.conv_id, user_email: currentUser.email });
                 }
             }
@@ -11632,11 +11634,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    // General Chat Toggle
-    chatHeader.addEventListener('click', () => {
-        const abierto = chatBox.classList.toggle('abierto');
-        chatHeader.setAttribute('aria-expanded', String(abierto));
-        if (abierto) document.querySelectorAll('#chat-box .chat-mensajes').forEach(m => { m.scrollTop = m.scrollHeight; });
+    // El chat se abre como ventana centrada sobre el tablero
+    function abrirChat() {
+        chatBox.classList.add('abierto');
+        chatBox.querySelectorAll('.chat-mensajes').forEach(m => { m.scrollTop = m.scrollHeight; });
+        (window.innerWidth > 760 && chatBox.querySelector('.chat-view.active .chat-form input') || chatBox).focus();
+        if (currentGeneralConvId) socket.emit('mark_general_chat_read', { conv_id: currentGeneralConvId, user_email: currentUser.email });
+    }
+
+    function cerrarChat() {
+        chatBox.classList.remove('abierto');
+        chatHeader.focus();
+    }
+
+    chatHeader.addEventListener('click', abrirChat);
+    document.getElementById('chat-cerrar').addEventListener('click', cerrarChat);
+    document.getElementById('chat-fondo').addEventListener('click', cerrarChat);
+    document.addEventListener('keydown', (e) => {
+        if (!chatBox.classList.contains('abierto')) return;
+        const hayOtraVentana = ['generic-confirm-modal', 'user-selector-modal', 'ai-group-chat-modal', 'attendance-modal']
+            .some(id => !document.getElementById(id).classList.contains('hidden'));
+        if (hayOtraVentana) return;
+        if (e.key === 'Escape') cerrarChat();
+        if (e.key === 'Tab') {
+            const enfocables = [...chatBox.querySelectorAll('button, input, a[href], [tabindex="0"]')].filter(x => x.offsetParent && !x.disabled);
+            const salta = e.shiftKey ? [chatBox, enfocables[0]].includes(document.activeElement) : document.activeElement === enfocables.at(-1);
+            if (!salta) return;
+            e.preventDefault();
+            (e.shiftKey ? enfocables.at(-1) : enfocables[0]).focus();
+        }
     });
 
 
@@ -13949,30 +13975,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
 
+    // El administrador cambió los asistentes: se refresca la lista y se conserva la conversación abierta
     socket.on('assistants_updated', async () => {
-        console.log('🔄 Recibida actualización de asistentes. Recargando lista...');
-        
-        // Guardar el ID del asistente actual si el chat está abierto
-        const currentAssistantId = isAiChatOpen ? availableAssistants[currentAssistantIndex]?.id : null;
-
-        // Volver a cargar la lista de asistentes desde el servidor
-        await fetchAssistants();
-
-        // Si el chat estaba abierto, manejar el cambio
-        if (isAiChatOpen && currentAssistantId) {
-            // Buscar el asistente en la nueva lista
-            const newIndex = availableAssistants.findIndex(a => a.id === currentAssistantId);
-
-            if (newIndex === -1) {
-                // Si el asistente fue eliminado, cierra el chat o cambia al primero
-                console.log('El asistente actual fue eliminado. Cerrando chat.');
-                closeAiChatModal();
-            } else {
-                // Si el asistente todavía existe, actualiza la vista
-                currentAssistantIndex = newIndex;
-                updateAssistantDisplay();
-            }
-        }
+        const vista = document.getElementById('ai-chat-view');
+        if (!vista.innerHTML) return;
+        const hilo = document.getElementById('ai-active-chat-messages')?.dataset.hilo;
+        vista.innerHTML = '';
+        vista.classList.remove('conversando');
+        await loadAndRenderAssistants();
+        const asistente = availableAssistants.find(a => String(a.id) === hilo);
+        if (asistente) renderAssistantConversation(asistente);
     });
 
 
