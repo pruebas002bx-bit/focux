@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Notificaciones • Focux</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316; --primary-orange-dark: #ea580c; --bg-light: #f4f5f7;
@@ -58,6 +56,9 @@
     .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; cursor: pointer; }
     .dropdown-item:hover { background-color: var(--bg-light); }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -116,11 +117,11 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API_BASE_URL = 'https://focux-app.onrender.com';
+    const API_BASE_URL = window.location.origin;
     let CACHE = { users: [], databases: [] };
 
     async function fetchJSON(path, {method='GET', body=null} = {}){
-      const opts = { method, headers: { 'ngrok-skip-browser-warning':'true' }, mode:'cors' };
+      const opts = { method, mode:'cors' };
       if (body) {
         opts.headers['Content-Type'] = 'application/json';
         opts.body = JSON.stringify(body);
@@ -139,7 +140,7 @@
     
     function formatTargetInfo(targetInfo) {
         try {
-            const target = JSON.parse(targetInfo);
+            const target = typeof targetInfo === 'string' ? JSON.parse(targetInfo) : targetInfo;
             if (target.mode === 'all') return 'Todos';
             if (target.mode === 'database') return `DB: ${target.value}`;
             if (target.mode === 'users') return `${target.value.length} usuario(s)`;
@@ -170,7 +171,7 @@
         });
       } catch(e){ 
         console.error(e); 
-        toast('❌ No se pudieron cargar las notificaciones'); 
+        toast('No se pudieron cargar las notificaciones'); 
       }
     }
 
@@ -178,38 +179,38 @@
         if (!confirm('Esta acción eliminará la notificación para todos los usuarios. ¿Deseas continuar?')) return;
         try{
             await fetchJSON(`/admin/notifications/${id}`, { method:'DELETE' });
-            toast('🗑️ Notificación eliminada'); 
+            toast('Notificación eliminada'); 
             loadNotifications();
-        } catch(e){ toast('❌ No se pudo eliminar'); }
+        } catch(e){ toast('No se pudo eliminar'); }
     }
 
     async function sendNotification(event){
       event.preventDefault();
       const title = document.getElementById('notif-title').value.trim();
       const message = document.getElementById('notif-message').value.trim();
-      if (!title || !message) { toast('⚠️ Título y mensaje requeridos'); return; }
+      if (!title || !message) { toast('Título y mensaje requeridos'); return; }
       
       const targetMode = document.querySelector('input[name="target_mode"]:checked').value;
       let targetValue;
       
       if (targetMode === 'database') {
           targetValue = document.getElementById('target-db-select').value;
-          if (!targetValue) { toast('⚠️ Debes seleccionar una base de datos.'); return; }
+          if (!targetValue) { toast('Debes seleccionar una base de datos.'); return; }
       } else if (targetMode === 'users') {
           targetValue = Array.from(document.querySelectorAll('.selected-user-pill')).map(p => p.dataset.email);
-          if (targetValue.length === 0) { toast('⚠️ Debes seleccionar al menos un usuario.'); return; }
+          if (targetValue.length === 0) { toast('Debes seleccionar al menos un usuario.'); return; }
       }
 
       const payload = { title, message, target: { mode: targetMode, value: targetValue } };
 
       try{
         const res = await fetchJSON('/admin/send-notification', { method:'POST', body: payload });
-        toast('✅ Notificación enviada correctamente');
+        toast('Notificación enviada correctamente');
         document.getElementById('notification-form').reset();
         document.getElementById('target-details-container').innerHTML = '';
         document.getElementById('target-all').checked = true;
         loadNotifications();
-      }catch(e){ toast(`❌ No se pudo enviar: ${e.message}`); }
+      }catch(e){ toast(`No se pudo enviar: ${e.message}`); }
     }
     
     // --- Lógica del Multiselector de Usuarios ---
@@ -326,7 +327,7 @@
             CACHE.databases = dbres.databases || [];
             loadNotifications();
         } catch(e) {
-            toast('❌ No se pudieron cargar los datos iniciales.');
+            toast('No se pudieron cargar los datos iniciales.');
         }
     }
 

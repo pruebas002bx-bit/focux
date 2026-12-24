@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Focux • Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Administración | Focux</title>
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316;
@@ -37,111 +35,115 @@
       position: relative;
       display: grid;
       min-height: 100vh;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 248px 1fr;
     }
     aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
       background: var(--panel-bg);
       border-right: 1px solid var(--border-light);
-      padding: 24px 16px;
+      padding: 20px 14px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 20px;
+      overflow-y: auto;
     }
-    .brand { text-align: center; padding: 10px; }
-    .brand img { width: 100px; height: auto; margin-bottom: 8px; }
-    .brand h1 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-    nav { display: flex; flex-direction: column; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+    .brand img { width: 34px; height: 34px; object-fit: contain; }
+    .brand h1 { font-family: 'Cormorant Garamond', serif; font-size: 1.625rem; font-weight: 700; line-height: 1; }
+    nav { display: flex; flex-direction: column; gap: 2px; }
     .nav-btn {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px 16px;
-      border-radius: var(--radius-lg);
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-decoration: none;
-      cursor: pointer;
-      transition: all var(--transition);
-      border: 1px solid transparent;
-    }
-    .nav-btn:hover {
-      background: var(--bg-light);
-      color: var(--text-dark);
-      transform: translateX(4px);
-    }
-    .nav-btn.active {
-      background: var(--primary-orange);
-      color: white;
-      box-shadow: var(--shadow-lg);
-      transform: translateX(4px) scale(1.02);
-    }
-    .time-display {
-      margin-top: auto;
-      padding-top: 24px;
-      text-align: center;
-      border-top: 1px solid var(--border-light);
-      color: var(--text-muted);
-    }
-    #date-output { font-size: 0.9rem; font-weight: 600; }
-    #time-output {
-      font-family: monospace, sans-serif;
-      font-size: 2rem;
+      width: 100%;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: none;
+      font-size: .9375rem;
       font-weight: 500;
-      color: var(--text-dark);
-      letter-spacing: 0.05em;
-      margin-top: 4px;
+      color: #4b5563;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms, color 150ms;
     }
-    main { padding: 0; overflow: hidden; background: var(--bg-light); }
-    #content-frame { width: 100%; height: 100vh; border: none; background: var(--panel-bg); }
+    .nav-btn svg { width: 19px; height: 19px; flex: none; }
+    .nav-btn:hover { background: var(--bg-light); color: var(--text-dark); }
+    .nav-btn.active { background: var(--fx-naranja-1); color: var(--fx-naranja-4); font-weight: 600; }
+    .pie { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border-light); }
+    .time-display { display: flex; justify-content: space-between; gap: 8px; padding: 0 12px 10px; font-size: .8125rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .barra-movil { display: none; }
+    main { min-width: 0; }
+    #content-frame { display: block; width: 100%; height: 100vh; border: none; background: var(--bg-light); }
+    .fondo-menu { display: none; }
     @media (max-width: 960px) {
-      .shell { grid-template-columns: 1fr; }
-      aside { display: none; }
+      .shell { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+      .barra-movil { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff; border-bottom: 1px solid var(--border-light); font-weight: 600; }
+      .barra-movil button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: 9px; background: #fff; color: var(--text-dark); }
+      .barra-movil svg { width: 20px; height: 20px; }
+      aside { position: fixed; inset: 0 auto 0 0; z-index: 30; width: 270px; height: 100dvh; visibility: hidden; transform: translateX(-100%); transition: transform 200ms, visibility 200ms; }
+      .menu-abierto aside { visibility: visible; transform: none; box-shadow: var(--fx-sombra-3); }
+      .menu-abierto .fondo-menu { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(31, 41, 55, .45); }
+      main { flex: 1; min-height: 0; }
+      #content-frame { height: 100%; }
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<script src="/static/focux.js"></script>
+<script src="/static/vendor/lucide.min.js"></script>
 </head>
 <body>
   <div class="shell">
-    <aside>
+    <div class="barra-movil">
+      <button id="abrir-menu" aria-label="Abrir el menú"><i data-lucide="menu"></i></button>
+      <span id="titulo-movil">Resumen</span>
+    </div>
+    <aside id="menu-lateral">
       <div class="brand">
-        <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="Logo de Focux" />
-        <h1>Focux Admin</h1>
+        <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="">
+        <h1>Focux</h1>
       </div>
-      <nav>
-        <button class="nav-btn active" data-src="dashboard.html">🏠 Dashboard</button>
-        <button class="nav-btn" data-src="users.html">👤 Usuarios</button>
-        <button class="nav-btn" data-src="assistants.html">🤖 Asistentes</button>
-        <button class="nav-btn" data-src="notifications.html">🔔 Notificaciones</button>
-        <button class="nav-btn" data-src="database.html">🗃️ Base de Datos</button>
-        <button class="nav-btn" data-src="focux-view.html">👁️ Focux View</button>
-        <button class="nav-btn" data-src="focux_message.html">📣 Mensajes Focux</button>
-        <button class="nav-btn" data-src="telegram_sender.html">📱 Telegram Sender</button>
-        <button class="nav-btn" data-src="ia_boards.html">🚀 Tableros IA</button>
+      <nav aria-label="Administración">
+        <button class="nav-btn" data-src="dashboard.html"><i data-lucide="layout-dashboard"></i>Resumen</button>
+        <button class="nav-btn" data-src="users.html"><i data-lucide="users"></i>Usuarios</button>
+        <button class="nav-btn" data-src="assistants.html"><i data-lucide="bot"></i>Asistentes</button>
+        <button class="nav-btn" data-src="ia_boards.html"><i data-lucide="sparkles"></i>Tableros con IA</button>
+        <button class="nav-btn" data-src="focux-view.html"><i data-lucide="monitor"></i>Focux View</button>
+        <button class="nav-btn" data-src="notifications.html"><i data-lucide="bell"></i>Notificaciones</button>
+        <button class="nav-btn" data-src="focux_message.html"><i data-lucide="megaphone"></i>Mensajes</button>
+        <button class="nav-btn" data-src="telegram_sender.html"><i data-lucide="send"></i>Telegram</button>
+        <button class="nav-btn" data-src="database.html"><i data-lucide="database"></i>Bases de datos</button>
+        <button class="nav-btn" data-src="settings.html"><i data-lucide="settings"></i>Configuración</button>
       </nav>
-      <div class="time-display">
-        <div id="date-output">Cargando fecha...</div>
-        <div id="time-output">--:-- --</div>
+      <div class="pie">
+        <div class="time-display">
+          <span id="date-output"></span>
+          <span id="time-output"></span>
+        </div>
+        <button class="nav-btn" id="salir-admin"><i data-lucide="log-out"></i>Cerrar sesión</button>
       </div>
     </aside>
+    <div class="fondo-menu" id="fondo-menu"></div>
     <main>
-      <iframe id="content-frame" src="dashboard.html" referrerpolicy="no-referrer"></iframe>
+      <iframe id="content-frame" title="Contenido" referrerpolicy="no-referrer"></iframe>
     </main>
   </div>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const buttons = document.querySelectorAll('.nav-btn');
+      const buttons = document.querySelectorAll('.nav-btn[data-src]');
       const frame = document.getElementById('content-frame');
       const dateOutput = document.getElementById('date-output');
       const timeOutput = document.getElementById('time-output');
 
       function setActive(btn) {
         buttons.forEach(b => b.classList.remove('active'));
-        if (btn) btn.classList.add('active');
+        if (btn) {
+          btn.classList.add('active');
+          document.getElementById('titulo-movil').textContent = btn.textContent.trim();
+        }
+        document.body.classList.remove('menu-abierto');
       }
 
       function loadPage(src) {
@@ -171,28 +173,26 @@
         loadPage(targetSrc);
       }
       
+      lucide.createIcons();
       loadInitialPage();
 
       function updateDateTime() {
         const now = new Date();
-        const dateOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+        const dateOptions = { weekday: 'short', day: 'numeric', month: 'short' };
         let formattedDate = now.toLocaleDateString('es-CO', dateOptions);
         dateOutput.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
         const timeOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
-        timeOutput.textContent = now.toLocaleTimeString('en-US', timeOptions);
+        timeOutput.textContent = now.toLocaleTimeString('es-CO', timeOptions);
       }
     
       updateDateTime();
       setInterval(updateDateTime, 1000);
 
-      window.addEventListener('storage', (e) => {
-        if (e.key === 'FOCUX_API_BASE') {
-          try {
-            frame.contentWindow.location.reload();
-          } catch (error) {
-            console.error("No se pudo recargar el iframe:", error);
-          }
-        }
+      document.getElementById('abrir-menu').addEventListener('click', () => document.body.classList.add('menu-abierto'));
+      document.getElementById('fondo-menu').addEventListener('click', () => document.body.classList.remove('menu-abierto'));
+      document.getElementById('salir-admin').addEventListener('click', async () => {
+        await fetch('/logout', { method: 'POST' }).catch(() => {});
+        location.href = '/';
       });
     });
   </script>

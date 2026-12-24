@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Bases de Datos • Focux</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316;
@@ -65,6 +63,9 @@
       .grid-layout-main { grid-template-columns: 1fr; }
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -73,7 +74,7 @@
         <h2>Gestión de Bases de Datos</h2>
         <div class="pill">Crea, respalda y elimina bases de datos de Manager ID</div>
       </div>
-      <button class="btn" id="btn-refresh" title="Actualizar lista">🔄 Actualizar</button>
+      <button class="btn" id="btn-refresh" title="Actualizar lista">Actualizar</button>
     </div>
 
     <div class="grid-layout-main">
@@ -178,12 +179,12 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API_BASE_DEFAULT = 'https://focux-app.onrender.com';
-    function apiBase() { return localStorage.getItem('FOCUX_API_BASE') || API_BASE_DEFAULT; }
+    const API_BASE_DEFAULT = window.location.origin;
+    function apiBase() { return API_BASE_DEFAULT; }
 
     async function fetchJSON(path, {method='GET', body=null, headers={}} = {}){
       const url = `${apiBase()}${path}`;
-      const opts = { method, headers: { 'ngrok-skip-browser-warning': 'true', ...headers }, mode: 'cors' };
+      const opts = { method, headers: { ...headers }, mode: 'cors' };
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(url, opts);
       let data = null; try { data = await res.json(); } catch(_) {}
@@ -315,10 +316,10 @@
               <td>${lm}</td>
               <td>
                 <div class="table-actions">
-                  <button class="btn" data-action="logo" title="Establecer Logo">🖼️ Logo</button>
-                  <button class="btn" data-action="background" title="Cambiar Fondo">🏞️ Fondo</button>
-                  <button class="btn" data-action="backup" title="Respaldar">💾 Respaldar</button>
-                  <button class="btn danger" data-action="delete" title="Eliminar">🗑️ Eliminar</button>
+                  <button class="btn" data-action="logo" title="Establecer Logo">Logo</button>
+                  <button class="btn" data-action="background" title="Cambiar Fondo">Fondo</button>
+                  <button class="btn" data-action="backup" title="Respaldar">Respaldar</button>
+                  <button class="btn danger" data-action="delete" title="Eliminar">Eliminar</button>
                 </div>
               </td>
             </tr>
@@ -378,7 +379,11 @@
             else if (action === 'backup') {
               try {
                 const res = await fetchJSON('/admin/database/backup', { method: 'POST', body: { db_name: dbName } });
-                toast(res?.message || 'Respaldo creado.');
+                const url = URL.createObjectURL(new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' }));
+                const enlace = Object.assign(document.createElement('a'), { href: url, download: `focux-${dbName}-${new Date().toISOString().slice(0, 10)}.json` });
+                enlace.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                toast('Respaldo descargado.');
               } catch(e){ toast(`Error al respaldar: ${e.message}`); }
             }
           });
@@ -460,7 +465,6 @@
     wireForm();
     loadDatabases();
 
-    window.addEventListener('storage', (e)=>{ if (e.key === 'FOCUX_API_BASE') location.reload(); });
   </script>
 </body>
 </html>

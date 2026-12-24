@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de Tableros con IA</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <link rel="stylesheet" href="/static/fuentes.css">
+    <script src="/static/vendor/pdf.min.js"></script>
     <script>
         // Configuración necesaria para que PDF.js funcione correctamente
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/static/vendor/pdf.worker.min.js';
     </script>
     <style>
         :root {
@@ -125,12 +125,14 @@
         @media (max-width: 640px) { .header-content { padding: 0 1rem; } .main-wrapper { padding: 0.5rem; } .content-body, .sidebar-section { padding: 1rem; } .content-header { padding: 1.5rem 1rem 1rem 1rem; } h1 { font-size: 1.75rem; } .column-preview { flex: 0 0 260px; } }
         .fade-in { animation: fadeIn var(--transition-normal); } .slide-down { animation: slideDown var(--transition-slow); } .hidden { display: none !important; } .mt-2 { margin-top: 0.5rem; }
     </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
     <header class="header">
         <div class="header-content">
             <div class="logo">
-                <div class="logo-icon">🚀</div>
                 <span>Generador de Tableros IA</span>
             </div>
             <div class="status-indicator status-success" title="Conectado"></div>
@@ -164,7 +166,6 @@
 
                     <div class="form-group">
                         <label for="file-input" class="btn btn-secondary">
-                            <span>📄</span>
                             <span>Opcional: Subir Documento de Contexto (PDF/TXT)</span>
                         </label>
                         <input type="file" id="file-input" class="hidden" accept=".pdf,.txt">
@@ -172,7 +173,6 @@
                     </div>
 
                     <button id="generate-btn" class="btn btn-primary">
-                        <span>✨</span>
                         <span>Generar Tablero Completo con IA</span>
                     </button>
                     
@@ -186,9 +186,8 @@
                         <h2 id="preview-title">Vista Previa del Tablero Generado</h2>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-                            <h3>📋 Columnas y Tarjetas</h3>
+                            <h3>Columnas y Tarjetas</h3>
                             <button id="regenerate-board-btn" class="btn btn-secondary btn-small hidden">
-                                <span>🔄</span>
                                 <span>Regenerar Tablero</span>
                             </button>
                         </div>
@@ -196,9 +195,8 @@
                         
                         <div class="notes-section">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-                                <h3>📝 Notas de Apoyo</h3>
+                                <h3>Notas de Apoyo</h3>
                                 <button id="regenerate-notes-btn" class="btn btn-secondary btn-small hidden">
-                                    <span>🔄</span>
                                     <span>Regenerar Notas</span>
                                 </button>
                             </div>
@@ -207,16 +205,14 @@
 
                         <div id="assistants-section" class="notes-section hidden">
                             <div class="divider"></div>
-                            <h2>🤖 Asistentes de IA Sugeridos</h2>
+                            <h2>Asistentes de IA Sugeridos</h2>
                             <p class="subtitle" style="font-size: 0.9rem;">Estos asistentes pueden ser guardados en tu sistema para ayudarte con las tareas del proyecto.</p>
                             <div id="suggested-assistants-content"></div>
                             <div id="assistants-actions" class="hidden" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
                                 <button id="regenerate-assistants-btn" class="btn btn-secondary">
-                                    <span>🔄</span>
                                     <span>Sugerir Otros</span>
                                 </button>
                                 <button id="save-assistants-btn" class="btn btn-primary">
-                                    <span>💾</span>
                                     <span>Guardar Asistentes</span>
                                 </button>
                             </div>
@@ -227,7 +223,7 @@
 
             <div class="sidebar">
                 <div id="assignment-section" class="sidebar-section">
-                    <h3>🎯 Asignar Tablero</h3>
+                    <h3>Asignar Tablero</h3>
                     <div id="assignment-content" class="hidden">
                         <div class="form-group">
                             <label for="db-select">Bases de datos de destino</label>
@@ -238,7 +234,6 @@
                             <select id="user-select" multiple></select>
                         </div>
                         <button id="assign-btn" class="btn btn-primary" disabled>
-                            <span>📤</span>
                             <span>Asignar y Guardar Tablero</span>
                         </button>
                     </div>
@@ -246,11 +241,10 @@
                 </div>
                 
                 <div id="saved-boards-section" class="sidebar-section">
-                    <h3>💾 Tableros Guardados</h3>
+                    <h3>Tableros Guardados</h3>
                     <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">Haz clic en un tablero para cargarlo y reasignarlo.</p>
                     <div id="saved-boards-list"></div>
                     <button id="reload-saved-btn" class="btn btn-secondary mt-2">
-                        <span>🔄</span>
                         <span>Actualizar Lista</span>
                     </button>
                 </div>
@@ -259,7 +253,7 @@
     </div>
 
     <script>
-        const API_BASE = localStorage.getItem('FOCUX_API_BASE') || 'https://focux-app.onrender.com';
+        const API_BASE = window.location.origin;
         const DEFAULT_AVATAR_URL = 'https://i.ibb.co/ZR8zNXGn/imagen-2025-08-17-163425695.png';
         const MAX_FILE_SIZE_MB = 5;
         const MAX_TEXT_LENGTH = 15000;
@@ -278,7 +272,7 @@
                     setTimeout(() => alertDiv.remove(), 300);
                 }, duration);
             },
-            toggleLoading(isLoading, message = '🧠 La IA está analizando tu solicitud...') {
+            toggleLoading(isLoading, message = 'La IA está analizando tu solicitud...') {
                 document.getElementById('loader').classList.toggle('show', isLoading);
                 document.getElementById('generate-btn').disabled = isLoading;
                 document.getElementById('loading-text-p').textContent = message;
@@ -300,7 +294,7 @@
                 const displayArea = document.getElementById('file-display-area');
                 if (file) {
                     const fileSize = (file.size / 1024 / 1024).toFixed(2);
-                    displayArea.innerHTML = `<div class="file-display"><span title="${file.name}">📄 ${file.name} (${fileSize} MB)</span><button class="remove-file-btn" onclick="removeFile()" title="Quitar archivo">&times;</button></div>`;
+                    displayArea.innerHTML = `<div class="file-display"><span title="${file.name}">${file.name} (${fileSize} MB)</span><button class="remove-file-btn" onclick="removeFile()" title="Quitar archivo">&times;</button></div>`;
                     displayArea.classList.remove('hidden');
                 } else {
                     displayArea.innerHTML = '';
@@ -418,7 +412,7 @@
                 UI.showAlert(`Error al guardar asistentes: ${err.message}`, 'error');
             } finally {
                 saveBtn.disabled = false;
-                saveBtn.innerHTML = '<span>💾</span><span>Guardar Asistentes</span>';
+                saveBtn.innerHTML = '<span>Guardar Asistentes</span>';
             }
         }
 
@@ -448,7 +442,7 @@
                 }
                 const finalPrompt = documentText ? `Considerando el siguiente texto de un documento: "${documentText}", y la instrucción: "${originalPrompt}", genera un tablero de proyecto detallado.` : originalPrompt;
                 
-                UI.toggleLoading(true, '🧠 La IA está generando el tablero completo...');
+                UI.toggleLoading(true, 'La IA está generando el tablero completo...');
                 const response = await fetch(`${API_BASE}/admin/ai/generate-board`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -560,7 +554,7 @@
             
             assistantsSection.classList.remove('hidden');
             actionsContainer.classList.add('hidden');
-            container.innerHTML = '<div class="spinner" style="margin-top: 2rem;"></div><p class="loading-text">🤖 La IA está diseñando asistentes para ti...</p>';
+            container.innerHTML = '<div class="spinner" style="margin-top: 2rem;"></div><p class="loading-text">La IA está diseñando asistentes para ti...</p>';
 
             try {
                 const response = await fetch(`${API_BASE}/admin/ai/suggest-assistants`, {
@@ -617,7 +611,7 @@
                     notesContent.appendChild(noteDiv);
                 });
             } else {
-                notesContent.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📝</div><div class="text-muted">No se generaron notas</div></div>`;
+                notesContent.innerHTML = `<div class="empty-state"><div class="text-muted">No se generaron notas</div></div>`;
             }
         }
 
@@ -697,7 +691,7 @@
             .catch(err => UI.showAlert('Error al asignar el tablero: ' + err.message, 'error'))
             .finally(() => {
                 assignBtn.disabled = false;
-                assignBtn.innerHTML = '<span>📤</span><span>Asignar y Guardar Tablero</span>';
+                assignBtn.innerHTML = '<span>Asignar y Guardar Tablero</span>';
             });
         }
 
@@ -729,15 +723,15 @@
                 if (data.success && data.boards.length > 0) {
                     data.boards.forEach(board => listEl.appendChild(createSavedBoardElement(board)));
                 } else {
-                    listEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="text-muted">No hay tableros guardados</div></div>`;
+                    listEl.innerHTML = `<div class="empty-state"><div class="text-muted">No hay tableros guardados</div></div>`;
                 }
-            }).catch(err => listEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><div class="text-muted">Error al cargar tableros</div></div>`);
+            }).catch(err => listEl.innerHTML = `<div class="empty-state"><div class="text-muted">Error al cargar tableros</div></div>`);
         }
 
         function createSavedBoardElement(board) {
             const div = document.createElement('div');
             div.className = 'saved-board-item';
-            div.innerHTML = `<div class="saved-board-header"><div class="saved-board-info" onclick="loadSavedBoard('${board.id}', '${board.name}')"><div class="saved-board-name">${board.name}</div><div class="saved-board-date">${new Date(board.created_at).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</div></div><div class="saved-board-actions"><button class="btn btn-info btn-small" onclick="event.stopPropagation(); loadSavedBoard('${board.id}', '${board.name}')" title="Cargar"><span>📋</span></button><button class="btn btn-danger btn-small" onclick="event.stopPropagation(); deleteSavedBoard('${board.id}', '${board.name}', this)" title="Eliminar"><span>🗑️</span></button></div></div>`;
+            div.innerHTML = `<div class="saved-board-header"><div class="saved-board-info" onclick="loadSavedBoard('${board.id}', '${board.name}')"><div class="saved-board-name">${board.name}</div><div class="saved-board-date">${new Date(board.created_at).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</div></div><div class="saved-board-actions"><button class="btn btn-info btn-small" onclick="event.stopPropagation(); loadSavedBoard('${board.id}', '${board.name}')" title="Cargar"></button><button class="btn btn-danger btn-small" onclick="event.stopPropagation(); deleteSavedBoard('${board.id}', '${board.name}', this)" title="Eliminar"></button></div></div>`;
             return div;
         }
 

@@ -4,10 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Asistentes • Focux</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <link rel="stylesheet" href="/static/fuentes.css">
+  <script src="/static/vendor/socket.io.min.js"></script>
   <style>
     :root {
       --primary-orange: #f97316;
@@ -198,6 +196,9 @@
       display: none !important;
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -207,18 +208,19 @@
         <div class="pill">Gestiona prompts, visibilidad y comportamiento</div>
       </div>
       <div class="toolbar">
-        <button class="btn" id="btn-add-assistant">➕ Nuevo Asistente</button>
-        <button class="btn primary" id="btn-save-assistants">💾 Guardar Cambios</button>
+        <button class="btn" id="btn-add-assistant">Nuevo Asistente</button>
+        <button class="btn primary" id="btn-save-assistants">Guardar Cambios</button>
       </div>
     </div>
 
     <div class="grid-layout-main">
       <div class="card">
         <div class="card-body" id="editor-panel">
+            <div class="sin-seleccion"><h3>Elige un asistente</h3><p>Selecciónalo en la lista para editarlo, o crea uno nuevo.</p></div>
             <form id="assistant-editor-form" class="hidden">
                 <input type="hidden" id="f-id">
                 <div id="ai-creator-trigger-wrapper" class="hidden">
-                    <button type="button" id="btn-ai-creator" class="btn primary" style="width:100%; margin-bottom: 20px; background: linear-gradient(135deg, #4f46e5, #7c3aed);">✨ Crear con IA (Gemini)</button>
+                    <button type="button" id="btn-ai-creator" class="btn primary" style="width:100%; margin-bottom: 20px;">Crear con IA</button>
                 </div>
 
 
@@ -296,14 +298,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API_BASE_DEFAULT = 'https://focux-app.onrender.com';
+    const API_BASE_DEFAULT = window.location.origin;
     const DEFAULT_AVATAR_URL = 'https://i.ibb.co/ZR8zNXGn/imagen-2025-08-17-163425695.png'; // Nueva URL de imagen
-    let API_BASE_URL = window.API_BASE_URL || localStorage.getItem('FOCUX_API_BASE') || API_BASE_DEFAULT;
+    let API_BASE_URL = window.location.origin;
 
     function apiUrl(path) { return API_BASE_URL.replace(/\/$/, '') + (path.startsWith('/') ? path : '/' + path); }
 
     async function fetchJSON(path, { method = 'GET', body = null } = {}) {
-      const opts = { method, headers: { 'ngrok-skip-browser-warning': 'true' }, mode: 'cors' };
+      const opts = { method, mode: 'cors' };
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(apiUrl(path), opts);
       if (!res.ok) {
@@ -394,10 +396,10 @@
             paintAssistantsList();
             showPlaceholder(); // Muestra el formulario vacío o el de IA
             populateDbFilter();
-            toast('✅ Datos cargados');
+            toast('Datos cargados');
         } catch (e) { 
             console.error(e); 
-            toast('❌ No se pudieron cargar los datos iniciales'); 
+            toast('No se pudieron cargar los datos iniciales'); 
         }
     }
 
@@ -446,7 +448,7 @@
         });
 
         if (response.success) {
-          toast('✅ Asistentes guardados correctamente.');
+          toast('Asistentes guardados correctamente.');
           // Recarga los datos para obtener IDs actualizados del servidor
           await loadInitialData();
         } else {
@@ -454,18 +456,18 @@
         }
       } catch (e) {
         console.error('Error al guardar asistentes:', e);
-        toast(`❌ Error en el servidor: ${e.message}`);
+        toast(`Error en el servidor: ${e.message}`);
       } finally {
         // Vuelve a habilitar el botón
         document.getElementById('btn-save-assistants').disabled = false;
-        document.getElementById('btn-save-assistants').textContent = '💾 Guardar Cambios';
+        document.getElementById('btn-save-assistants').textContent = 'Guardar Cambios';
       }
     }
     
     // --- New delete function ---
     async function deleteAssistant(assistantId) {
         if (!assistantId) {
-            toast('❌ No se puede eliminar: ID de asistente no válido.');
+            toast('No se puede eliminar: ID de asistente no válido.');
             return;
         }
 
@@ -479,7 +481,7 @@
             });
 
             if (response.success) {
-                toast('✅ Asistente eliminado correctamente.');
+                toast('Asistente eliminado correctamente.');
                 loadInitialData(); // Reload all data to reflect the change
                 showPlaceholder();
             } else {
@@ -487,7 +489,7 @@
             }
         } catch (e) {
             console.error('Error al eliminar asistente:', e);
-            toast(`❌ Error al eliminar asistente: ${e.message}`);
+            toast(`Error al eliminar asistente: ${e.message}`);
         }
     }
 
@@ -585,7 +587,7 @@
             document.getElementById('btn-ai-cancel').onclick = hideAiCreatorModal;
             document.getElementById('btn-ai-generate').onclick = async () => {
                 const userPrompt = document.getElementById('ai-prompt-input').value;
-                if (!userPrompt.trim()) { toast('⚠️ Debes describir al asistente.'); return; }
+                if (!userPrompt.trim()) { toast('Debes describir al asistente.'); return; }
                 await generateAiOptions(userPrompt);
             };
         } else if (state === 'loading') {
@@ -631,7 +633,7 @@
             if (res.success && res.options) {
                 showAiCreatorModal('results', { options: res.options, originalPrompt: userPrompt });
             } else { throw new Error(res.message || 'La respuesta de la IA no fue válida.'); }
-        } catch (e) { toast(`❌ Error de IA: ${e.message}`); showAiCreatorModal('input'); }
+        } catch (e) { toast(`Error de IA: ${e.message}`); showAiCreatorModal('input'); }
     }
 
     document.getElementById('btn-add-assistant').addEventListener('click', () => {

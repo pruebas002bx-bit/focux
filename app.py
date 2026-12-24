@@ -2,61 +2,60 @@
 # # FOCUX APP - VERSIÓN FINAL Y COMPLETA PARA RENDER Y POSTGRESQL            #
 # ############################################################################
 
+from gevent import monkey
+monkey.patch_all()
+
 import os
+import html
 import json
-import threading
+import re
+import time
 import traceback
 from datetime import datetime, timezone, timedelta
-from flask import Flask, request, jsonify, render_template
-from flask_cors import CORS
+from flask import Flask, jsonify, render_template, request, session
 from flask_socketio import SocketIO, join_room, leave_room, emit
 import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
-import re
-import uuid
-
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Cargar variables de entorno
 load_dotenv()
+
+import ia
+import rutas_extra
+import seguridad
+from avisos import crear_notificaciones, enviar_telegram
+from db import get_db_connection
 
 # ############################################################################
 # # SECCIÓN 1: CONFIGURACIÓN DE LA APLICACIÓN Y VARIABLES GLOBALES           #
 # ############################################################################
 
 app = Flask(__name__, template_folder='templates')
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode='gevent')
-CORS(app, origins="*")
+app.json.ensure_ascii = False
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+seguridad.configurar(app)
+socketio = SocketIO(app, async_mode='gevent')
+rutas_extra.registrar(app, socketio)
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-db_lock = threading.Lock()
+ZONA_COLOMBIA = timezone(timedelta(hours=-5))
 active_users = {}
 
-# --- PEGA TU BLOQUE DE CÓDIGO AQUÍ ---
-try:
-    import google.generativeai as genai
-    # Configurar la API de Gemini usando la variable de entorno
-    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-    if GEMINI_API_KEY:
-        genai.configure(api_key=GEMINI_API_KEY)
-        print("✅ API de Gemini configurada exitosamente.")
-    else:
-        print("⚠️ Advertencia: No se encontró la GEMINI_API_KEY. Las funciones de IA estarán desactivadas.")
-        genai = None
-except ImportError:
-    print("⚠️ Advertencia: La librería 'google-generativeai' no está instalada. Las funciones de IA estarán desactivadas.")
-    genai = None
-# --- FIN DEL BLOQUE A PEGAR ---
+
+@app.after_request
+def ajustar_cabeceras(respuesta):
+    """Caché larga para los archivos estáticos y cabeceras básicas de seguridad."""
+    if request.path.startswith('/static/vendor/'):
+        respuesta.headers['Cache-Control'] = 'public, max-age=2592000'
+    respuesta.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    respuesta.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    respuesta.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    return respuesta
 
 # ############################################################################
 # # SECCIÓN 2: MANEJO DE LA BASE DE DATOS                                    #
 # ############################################################################
-
-def get_db_connection():
-    """Conecta a la base de datos PostgreSQL en la nube."""
-    conn = psycopg2.connect(DATABASE_URL)
-    conn.cursor_factory = psycopg2.extras.DictCursor
-    return conn
 
 
 def init_db():
@@ -154,8 +153,38 @@ def init_db():
             logo_url TEXT,
             background_url TEXT
         )
-        """
+        """,
         # --- FIN: NUEVAS TABLAS PARA EL PANEL DE ADMIN ---
+        """
+        CREATE TABLE IF NOT EXISTS notes (
+            id SERIAL PRIMARY KEY, board_id INTEGER REFERENCES boards(id) ON DELETE CASCADE,
+            user_email TEXT, content TEXT, color TEXT, created_date TEXT, updated_date TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS documents (
+            id SERIAL PRIMARY KEY, board_id INTEGER REFERENCES boards(id) ON DELETE CASCADE,
+            user_email TEXT, title TEXT, version TEXT, thumbnail_url TEXT, thumbnail_color TEXT,
+            google_drive_file_id TEXT, password TEXT, created_date TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS document_files (
+            document_id INTEGER PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE, content BYTEA NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS board_references (
+            id SERIAL PRIMARY KEY, board_id INTEGER REFERENCES boards(id) ON DELETE CASCADE,
+            user_email TEXT, title TEXT, url TEXT, created_date TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS user_notifications (
+            id SERIAL PRIMARY KEY, user_email TEXT NOT NULL, title TEXT, message TEXT, type TEXT,
+            admin_notification_id INTEGER, created_at TIMESTAMPTZ DEFAULT now(), viewed_at TIMESTAMPTZ
+        )
+        """
     ]
     
     conn = None
@@ -178,7 +207,20 @@ def migrate_database():
     """Añade columnas faltantes a tablas existentes para asegurar compatibilidad."""
     migrations = [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT NULL;",
-        # Puedes añadir futuras sentencias ALTER TABLE aquí si es necesario
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS user_email TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS version TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS thumbnail_url TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS thumbnail_color TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS google_drive_file_id TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS password TEXT;",
+        "ALTER TABLE documents ADD COLUMN IF NOT EXISTS created_date TEXT;",
+        "CREATE INDEX IF NOT EXISTS idx_collaborators_email ON collaborators (user_email);",
+        "CREATE INDEX IF NOT EXISTS idx_boards_owner ON boards (owner_email);",
+        "CREATE INDEX IF NOT EXISTS idx_dm_conv ON direct_messages (conv_id, ts);",
+        "CREATE INDEX IF NOT EXISTS idx_dm_receiver ON direct_messages (receiver_email, is_read);",
+        "CREATE INDEX IF NOT EXISTS idx_board_chats ON board_chats (board_id, timestamp);",
+        "CREATE INDEX IF NOT EXISTS idx_notes_board ON notes (board_id);",
+        "CREATE INDEX IF NOT EXISTS idx_user_notif ON user_notifications (user_email, viewed_at);",
     ]
     conn = None
     try:
@@ -187,7 +229,7 @@ def migrate_database():
         for command in migrations:
             try:
                 cur.execute(command)
-                print(f"✅ Migración ejecutada exitosamente: {command}")
+                conn.commit()
             except psycopg2.Error as e:
                 print(f"⚠️  Advertencia al ejecutar migración '{command}': {e}")
                 conn.rollback() # Revierte la transacción fallida
@@ -210,11 +252,48 @@ def check_editor_permission(conn, board_id, email):
         return cursor.fetchone() is not None
 
 
+def tiene_acceso(board_id, email):
+    """True si el usuario colabora en el tablero, con cualquier permiso."""
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT 1 FROM collaborators WHERE board_id = %s AND user_email = %s", (board_id, email))
+            return cursor.fetchone() is not None
+    finally:
+        conn.close()
+
+
+def en_sala(board_id):
+    """True si esta conexión entró al tablero, algo que solo se permite con acceso."""
+    actual = active_users.get(request.sid)
+    return bool(board_id and actual and str(actual.get('board_id')) == str(board_id))
+
+
+SOLO_EDITORES = {'card_moved', 'card_created', 'columns_reordered', 'column_created', 'column_deleted', 'column_updated'}
+
+
+def retransmitir(evento, data, desde=None):
+    """Reenvía un evento al resto de personas que están en el mismo tablero."""
+    board_id = data.get('board_id')
+    if not en_sala(board_id):
+        return
+    if (desde or evento) in SOLO_EDITORES:
+        conn = get_db_connection()
+        try:
+            if not check_editor_permission(conn, board_id, session.get('email')):
+                return
+        finally:
+            conn.close()
+    emit(evento, {**data, 'email': session.get('email')}, room=str(board_id), include_self=False)
+
+
 # ############################################################################
 # # SECCIÓN 3: ENDPOINTS DE LA APLICACIÓN                                    #
 # ############################################################################
 
 @app.route('/', methods=['GET'])
+@app.route('/index.html', methods=['GET'])
+@app.route('/Index.html', methods=['GET'])
 def serve_index():
     return render_template('Index.html')
 
@@ -228,14 +307,34 @@ def health_check():
 
 @app.route('/admin/available-databases', methods=['GET'])
 def get_available_databases():
-    return jsonify(success=True, databases=[{"filename": "Principal", "display_name": "Principal"}])
+    nombres = {"Principal"}
+    if session.get('admin'):
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT manager_id FROM users UNION SELECT manager_id FROM manager_settings")
+                nombres.update(row['manager_id'] for row in cur.fetchall() if row['manager_id'])
+        finally:
+            conn.close()
+    return jsonify(success=True, databases=[{"filename": n, "display_name": n} for n in sorted(nombres)])
 
 @app.route('/register', methods=['POST'])
 def register():
     data = request.get_json()
-    email = data['email'].lower().strip()
-    if data['password'] != data['confirmPassword']:
+    email = seguridad.normalizar(data.get('email'))
+    first_name = str(data.get('firstName') or '').strip()[:80]
+    last_name = str(data.get('lastName') or '').strip()[:80]
+    password = str(data.get('password') or '')
+    if not re.fullmatch(r'[\w.+-]+@[\w-]+(\.[\w-]+)+', email):
+        return jsonify(success=False, message="Escribe un correo válido."), 400
+    if not first_name or re.search(r'[<>"]', first_name + last_name):
+        return jsonify(success=False, message="Escribe un nombre válido."), 400
+    if len(password) < 8:
+        return jsonify(success=False, message="La contraseña debe tener al menos 8 caracteres."), 400
+    if password != data.get('confirmPassword'):
         return jsonify(success=False, message="Las contraseñas no coinciden."), 400
+    if seguridad.excede_limite(f"registro:{request.remote_addr}", 20, 3600):
+        return jsonify(success=False, message="Demasiados registros. Inténtalo más tarde."), 429
 
     conn = None
     try:
@@ -248,7 +347,7 @@ def register():
         now = datetime.now(timezone.utc).isoformat()
         cursor.execute(
             "INSERT INTO users (first_name, last_name, email, password, registration_date, manager_id) VALUES (%s, %s, %s, %s, %s, %s)",
-            (data['firstName'], data['lastName'], email, data['password'], now, data['manager_id'])
+            (first_name, last_name, email, seguridad.cifrar(password), now, "Principal")
         )
         
         # --- LÍNEA MODIFICADA ---
@@ -309,32 +408,47 @@ def get_assistants():
         if conn: conn.close()
 
 
-
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    email = data.get('email', '').lower().strip()
-    password = data.get('password')
+    email = seguridad.normalizar(data.get('email'))
+    password = str(data.get('password') or '')
+    if seguridad.excede_limite(f"login:{request.remote_addr}:{email}", 10, 300):
+        return jsonify(success=False, message="Demasiados intentos. Espera unos minutos."), 429
+
     conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE email = %s AND password = %s", (email, password))
+        cursor.execute("""
+            SELECT u.*, m.logo_url, m.background_url FROM users u
+            LEFT JOIN manager_settings m ON m.manager_id = u.manager_id
+            WHERE u.email = %s
+        """, (email,))
         user = cursor.fetchone()
+        if not user or not seguridad.password_correcta(user['password'], password):
+            return jsonify(success=False, message="Correo o contraseña incorrectos."), 401
 
-        if user:
-            now = datetime.now(timezone.utc).isoformat()
-            cursor.execute("UPDATE users SET last_login = %s WHERE id = %s", (now, user['id']))
-            conn.commit()
-            return jsonify(success=True, message="Login exitoso", user=dict(user))
-        else:
-            return jsonify(success=False, message="Credenciales incorrectas."), 401
+        hoy = datetime.now(ZONA_COLOMBIA).strftime('%Y-%m-%d')
+        if user['access_expires_on'] and user['access_expires_on'][:10] < hoy:
+            return jsonify(success=False, message="Tu acceso venció. Contacta al administrador para renovarlo."), 403
+
+        cursor.execute("UPDATE users SET last_login = %s WHERE id = %s", (datetime.now(timezone.utc).isoformat(), user['id']))
+        if not seguridad.esta_cifrada(user['password']):
+            # Las contraseñas antiguas se cifran la primera vez que su dueño ingresa.
+            cursor.execute("UPDATE users SET password = %s WHERE id = %s", (seguridad.cifrar(password), user['id']))
+        conn.commit()
+
+        session['email'] = email
+        session.permanent = True
+        first_login = not user['last_login']
+        safe_user = {k: v for k, v in dict(user).items() if k != 'password'}
+        return jsonify(success=True, message="Login exitoso", user=safe_user, first_login=first_login)
     except Exception as e:
         print(f"🚨 ERROR en /login: {e}")
         return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         if conn: conn.close()
-
 
 
 # ============================================================================
@@ -348,6 +462,9 @@ def share_board(board_id):
     sharer_email = data.get('sharer_email')
     recipient_email = data.get('recipient_email', '').lower().strip()
     permission_level = data.get('permission_level', 'viewer')
+
+    if permission_level not in ('viewer', 'editor'):
+        return jsonify(success=False, message="Permiso no válido."), 400
 
     if not all([sharer_email, recipient_email]):
         return jsonify(success=False, message="Faltan datos para compartir."), 400
@@ -386,7 +503,6 @@ def share_board(board_id):
         if conn: conn.close()
 
 
-
 @app.route('/boards/<int:board_id>/collaborators/update', methods=['PUT'])
 def update_collaborator_permission(board_id):
     """Actualiza el permiso de un colaborador y le notifica directamente su nuevo rol."""
@@ -394,6 +510,8 @@ def update_collaborator_permission(board_id):
     owner_email = data.get('owner_email')
     collaborator_email = data.get('collaborator_email').lower().strip()
     permission_level = data.get('permission_level')
+    if permission_level not in ('viewer', 'editor'):
+        return jsonify(success=False, message="Permiso no válido."), 400
 
     conn = None
     try:
@@ -425,9 +543,8 @@ def update_collaborator_permission(board_id):
         
         return jsonify(success=True, message="Permiso actualizado.")
 
-    except Exception as e:
+    except Exception:
         if conn: conn.rollback()
-        import traceback
         traceback.print_exc()
         return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
@@ -464,9 +581,8 @@ def remove_collaborator(board_id):
 
         return jsonify(success=True, message="Colaborador eliminado.")
 
-    except Exception as e:
+    except Exception:
         if conn: conn.rollback()
-        import traceback
         traceback.print_exc()
         return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
@@ -501,8 +617,6 @@ def get_user_directory():
 # ############################################################################
 
 
-
-
 # EN: app.py (Reemplazar/Añadir este bloque completo de funciones de socket)
 
 # --- INICIO DEL BLOQUE CORREGIDO ---
@@ -510,12 +624,10 @@ def get_user_directory():
 def handle_join_board(data):
     """Un usuario se une a la 'sala' de un tablero y se registra como activo."""
     board_id = data.get('board_id')
-    email = data.get('email')
-    if board_id and email:
+    email = session.get('email')
+    if board_id and email and tiene_acceso(board_id, email):
         join_room(str(board_id))
         active_users[request.sid] = {'email': email, 'board_id': board_id}
-        print(f"SOCKET: Usuario {email} se unió al tablero {board_id}. Activos: {len(active_users)}")
-        # Notifica a la sala que el estado de los colaboradores ha cambiado
         socketio.emit('collaborator_status_change', room=str(board_id))
 
 @socketio.on('leave_board')
@@ -526,7 +638,6 @@ def handle_leave_board(data):
         leave_room(str(board_id))
         if request.sid in active_users:
             active_users[request.sid]['board_id'] = None
-        print(f"SOCKET: Usuario dejó la sala del tablero {board_id}.")
         socketio.emit('collaborator_status_change', room=str(board_id))
 
 @socketio.on('disconnect')
@@ -535,7 +646,6 @@ def handle_disconnect():
     if request.sid in active_users:
         user_info = active_users.pop(request.sid)
         board_id = user_info.get('board_id')
-        print(f"SOCKET: Usuario {user_info.get('email')} desconectado. Activos: {len(active_users)}")
         if board_id:
             socketio.emit('collaborator_status_change', room=str(board_id))
 
@@ -543,7 +653,7 @@ def handle_disconnect():
 def get_collaborator_status(data):
     """Obtiene la lista de colaboradores de un tablero y su estado de conexión."""
     board_id = data.get('board_id')
-    if not board_id: return
+    if not en_sala(board_id): return
 
     conn = None
     try:
@@ -578,14 +688,12 @@ def get_collaborator_status(data):
 # --- FIN DEL BLOQUE CORREGIDO ---
 
 
-
-
-
 @socketio.on('new_chat_message')
 def handle_new_chat_message(data):
     """Recibe, guarda y retransmite un mensaje de chat de un tablero."""
     board_id = data.get('board_id')
-    if board_id:
+    if en_sala(board_id) and str(data.get('message') or '').strip():
+        data['user_email'] = session['email']
         # Añade la hora del servidor para consistencia
         data['timestamp'] = datetime.now(timezone.utc).isoformat()
         
@@ -606,7 +714,6 @@ def handle_new_chat_message(data):
             
         # Emite el mensaje a todos en la sala del tablero
         emit('chat_message_received', data, room=str(board_id))
-        print(f"SOCKET: Mensaje retransmitido al tablero {board_id}")
 
 
 # ############################################################################
@@ -616,15 +723,15 @@ def handle_new_chat_message(data):
 @socketio.on('subscribe_to_personal_channel')
 def handle_subscribe(data):
     """Suscribe a un usuario a su propia sala para recibir mensajes privados."""
-    email = data.get('email')
+    email = session.get('email')
     if email:
         join_room(email)
-        print(f"SOCKET: Usuario {email} suscrito a su canal personal.")
+        active_users.setdefault(request.sid, {'email': email, 'board_id': None})
 
 @socketio.on('global_chat_list_conversations')
 def handle_list_conversations(data):
     """Obtiene y envía la lista de conversaciones personales para un usuario."""
-    user_email = data.get('email', '').lower().strip()
+    user_email = session.get('email')
     if not user_email:
         return
     
@@ -681,7 +788,7 @@ def handle_list_conversations(data):
 @socketio.on('global_chat_start')
 def handle_start_conversation(data):
     """Carga el historial de una conversación específica."""
-    user_email = data.get('email')
+    user_email = session.get('email')
     partner_email = data.get('partner_email')
     if not user_email or not partner_email:
         return
@@ -699,7 +806,10 @@ def handle_start_conversation(data):
         messages = [dict(row) for row in cursor.fetchall()]
 
         cursor.execute("SELECT first_name, last_name, email FROM users WHERE email = %s", (partner_email,))
-        partner_info = dict(cursor.fetchone())
+        partner = cursor.fetchone()
+        if not partner:
+            return
+        partner_info = dict(partner)
 
         emit('global_chat_history', {
             'conv_id': conv_id,
@@ -724,8 +834,8 @@ def handle_start_conversation(data):
 @socketio.on('global_chat_send')
 def handle_global_chat_send(data):
     """Guarda un nuevo mensaje y lo retransmite a ambos participantes."""
-    sender_email = data.get('sender_email')
-    receiver_email = data.get('receiver_email')
+    sender_email = session.get('email')
+    receiver_email = seguridad.normalizar(data.get('receiver_email'))
     text = data.get('text')
     if not all([sender_email, receiver_email, text]): return
     
@@ -765,7 +875,7 @@ def handle_global_chat_send(data):
 def handle_mark_as_read(data):
     """Marca mensajes de una conversación como leídos para un usuario."""
     conv_id = data.get('conv_id')
-    user_email = data.get('user_email')
+    user_email = session.get('email')
     if not conv_id or not user_email: return
     
     conn = None
@@ -786,10 +896,7 @@ def handle_mark_as_read(data):
 @app.route('/boards/<int:board_id>/chat', methods=['GET'])
 def get_board_chat_history(board_id):
     """Obtiene el historial de chat para un tablero específico."""
-    email = request.args.get('email', '').lower().strip()
-    if not email:
-        return jsonify(success=False, message="Email es requerido"), 400
-
+    email = session['email']
     conn = None
     try:
         conn = get_db_connection()
@@ -975,7 +1082,7 @@ def handle_notes():
 
         if request.method == 'GET':
             board_id = request.args.get('board_id')
-            email = request.args.get('email')
+            email = session['email']
             
             # Verificación de que el usuario tiene acceso (al menos como lector)
             cursor.execute("SELECT 1 FROM collaborators WHERE board_id = %s AND user_email = %s", (board_id, email))
@@ -991,14 +1098,14 @@ def handle_notes():
             
             # ----- INICIO DE LA CORRECCIÓN CLAVE -----
             # Se verifica que el usuario tenga permiso de 'editor' antes de crear la nota.
-            if not check_editor_permission(conn, data['board_id'], data['email']):
+            if not check_editor_permission(conn, data['board_id'], session['email']):
                 return jsonify(success=False, message="Permiso de editor requerido para crear notas."), 403
             # ----- FIN DE LA CORRECCIÓN CLAVE -----
             
             now = datetime.now(timezone.utc).isoformat()
             cursor.execute(
                 "INSERT INTO notes (board_id, user_email, content, color, created_date, updated_date) VALUES (%s, %s, %s, %s, %s, %s) RETURNING *",
-                (data['board_id'], data['email'], data['content'], data['color'], now, now)
+                (data['board_id'], session['email'], data['content'], data['color'], now, now)
             )
             new_note = dict(cursor.fetchone())
             conn.commit()
@@ -1071,6 +1178,8 @@ def get_user_details_from_db():
                     u.last_name, 
                     u.last_login,
                     u.registration_date,
+                    u.access_expires_on,
+                    u.manager_id as source_db,
                     COUNT(b.id) as boards_count
                 FROM users u
                 LEFT JOIN boards b ON u.email = b.owner_email
@@ -1106,63 +1215,41 @@ def get_dashboard_data():
     """Endpoint principal para los datos del dashboard de admin."""
     try:
         all_users = get_user_details_from_db()
-        
-        # Resumen
-        total_users = len(all_users)
-        active_users_count = len([u for u in all_users if u['status'] == 'active'])
-        
         conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*) as total FROM boards")
-            total_boards = cur.fetchone()['total']
-        conn.close()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT b.id, b.name, b.owner_email, b.created_date, b.updated_date,
+                           CASE WHEN jsonb_typeof(b.board_data->'cards') = 'array'
+                                THEN jsonb_array_length(b.board_data->'cards') ELSE 0 END AS cards_count,
+                           (SELECT COUNT(*) FROM collaborators c
+                            WHERE c.board_id = b.id AND c.user_email <> b.owner_email) AS shared_count
+                    FROM boards b
+                    ORDER BY b.created_date DESC
+                """)
+                boards = [dict(row) for row in cur.fetchall()]
+        finally:
+            conn.close()
 
-        summary = {
-            "total_users": total_users,
-            "active_users": active_users_count,
-            "total_boards": total_boards
-        }
-        
-        # Actividad de usuarios (top 15 más recientes)
-        user_activity = sorted(all_users, key=lambda u: u.get('last_login') or '1970-01-01', reverse=True)[:15]
+        names = {u['email']: u['name'] for u in all_users}
+        for board in boards:
+            board['owner'] = names.get(board['owner_email']) or board['owner_email'] or 'Sin propietario'
 
-        # Tableros recientes
-        conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute("""
-                SELECT 
-                    b.name, 
-                    b.owner_email,
-                    b.created_date, 
-                    (SELECT COUNT(*) FROM jsonb_to_recordset(b.board_data->'cards') as c(id text)) as cards_count
-                FROM boards b 
-                ORDER BY b.created_date DESC 
-                LIMIT 10
-            """)
-            recent_boards_raw = [dict(row) for row in cur.fetchall()]
-        conn.close()
-        
-        # Mapear email a nombre de propietario
-        email_to_name = {u['email']: u['name'] for u in all_users}
-        recent_boards = []
-        for board in recent_boards_raw:
-            board['owner'] = email_to_name.get(board['owner_email'], board['owner_email'])
-            recent_boards.append(board)
-            
-        stats = {
-            "summary": summary,
-            "quick_stats": {"active_sessions": len(active_users)},
-            "user_activity": user_activity,
-            "recent_boards": recent_boards,
+        return jsonify(success=True, stats={
+            "summary": {
+                "total_users": len(all_users),
+                "active_users": sum(u['status'] == 'active' for u in all_users),
+                "total_boards": len(boards)
+            },
+            "quick_stats": {"active_sessions": len({u['email'] for u in active_users.values()})},
+            "user_activity": sorted(all_users, key=lambda u: u.get('last_login') or '', reverse=True)[:15],
+            "recent_boards": boards[:10],
             "detailed_users": all_users,
-            "detailed_boards": recent_boards_raw # para gráficas
-        }
-        
-        return jsonify(success=True, stats=stats)
-        
-    except Exception as e:
+            "detailed_boards": boards
+        })
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="No se pudieron cargar los datos."), 500
 
 
 # --- Rutas para Focux View ---
@@ -1236,13 +1323,6 @@ def admin_save_assistants():
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            # Sincronización: Eliminar asistentes que ya no están en la lista
-            existing_ids = [a['id'] for a in assistants_data if not str(a.get('id','')).startswith('new-')]
-            if existing_ids:
-                cur.execute("DELETE FROM assistants WHERE id NOT IN %s", (tuple(existing_ids),))
-            else:
-                cur.execute("DELETE FROM assistants")
-
             for assistant in assistants_data:
                 assistant_id = assistant.get('id')
                 # Si es un asistente nuevo, genera un ID
@@ -1283,13 +1363,12 @@ def admin_save_assistants():
             # Notificar a los clientes conectados de los cambios
             socketio.emit('assistants_updated')
         return jsonify(success=True, message="Asistentes guardados.")
-    except Exception as e:
+    except Exception:
         conn.rollback()
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
-
 
 
 @app.route('/admin/assistants/<assistant_id>', methods=['DELETE'])
@@ -1301,12 +1380,12 @@ def delete_assistant_admin(assistant_id):
             conn.commit()
             socketio.emit('assistants_updated') # Notificar a los clientes
         return jsonify(success=True, message="Asistente eliminado.")
-    except Exception as e:
+    except Exception:
+        traceback.print_exc()
         conn.rollback()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
-
 
 
 @app.route('/admin/focux_messages', methods=['GET'])
@@ -1326,13 +1405,17 @@ def save_focux_messages_admin():
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            # Borrar todos los mensajes existentes para sincronizar
-            cur.execute("DELETE FROM focux_messages")
             if messages:
                 for msg in messages:
                     cur.execute("""
                         INSERT INTO focux_messages (id, title, content, color, image_url, button_text, button_url, is_active, start_date, end_date, target_info)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (id) DO UPDATE SET
+                            title = EXCLUDED.title, content = EXCLUDED.content, color = EXCLUDED.color,
+                            image_url = EXCLUDED.image_url, button_text = EXCLUDED.button_text,
+                            button_url = EXCLUDED.button_url, is_active = EXCLUDED.is_active,
+                            start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date,
+                            target_info = EXCLUDED.target_info
                     """, (
                         msg.get('id') or f"msg_{os.urandom(8).hex()}",
                         msg.get('title'), msg.get('content'), msg.get('color'),
@@ -1343,10 +1426,10 @@ def save_focux_messages_admin():
                     ))
             conn.commit()
         return jsonify(success=True, message="Mensajes guardados.")
-    except Exception as e:
+    except Exception:
         conn.rollback()
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
 
@@ -1363,11 +1446,10 @@ def delete_focux_message_admin(message_id):
             if cur.rowcount == 0:
                 return jsonify(success=False, message="Mensaje no encontrado."), 404
         return jsonify(success=True, message="Mensaje eliminado.")
-    except Exception as e:
+    except Exception:
         conn.rollback()
-        import traceback
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         if conn: conn.close()
 
@@ -1375,251 +1457,52 @@ def delete_focux_message_admin(message_id):
 
 
 @app.route('/chat/ask', methods=['POST'])
+@seguridad.limitar_ia
 def ask_chat():
     """Procesa un mensaje de un usuario para un asistente de IA específico."""
-    if not genai:
-        return jsonify(success=False, message="El servicio de IA no está configurado."), 500
-
     data = request.get_json()
     assistant_id = data.get('assistant_id')
     message = data.get('message')
-    history = data.get('history', [])
-
     if not all([assistant_id, message]):
         return jsonify(success=False, message="Faltan datos para la consulta."), 400
 
-    conn = None
     try:
         conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM assistants WHERE id = %s", (assistant_id,))
-        assistant = cursor.fetchone()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    SELECT * FROM assistants a WHERE a.id = %s AND (a.is_public = 1 OR EXISTS (
+                        SELECT 1 FROM assistant_sharing s WHERE s.assistant_id = a.id AND s.user_email = %s
+                    ))
+                """, (assistant_id, session['email']))
+                assistant = cursor.fetchone()
+        finally:
+            # Se libera antes de llamar a la IA, que puede tardar varios segundos.
+            conn.close()
         if not assistant:
             return jsonify(success=False, message="Asistente no encontrado."), 404
-
-        system_prompt = assistant['prompt'] or "Eres un asistente servicial."
-        
-        formatted_history = []
-        for msg in history:
-            role = 'user' if msg.get('sender') == 'user' else 'model'
-            formatted_history.append({'role': role, 'parts': [msg.get('content', '')]})
-
-        # CORRECCIÓN: Usar un modelo más moderno
-        model = genai.GenerativeModel('gemini-2.5-flash', system_instruction=system_prompt)
-        chat = model.start_chat(history=formatted_history)
-        response = chat.send_message(message)
-
-        return jsonify(success=True, reply=response.text.strip())
-
-    except Exception as e:
-        print(f"🚨 ERROR en POST /chat/ask: {e}")
+        return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=f"Error al contactar la IA: {str(e)}"), 500
-    finally:
-        if conn: conn.close()
-
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/admin/ai/generate-board', methods=['POST'])
+@seguridad.limitar_ia
 def generate_ai_board():
-    if not genai:
-        return jsonify(success=False, message="La API de IA no está configurada en el servidor."), 503
-
+    """Genera un tablero completo con tarjetas, fechas y notas."""
     data = request.get_json()
-    user_prompt = data.get('prompt')
-    start_date_str = data.get('start_date')
-    end_date_str = data.get('end_date')
-
-    if not user_prompt:
+    if not str(data.get('prompt') or '').strip():
         return jsonify(success=False, message="La descripción del tablero es requerida."), 400
-
     try:
-        model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-        model = genai.GenerativeModel(model_name)
-        print(f"🤖 Iniciando generación de tablero (Parsing Mejorado). Modelo: {model_name}")
-
-        template_prompt = f"""
-        Actúa como un Project Manager experto y genera un plan de proyecto exhaustivo basado en la solicitud: "{user_prompt}"
-
-        INSTRUCCIONES CRÍTICAS Y OBLIGATORIAS:
-        1.  **VOLUMEN**: Genera un mínimo de 40 a 60 tarjetas en total.
-        2.  **NOTAS**: Genera un mínimo de 5 notas de apoyo útiles y detalladas.
-        3.  **DESCRIPCIÓN DE TARJETA**: Cada tarjeta debe tener "Contexto" y "Objetivos" detallados. **DEBE HABER DOS LÍNEAS EN BLANCO (un doble salto de párrafo) entre ellos.**
-        4.  **CHECKLIST**: Cada tarjeta debe tener un checklist con 3 a 4 acciones detalladas. Es OBLIGATORIO usar el separador `---CHECKLIST---` antes de la lista.
-        5.  **FORMATO EXACTO**: Usa los marcadores (BOARD_NAME_START, etc.) EXACTAMENTE como se muestra. No uses `[` `]` ni `**`. Cada tarjeta debe contener una única línea `COLUMN_TITLE::`.
-
-        **ESTRUCTURA OBLIGATORIA:**
-        1. Primero todas las columnas
-        2. Después todas las tarjetas EN ORDEN SECUENCIAL LÓGICO
-        3. Al final todas las notas
-
-        **IMPORTANTE SOBRE SECUENCIA:**
-        - Organiza las tarjetas por orden de ejecución temporal
-        - Las primeras tarjetas deben ser preparación/planificación
-        - Las siguientes deben ser acciones iniciales
-        - Continúa con desarrollo/implementación
-        - Termina con revisión/cierre
-        - Dentro de cada columna, ordena las tarjetas por prioridad
-
-        Usa el siguiente formato de texto plano:
-        BOARD_NAME_START
-        Nombre del Tablero
-        BOARD_NAME_END
-
-        COLUMN_START
-        Título de la Columna
-        COLUMN_END
-
-        CARD_START
-        COLUMN_TITLE::Título de la Columna
-        CARD_TITLE::Título de la Tarjeta
-        CARD_TAGS::Urgente, Importante
-        CARD_DESCRIPTION::
-Contexto: Párrafo detallado sobre la tarea.
-
-
-Objetivos: Párrafo detallado sobre el resultado esperado.
-        ---CHECKLIST---
-        CHECKLIST_ITEM::Acción detallada 1.
-        CHECKLIST_ITEM::Acción detallada 2.
-        CHECKLIST_ITEM::Acción detallada 3.
-        CARD_END
-        
-        NOTE_START
-        NOTE_TITLE::Título de la Nota
-        NOTE_CONTENT::Contenido detallado de la nota.
-        NOTE_END
-        """
-        response = model.generate_content(template_prompt)
-        raw_text = response.text
-        
-        final_board = { "board_name": "", "columns": [], "cards": [], "notes": [] }
-
-        def clean_text(text):
-            return text.strip().strip('[]').strip()
-
-        def safe_split_on_first(text, separator):
-            return text.split(separator, 1) if separator in text else (text, '')
-
-        board_name_match = re.search(r"BOARD_NAME_START\n(.*?)\nBOARD_NAME_END", raw_text, re.DOTALL)
-        if board_name_match: 
-            final_board["board_name"] = clean_text(board_name_match.group(1))
-
-        column_titles = re.findall(r"COLUMN_START\n(.*?)\nCOLUMN_END", raw_text, re.DOTALL)
-        column_map = {}
-        for i, title in enumerate(column_titles):
-            clean_title = clean_text(title.split('\n')[0])
-            if clean_title and clean_title not in column_map:
-                col_id = f"col-{i+1}-{uuid.uuid4().hex[:4]}"
-                column_map[clean_title] = col_id
-                final_board["columns"].append({"id": col_id, "title": clean_title, "color": "bg-blue-200"})
-        
-        card_blocks = re.findall(r"CARD_START\n(.*?)\nCARD_END", raw_text, re.DOTALL)
-        print(f"  -> Encontrados {len(card_blocks)} bloques de tarjetas")
-        
-        for i, block in enumerate(card_blocks):
-            try:
-                card_col_title_match = re.search(r"COLUMN_TITLE::(.*?)\n", block)
-                card_title_match = re.search(r"CARD_TITLE::(.*?)\n", block)
-                tags_match = re.search(r"CARD_TAGS::(.*?)\n", block)
-                
-                if not card_col_title_match:
-                    print(f"⚠️ Tarjeta #{i+1} omitida: sin COLUMN_TITLE")
-                    continue
-                
-                card_col_title = clean_text(card_col_title_match.group(1))
-
-                if card_col_title not in column_map:
-                    print(f"  -> Creando columna: '{card_col_title}'")
-                    col_id = f"col-auto-{uuid.uuid4().hex[:4]}"
-                    column_map[card_col_title] = col_id
-                    final_board["columns"].append({"id": col_id, "title": card_col_title, "color": "bg-purple-200"})
-                
-                card = {
-                    "id": str(uuid.uuid4()), "columnId": column_map[card_col_title],
-                    "title": clean_text(card_title_match.group(1)) if card_title_match else f"Tarjeta {i+1}",
-                    "description": "", "checklist": [],
-                    "tags": [{'text': t.strip()} for t in clean_text(tags_match.group(1)).split(',') if t.strip()] if tags_match else [],
-                    "order": i + 1, "sequence": f"Paso {i + 1}"
-                }
-
-                desc_start = block.find('CARD_DESCRIPTION::')
-                if desc_start != -1:
-                    desc_content = block[desc_start + len('CARD_DESCRIPTION::'):]
-                    desc_part, checklist_part = safe_split_on_first(desc_content, '---CHECKLIST---')
-                    
-                    clean_desc = clean_text(desc_part)
-                    if clean_desc:
-                        paragraphs = [p.strip() for p in clean_desc.split('\n\n') if p.strip()]
-                        html_desc = "".join(f"<p>{p.replace(chr(10), '<br>')}</p>" for p in paragraphs)
-                        card['description'] = html_desc
-
-                    if checklist_part.strip():
-                        checklist_clean = checklist_part.split('CARD_END')[0].split('NOTE_START')[0]
-                        checklist_items = []
-                        for line in checklist_clean.split('\n'):
-                            line = line.strip()
-                            if line.startswith('CHECKLIST_ITEM::'):
-                                item_text = clean_text(line.replace('CHECKLIST_ITEM::', ''))
-                                if item_text and len(item_text) < 200:
-                                    checklist_items.append({'id': str(uuid.uuid4()), 'text': item_text, 'completed': False})
-                        card['checklist'] = checklist_items
-
-                final_board["cards"].append(card)
-                print(f"  -> Tarjeta procesada: '{card['title'][:30]}...' con {len(card['checklist'])} items")
-
-            except Exception as card_error:
-                print(f"⚠️ Error procesando tarjeta #{i+1}: {card_error}")
-                continue
-        
-        note_blocks = re.findall(r"NOTE_START\n(.*?)\nNOTE_END", raw_text, re.DOTALL)
-        print(f"  -> Encontradas {len(note_blocks)} notas")
-        
-        for note_block in note_blocks:
-            title_match = re.search(r"NOTE_TITLE::(.*?)\n", note_block)
-            content_match = re.search(r"NOTE_CONTENT::(.*?)(?=\nNOTE_END|\Z)", note_block, re.DOTALL)
-            
-            if title_match and content_match:
-                final_board["notes"].append({"title": clean_text(title_match.group(1)), "content": clean_text(content_match.group(1))})
-
-        if start_date_str and end_date_str and final_board["cards"]:
-            try:
-                start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
-                end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
-                total_seconds = (end_date - start_date).total_seconds()
-                card_count = len(final_board["cards"])
-
-                if total_seconds >= 0 and card_count > 0:
-                    seconds_per_card = total_seconds / card_count
-                    
-                    current_start_time = start_date
-                    for card in final_board["cards"]:
-                        current_end_time = current_start_time + timedelta(seconds=seconds_per_card)
-                        final_end_time = min(current_end_time, end_date)
-                        
-                        card['startDate'] = current_start_time.strftime('%Y-%m-%d')
-                        card['endDate'] = final_end_time.strftime('%Y-%m-%d')
-
-                        current_start_time = final_end_time
-                    
-                    print(f"🗓️ Fechas de inicio y fin asignadas a {card_count} tarjetas.")
-            except (ValueError, TypeError):
-                print("⚠️ Formato de fecha inválido o rango incorrecto. Las tarjetas se generarán sin fecha.")
-        
-        column_ids_with_cards = {card['columnId'] for card in final_board['cards']}
-        final_board['columns'] = [col for col in final_board['columns'] if col['id'] in column_ids_with_cards]
-        
-        if not any(col['title'].lower().find('complet') != -1 for col in final_board['columns']):
-            final_board["columns"].append({"id": "col-done", "title": "¡Completado! ✅", "color": "bg-green-200"})
-        
-        print(f"✅ Tablero generado: {len(final_board['columns'])} columnas, {len(final_board['cards'])} tarjetas, {len(final_board['notes'])} notas")
-        
-        return jsonify(success=True, board=final_board)
-
-    except Exception as e:
-        print(f"🚨 ERROR en generación de tablero IA: {e}")
+        return jsonify(success=True, board=ia.generar_tablero(data['prompt'], data.get('start_date'), data.get('end_date')))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=f"Error durante la generación: {str(e)[:200]}"), 500
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/admin/ai/assign-board', methods=['POST'])
@@ -1651,7 +1534,6 @@ def assign_ai_board():
 
             # 2. Guardar asistentes sugeridos y compartirlos con los usuarios finales
             if suggested_assistants:
-                print(f"INFO: Guardando {len(suggested_assistants)} asistente(s) sugerido(s)...")
                 for assistant_data in suggested_assistants:
                     assistant_id = f"asst_{os.urandom(8).hex()}"
                     cur.execute("""
@@ -1668,18 +1550,20 @@ def assign_ai_board():
                         psycopg2.extras.execute_values(
                             cur, "INSERT INTO assistant_sharing (assistant_id, user_email) VALUES %s", sharing_data
                         )
-                print("INFO: Asistentes guardados y compartidos.")
+
+            cur.execute(
+                "INSERT INTO ia_boards (name, board_data) VALUES (%s, %s)",
+                (board_data['board_name'], json.dumps(board_data))
+            )
 
             # 3. Crear tablero y notas para cada usuario
             for email in final_emails:
-                print(f"INFO: Procesando asignación para {email}...")
                 # Crear el tablero principal
                 cur.execute(
                     "INSERT INTO boards (owner_email, name, board_data, created_date, updated_date, category) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
                     (email, board_data['board_name'], json.dumps(board_data), now, now, "Laboral")
                 )
                 board_id = cur.fetchone()['id']
-                print(f"INFO: Tablero creado con ID {board_id} para {email}.")
                 
                 # Asignarse a sí mismo como colaborador
                 cur.execute("INSERT INTO collaborators (board_id, user_email, permission_level) VALUES (%s, %s, %s)", (board_id, email, 'editor'))
@@ -1687,28 +1571,25 @@ def assign_ai_board():
                 # Crear las notas de apoyo para este tablero específico
                 notes_to_add = board_data.get('notes', [])
                 if notes_to_add and isinstance(notes_to_add, list):
-                    print(f"INFO: Guardando {len(notes_to_add)} nota(s) para el tablero {board_id}...")
                     for note in notes_to_add:
-                        note_content = f"<h1>{note.get('title', 'Nota')}</h1><p>{note.get('content', '')}</p>"
+                        contenido = html.escape(str(note.get('content', ''))).replace('\n', '<br>')
+                        note_content = f"<h1>{html.escape(str(note.get('title', 'Nota')))}</h1><p>{contenido}</p>"
                         cur.execute("""
                             INSERT INTO notes (board_id, user_email, content, color, created_date, updated_date)
                             VALUES (%s, %s, %s, %s, %s, %s)
                         """, (board_id, email, note_content, 'note-yellow', now, now))
-                print(f"INFO: Asignación para {email} completada.")
 
             conn.commit()
             
             socketio.emit('assistants_updated')
             
         return jsonify(success=True, message=f"Tablero, notas y asistentes asignados a {len(final_emails)} usuarios.")
-    except Exception as e:
+    except Exception:
         conn.rollback()
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
-
-
 
 
 @app.route('/telegram/stats', methods=['GET'])
@@ -1718,7 +1599,7 @@ def get_telegram_stats():
         with conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) FROM users")
             total_users = cur.fetchone()[0]
-            cur.execute("SELECT COUNT(*) FROM users WHERE telegram_chat_id IS NOT NULL")
+            cur.execute("SELECT COUNT(*) FROM users WHERE COALESCE(telegram_chat_id, '') <> ''")
             connected_users = cur.fetchone()[0]
         return jsonify(success=True, stats={'total_users': total_users, 'connected_users': connected_users})
     finally:
@@ -1729,7 +1610,7 @@ def get_connected_users_details():
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT email, first_name, last_name, manager_id FROM users WHERE telegram_chat_id IS NOT NULL")
+            cur.execute("SELECT email, first_name, last_name, manager_id FROM users WHERE COALESCE(telegram_chat_id, '') <> ''")
             users = [dict(row) for row in cur.fetchall()]
         return jsonify(success=True, users=users)
     finally:
@@ -1737,46 +1618,20 @@ def get_connected_users_details():
 
 @socketio.on('card_moved')
 def handle_card_moved(data):
-    """
-    Retransmite el evento de una tarjeta movida a todos en la sala del tablero,
-    excluyendo a quien originó el movimiento.
-    """
-    board_id = data.get('board_id')
-    
-    # Añadimos el email de quien envía para que su propio cliente pueda ignorar el evento
-    if request.sid in active_users:
-        data['email'] = active_users[request.sid].get('email')
-
-    if board_id:
-        # 'include_self=False' es clave para no enviarle el evento de vuelta a quien lo emitió
-        emit('card_moved', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'card_moved' para el tablero {board_id}")
-
-
+    """Retransmite el movimiento de una tarjeta."""
+    retransmitir('card_moved', data)
 
 
 @socketio.on('card_created')
 def handle_card_created(data):
-    """
-    Retransmite el evento de una tarjeta nueva a todos en la sala del tablero.
-    Funciona tanto para tarjetas creadas desde cero como para duplicadas.
-    """
-    board_id = data.get('board_id')
-    if request.sid in active_users:
-        data['email'] = active_users[request.sid].get('email')
-
-    if board_id:
-        emit('card_created', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'card_created' para el tablero {board_id}")
-
+    """Retransmite una tarjeta nueva o duplicada."""
+    retransmitir('card_created', data)
 
 
 # --- Rutas para el Historial de Notificaciones (notifications.html) ---
 
 
-
 # --- Rutas para IA Boards (ia_boards.html) ---
-
 
 
 @app.route('/admin/databases/details', methods=['GET'])
@@ -1821,9 +1676,9 @@ def set_db_logo():
             """, (db_name, logo_url))
             conn.commit()
         return jsonify(success=True, message="Logo guardado.")
-    except Exception as e:
+    except Exception:
         conn.rollback(); traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
 
@@ -1834,80 +1689,17 @@ def get_notifications_history():
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM admin_notifications ORDER BY timestamp DESC LIMIT 100")
+            cur.execute("""SELECT a.*, COUNT(n.viewed_at) AS viewed_count FROM (
+                    SELECT id, title, message, target_info, timestamp, sent_by FROM admin_notifications
+                    ORDER BY timestamp DESC LIMIT 100
+                ) a LEFT JOIN user_notifications n ON n.admin_notification_id = a.id
+                GROUP BY a.id, a.title, a.message, a.target_info, a.timestamp, a.sent_by
+                ORDER BY a.timestamp DESC""")
             notifications = [dict(row) for row in cur.fetchall()]
         return jsonify(success=True, notifications=notifications)
     finally:
         conn.close()
 
-def send_telegram_message(chat_id, message):
-    """Función auxiliar para enviar un mensaje a un chat de Telegram."""
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-    if not bot_token:
-        print("⚠️ Advertencia: TELEGRAM_BOT_TOKEN no está configurado.")
-        return False
-    
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    payload = {
-        'chat_id': chat_id,
-        'text': message,
-        'parse_mode': 'HTML'
-    }
-    try:
-        response = requests.post(url, json=payload, timeout=5)
-        response.raise_for_status()
-        return response.json().get('ok', False)
-    except requests.exceptions.RequestException as e:
-        print(f"🚨 Error enviando a Telegram (Chat ID: {chat_id}): {e}")
-        return False
-
-@app.route('/admin/send-notification', methods=['POST'])
-def send_notification_admin():
-    data = request.get_json()
-    title = data.get('title')
-    message = data.get('message')
-    target = data.get('target', {})
-    
-    # Prepara el mensaje para Telegram (negrita para el título)
-    telegram_message = f"<b>{title}</b>\n\n{message}"
-    
-    conn = get_db_connection()
-    sent_count = 0
-    try:
-        with conn.cursor() as cur:
-            target_emails = []
-            if target.get('mode') == 'all':
-                cur.execute("SELECT email, telegram_chat_id FROM users WHERE telegram_chat_id IS NOT NULL")
-            elif target.get('mode') == 'database':
-                cur.execute("SELECT email, telegram_chat_id FROM users WHERE manager_id = %s AND telegram_chat_id IS NOT NULL", (target.get('value'),))
-            elif target.get('mode') == 'users':
-                user_emails = tuple(target.get('value', []))
-                if not user_emails: return jsonify(success=True, message="No se seleccionaron usuarios.")
-                cur.execute("SELECT email, telegram_chat_id FROM users WHERE email IN %s AND telegram_chat_id IS NOT NULL", (user_emails,))
-            
-            recipients = cur.fetchall()
-            
-            for user in recipients:
-                if send_telegram_message(user['telegram_chat_id'], telegram_message):
-                    sent_count += 1
-            
-            # Guardar en el historial
-            cur.execute(
-                "INSERT INTO admin_notifications (title, message, target_info, sent_by) VALUES (%s, %s, %s, %s)",
-                (title, message, json.dumps(target), "admin")
-            )
-            conn.commit()
-            
-            # Notificar a usuarios online vía Socket.IO
-            socketio.emit('new_notification', {'title': title, 'message': message, 'type': 'admin', 'timestamp': datetime.now(timezone.utc).isoformat()})
-            
-        return jsonify(success=True, message=f"Notificación enviada a {sent_count} usuarios de Telegram.", sent_count=sent_count)
-    except Exception as e:
-        conn.rollback()
-        traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
-    finally:
-        conn.close()
 
 # --- Rutas para IA Boards (ia_boards.html) ---
 
@@ -1939,200 +1731,53 @@ def list_saved_boards():
 
 
 @app.route('/admin/ai/generate-board-content', methods=['POST'])
+@seguridad.limitar_ia
 def generate_board_content():
-    """Genera solo la estructura del tablero (columnas y tarjetas)."""
-    if not genai:
-        return jsonify(success=False, message="La API de IA no está configurada."), 503
-
+    """Regenera solo las columnas y tarjetas, conservando las notas."""
     data = request.get_json()
-    user_prompt = data.get('prompt')
-    if not user_prompt:
+    if not str(data.get('prompt') or '').strip():
         return jsonify(success=False, message="La descripción del tablero es requerida."), 400
-
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        
-        # --- PROMPT MEJORADO: Instrucciones más estrictas para la IA ---
-        template_prompt = f"""
-        Actúa como un Project Manager experto y genera un plan de proyecto basado en: "{user_prompt}"
-
-        INSTRUCCIONES CRÍTICAS DE FORMATO (OBLIGATORIO):
-        1.  Usa los marcadores (BOARD_NAME_START, etc.) EXACTAMENTE como se indica, sin texto adicional antes o después.
-        2.  Genera entre 4 y 6 columnas.
-        3.  Genera un total de 40 a 60 tarjetas, distribuidas lógicamente entre las columnas.
-        4.  Cada tarjeta DEBE tener `COLUMN_TITLE::`, `CARD_TITLE::`, y `CARD_DESCRIPTION::`.
-        5.  La descripción DEBE contener "Contexto:" y "Objetivos:", separados por DOS saltos de línea.
-        6.  Cada tarjeta DEBE incluir un checklist precedido por `---CHECKLIST---`.
-        7.  Tu respuesta debe contener ÚNICAMENTE el texto con este formato. No agregues introducciones, resúmenes ni la palabra 'json'.
-
-        ESTRUCTURA DE TEXTO PLANO:
-        BOARD_NAME_START
-        Nombre del Tablero
-        BOARD_NAME_END
-
-        COLUMN_START
-        Título de la Columna
-        COLUMN_END
-
-        CARD_START
-        COLUMN_TITLE::Título de la Columna a la que pertenece
-        CARD_TITLE::Título de la Tarjeta
-        CARD_TAGS::Tag1, Tag2
-        CARD_DESCRIPTION::
-Contexto: Párrafo detallado sobre la tarea.
-
-
-Objetivos: Párrafo detallado sobre el resultado esperado.
-        ---CHECKLIST---
-        CHECKLIST_ITEM::Acción detallada 1.
-        CHECKLIST_ITEM::Acción detallada 2.
-        CARD_END
-        """
-        response = model.generate_content(template_prompt)
-        raw_text = response.text
-        
-        final_board = { "board_name": "", "columns": [], "cards": [] }
-        def clean_text(text): return text.strip() if text else ''
-
-        # --- PARSEO MEJORADO: Más flexible con espacios y saltos de línea ---
-        board_name_match = re.search(r"BOARD_NAME_START\s*(.*?)\s*BOARD_NAME_END", raw_text, re.DOTALL)
-        if board_name_match: final_board["board_name"] = clean_text(board_name_match.group(1))
-
-        # Usamos \s* para permitir espacios o saltos de línea opcionales alrededor de los marcadores
-        column_titles = re.findall(r"COLUMN_START\s*(.*?)\s*COLUMN_END", raw_text, re.DOTALL)
-        column_map = {}
-        for i, title in enumerate(column_titles):
-            clean_title = clean_text(title)
-            if clean_title and clean_title not in column_map:
-                col_id = f"col-{i+1}-{uuid.uuid4().hex[:4]}"
-                column_map[clean_title] = col_id
-                final_board["columns"].append({"id": col_id, "title": clean_title, "color": "bg-blue-200"})
-        
-        card_blocks = re.findall(r"CARD_START\s*(.*?)\s*CARD_END", raw_text, re.DOTALL)
-        for i, block in enumerate(card_blocks):
-            try:
-                # Usamos (?:\n|\Z) para que coincida con un salto de línea o el final del texto
-                card_col_title_match = re.search(r"COLUMN_TITLE::(.*?)(?:\n|\Z)", block)
-                if not card_col_title_match: continue
-                
-                card_col_title = clean_text(card_col_title_match.group(1))
-                if card_col_title not in column_map:
-                    col_id = f"col-auto-{uuid.uuid4().hex[:4]}"
-                    column_map[card_col_title] = col_id
-                    final_board["columns"].append({"id": col_id, "title": card_col_title, "color": "bg-purple-200"})
-                
-                card_title_match = re.search(r"CARD_TITLE::(.*?)(?:\n|\Z)", block)
-                tags_match = re.search(r"CARD_TAGS::(.*?)(?:\n|\Z)", block)
-                
-                card = {
-                    "id": str(uuid.uuid4()), "columnId": column_map[card_col_title],
-                    "title": clean_text(card_title_match.group(1)) if card_title_match else f"Tarjeta Sin Título {i+1}",
-                    "description": "", "checklist": [],
-                    "tags": [{'text': t.strip()} for t in clean_text(tags_match.group(1)).split(',') if t.strip()] if tags_match else []
-                }
-
-                desc_start = block.find('CARD_DESCRIPTION::')
-                if desc_start != -1:
-                    desc_content = block[desc_start + len('CARD_DESCRIPTION::'):]
-                    desc_part, checklist_part = (desc_content.split('---CHECKLIST---', 1) + [''])[:2]
-                    
-                    card['description'] = clean_text(desc_part)
-                    if checklist_part:
-                        checklist_items_raw = re.findall(r"CHECKLIST_ITEM::(.*?)(?:\n|\Z)", checklist_part)
-                        card['checklist'] = [{'id': str(uuid.uuid4()), 'text': clean_text(item), 'completed': False} for item in checklist_items_raw]
-
-                final_board["cards"].append(card)
-            except Exception as e:
-                print(f"Error procesando una tarjeta individual: {e}")
-                continue
-        
-        # Añadir columna 'Completado' si no existe
-        if not any(col['title'].lower().startswith('completado') for col in final_board['columns']):
-            final_board["columns"].append({"id": "col-done", "title": "¡Completado! ✅", "color": "bg-green-200"})
-            
-        return jsonify(success=True, board=final_board)
-    except Exception as e:
+        return jsonify(success=True, board={k: v for k, v in ia.generar_tablero(data['prompt']).items() if k != 'notes'})
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
-
-
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/admin/ai/regenerate-notes', methods=['POST'])
+@seguridad.limitar_ia
 def regenerate_notes_ai():
-    """Genera solo notas de apoyo basadas en el prompt del proyecto."""
-    if not genai: return jsonify(success=False, message="IA no disponible."), 503
-    
+    """Genera solo notas de apoyo."""
     data = request.get_json()
-    prompt = data.get('prompt')
-    if not prompt: return jsonify(success=False, message="El prompt es requerido."), 400
-
+    if not str(data.get('prompt') or '').strip():
+        return jsonify(success=False, message="La descripción del proyecto es requerida."), 400
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        template_prompt = f"""
-        Actúa como un asesor experto. Basado en el objetivo de proyecto "{prompt}", genera 5 notas de apoyo MUY útiles y detalladas.
-
-        INSTRUCCIONES DE FORMATO (OBLIGATORIO):
-        - Usa EXACTAMENTE el siguiente formato para cada nota.
-        - No incluyas texto explicativo antes, entre o después de las notas.
-
-        NOTE_START
-        NOTE_TITLE::Título conciso de la Nota
-        NOTE_CONTENT::Contenido detallado de la nota. Puede incluir varios párrafos.
-        NOTE_END
-        """
-        response = model.generate_content(template_prompt)
-        raw_text = response.text
-        
-        notes = []
-        note_blocks = re.findall(r"NOTE_START\n(.*?)\nNOTE_END", raw_text, re.DOTALL)
-        for block in note_blocks:
-            title_match = re.search(r"NOTE_TITLE::(.*?)\n", block)
-            content_match = re.search(r"NOTE_CONTENT::(.*?)(?=\Z)", block, re.DOTALL)
-            if title_match and content_match:
-                notes.append({"title": title_match.group(1).strip(), "content": content_match.group(1).strip()})
-        
-        return jsonify(success=True, notes=notes)
-    except Exception as e:
+        return jsonify(success=True, notes=ia.generar_notas(data['prompt']))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
+
 
 # La ruta /admin/ai/suggest-assistants que ya tienes es correcta, no necesitas cambiarla.
 # Asegúrate de que exista y sea similar a esta:
 @app.route('/admin/ai/suggest-assistants', methods=['POST'])
+@seguridad.limitar_ia
 def suggest_assistants_ai():
-    if not genai: return jsonify(success=False, message="IA no disponible."), 503
-    
+    """Sugiere asistentes de IA para un proyecto."""
     data = request.get_json()
-    prompt = data.get('prompt')
+    if not str(data.get('prompt') or '').strip():
+        return jsonify(success=False, message="La descripción del proyecto es requerida."), 400
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        system_prompt = """
-        Eres un experto en diseño de equipos y roles de IA. Basado en la descripción de un proyecto,
-        genera 3 perfiles de asistentes de IA que serían útiles.
-        Responde ÚNICAMENTE con un array JSON válido con la siguiente estructura:
-        [
-          {"profile": "Nombre del Perfil (ej. Analista de Datos IA)", "prompt": "Prompt detallado para el asistente (ej. Eres un analista...)", "knowledge_base": "Sugerencia de conocimiento (ej. Documentación de Python, KPIs de marketing)"},
-          ...
-        ]
-        No incluyas texto explicativo antes o después del JSON.
-        """
-        response = model.generate_content([system_prompt, f"Proyecto: '{prompt}'"])
-        # Limpieza robusta del JSON
-        json_string = response.text.strip()
-        match = re.search(r'\[.*\]', json_string, re.DOTALL)
-        if match:
-            json_string = match.group(0)
-        else:
-            # Si no encuentra un array, intenta limpiar de otra forma
-            json_string = json_string.replace('```json', '').replace('```', '').strip()
-            
-        suggestions = json.loads(json_string)
-        return jsonify(success=True, assistants=suggestions)
-    except Exception as e:
+        return jsonify(success=True, assistants=ia.sugerir_asistentes(data['prompt']))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
-
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/admin/ai/save-suggested-assistants', methods=['POST'])
@@ -2157,98 +1802,44 @@ def save_suggested_assistants():
             conn.commit()
         socketio.emit('assistants_updated')
         return jsonify(success=True, message=f"{saved_count} asistentes guardados.", saved_count=saved_count)
-    except Exception as e:
+    except Exception:
         conn.rollback()
         traceback.print_exc()
-        return jsonify(success=False, message=str(e)), 500
+        return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
         conn.close()
 
 
 @app.route('/ai/writing-suggestions', methods=['POST'])
+@seguridad.limitar_ia
 def get_ai_suggestions():
-    if not genai:
-        return jsonify(success=False, message="El servicio de IA no está configurado en el servidor."), 500
-
+    """Propone tres versiones alternativas de un texto."""
     data = request.get_json()
-    text = data.get('text', '')
-    if not text:
+    if not str(data.get('text') or '').strip():
         return jsonify(success=False, message="No se proporcionó texto."), 400
-
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
-        
-        # --- PROMPT MEJORADO Y MÁS ESTRICTO ---
-        prompt = f"""
-        Eres un asistente de escritura experto. Reescribe el siguiente texto de 3 maneras diferentes, variando el tono (por ejemplo: uno más profesional, uno más conciso, uno más casual).
-        IMPORTANTE: Tu única respuesta debe ser las 3 sugerencias de texto, separadas exactamente por el delimitador '|||'.
-        No incluyas números, viñetas, comillas, la palabra JSON, introducciones, conclusiones ni explicaciones.
-
-        Texto original: "{text}"
-        """
-        response = model.generate_content(prompt)
-        
-        # --- CÓDIGO DE PROCESAMIENTO CORREGIDO ---
-        # Limpiamos y dividimos la respuesta usando el delimitador para crear una lista real
-        clean_text = response.text.strip().replace('"', '')
-        suggestions = [s.strip() for s in clean_text.split('|||')]
-        
-        return jsonify(success=True, suggestions=suggestions)
-        
-    except Exception as e:
-        print(f"🚨 ERROR en /ai/writing-suggestions: {e}")
+        return jsonify(success=True, suggestions=ia.sugerencias_de_escritura(data['text']))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=f"Error al contactar la IA: {str(e)}"), 500
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/ai/enhance-text', methods=['POST'])
+@seguridad.limitar_ia
 def enhance_text_with_ai():
-    if not genai:
-        return jsonify(success=False, message="El servicio de IA no está configurado en el servidor."), 500
-
+    """Mejora un texto o corrige solo su ortografía."""
     data = request.get_json()
-    text = data.get('text', '')
-    mode = data.get('mode', 'improve')
-
-    if not text:
+    if not str(data.get('text') or '').strip():
         return jsonify(success=False, message="No se proporcionó texto."), 400
-
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash') 
-        
-        # --- PROMPTS MEJORADOS Y MÁS RESTRICTIVOS ---
-        prompts = {
-            'improve': (
-                "Reformula el siguiente texto para que sea más claro, conciso y profesional. "
-                "Tu única respuesta debe ser el texto mejorado. No añadas introducciones, explicaciones ni markdown. "
-                "Texto a reformular:\n\n"
-                f"'{text}'"
-            ),
-            'fix': (
-                "Tu única tarea es corregir la ortografía y puntuación (tildes, comas, puntos, mayúsculas) del siguiente texto. "
-                "NO cambies ninguna palabra. NO reformules frases. NO alteres el significado. "
-                "Actúa como un corrector de pruebas, no como un escritor. "
-                "Devuelve exclusivamente el texto corregido, sin introducciones, explicaciones ni markdown. "
-                "Texto a corregir:\n\n"
-                f"'{text}'"
-            )
-        }
-        
-        prompt_text = prompts.get(mode, prompts['improve'])
-        
-        response = model.generate_content(prompt_text)
-        
-        enhanced_text = response.text.strip()
-        if enhanced_text.startswith('"') and enhanced_text.endswith('"'):
-            enhanced_text = enhanced_text[1:-1]
-            
-        return jsonify(success=True, enhancedText=enhanced_text)
-
-    except Exception as e:
-        print(f"🚨 ERROR en /ai/enhance-text: {e}")
+        return jsonify(success=True, enhancedText=ia.mejorar_texto(data['text'], data.get('mode', 'improve')))
+    except ia.ErrorIA as e:
+        return jsonify(success=False, message=str(e)), 503
+    except Exception:
         traceback.print_exc()
-        return jsonify(success=False, message=f"Error al contactar la IA: {str(e)}"), 500
-
+        return jsonify(success=False, message="Error interno al usar la IA."), 500
 
 
 @app.route('/notes/<int:note_id>', methods=['PUT', 'DELETE'])
@@ -2269,7 +1860,7 @@ def handle_single_note(note_id):
         if request.method == 'PUT':
             data = request.get_json()
             # AÑADIR ESTA VERIFICACIÓN
-            if not check_editor_permission(conn, board_id, data['email']):
+            if not check_editor_permission(conn, board_id, session['email']):
                 return jsonify(success=False, message="Permiso de editor requerido."), 403
             
             now = datetime.now(timezone.utc).isoformat()
@@ -2283,7 +1874,7 @@ def handle_single_note(note_id):
             return jsonify(success=True, note=updated_note)
 
         if request.method == 'DELETE':
-            email = request.args.get('email')
+            email = session['email']
             # AÑADIR ESTA VERIFICACIÓN
             if not check_editor_permission(conn, board_id, email):
                 return jsonify(success=False, message="Permiso de editor requerido."), 403
@@ -2306,10 +1897,7 @@ def delete_card(board_id, card_id):
     """
     Elimina una tarjeta específica de un tablero y notifica a todos los colaboradores.
     """
-    email = request.args.get('email')
-    if not email:
-        return jsonify(success=False, message="Email es requerido"), 400
-
+    email = session['email']
     conn = None
     try:
         conn = get_db_connection()
@@ -2320,7 +1908,7 @@ def delete_card(board_id, card_id):
             return jsonify(success=False, message="Permiso de editor requerido."), 403
 
         # 2. Obtener los datos actuales del tablero
-        cursor.execute("SELECT board_data FROM boards WHERE id = %s", (board_id,))
+        cursor.execute("SELECT board_data FROM boards WHERE id = %s FOR UPDATE", (board_id,))
         board = cursor.fetchone()
         if not board or not board['board_data']:
             return jsonify(success=False, message="Tablero no encontrado."), 404
@@ -2389,56 +1977,71 @@ def delete_board(board_id):
         if conn: conn.close()
 
 
-
 @socketio.on('columns_reordered')
 def handle_columns_reordered(data):
-    """ Retransmite el nuevo orden de las columnas a los demás en el tablero. """
-    board_id = data.get('board_id')
-    if board_id:
-        # Reenvía el evento a todos en la sala, excepto al remitente original.
-        emit('columns_reordered', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'columns_reordered' para el tablero {board_id}")
+    """Retransmite el nuevo orden de las columnas."""
+    retransmitir('columns_reordered', data)
 
 @socketio.on('column_created')
 def handle_column_created(data):
-    """ Retransmite la información de una nueva columna a los demás. """
-    board_id = data.get('board_id')
-    if board_id:
-        emit('column_created', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'column_created' para el tablero {board_id}")
+    """Retransmite una columna nueva."""
+    retransmitir('column_created', data)
 
 @socketio.on('column_deleted')
 def handle_column_deleted(data):
-    """ Retransmite el ID de una columna eliminada a los demás. """
-    board_id = data.get('board_id')
-    if board_id:
-        emit('column_deleted', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'column_deleted' para el tablero {board_id}")
+    """Retransmite la eliminación de una columna."""
+    retransmitir('column_deleted', data)
 
 
 @socketio.on('column_updated')
 def handle_column_updated(data):
-    """ Retransmite los datos de una columna actualizada a los demás. """
-    board_id = data.get('board_id')
-    if board_id:
-        emit('column_updated', data, room=str(board_id), include_self=False)
-        print(f"SOCKET: Retransmitiendo 'column_updated' para el tablero {board_id}")
+    """Retransmite los cambios de una columna."""
+    retransmitir('column_updated', data)
 
 
-@app.route('/notifications/pending', methods=['GET'])
-def get_pending_notifications():
-    """Obtiene notificaciones no leídas para un usuario."""
-    email = request.args.get('email', '').lower().strip()
-    if not email:
-        return jsonify(success=False, message="Email es requerido"), 400
-    
-    # Esta es una función básica. A futuro puedes mejorarla para que
-    # realmente consulte notificaciones desde la base de datos.
-    # Por ahora, evita el error 404.
-    return jsonify(success=True, notifications=[])
+@socketio.on('user_typing_start')
+def handle_typing_start(data):
+    """Avisa que alguien está escribiendo en el chat del tablero."""
+    retransmitir('user_is_typing', data, desde='user_typing_start')
 
 
+@socketio.on('user_typing_stop')
+def handle_typing_stop(data):
+    """Avisa que alguien dejó de escribir."""
+    retransmitir('user_stopped_typing', data, desde='user_typing_stop')
 
+
+@socketio.on('card_assigned')
+def handle_card_assigned(data):
+    """Notifica a cada persona a la que se le asigna una tarjeta."""
+    board_id, email = data.get('board_id'), session.get('email')
+    if not en_sala(board_id):
+        return
+    conn = None
+    try:
+        conn = get_db_connection()
+        if not check_editor_permission(conn, board_id, email):
+            return
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT u.email, u.telegram_chat_id FROM collaborators c JOIN users u ON u.email = c.user_email
+                WHERE c.board_id = %s AND u.email = ANY(%s) AND u.email <> %s
+            """, (board_id, [str(e) for e in data.get('assignees') or []], email))
+            personas = cursor.fetchall()
+            quien = str(data.get('assigner_name') or email)[:100]
+            mensaje = f"{quien} te asignó la tarjeta «{str(data.get('card_title') or 'Sin título')[:150]}»."
+            creadas = crear_notificaciones(cursor, [p['email'] for p in personas], "Nueva tarjeta asignada", mensaje, "assignment")
+        conn.commit()
+    except Exception:
+        traceback.print_exc()
+        return
+    finally:
+        if conn: conn.close()
+    for destinatario, aviso in creadas:
+        socketio.emit('assignment_notification', {**aviso, 'assignee_email': destinatario}, room=destinatario)
+    for persona in personas:
+        if persona['telegram_chat_id']:
+            enviar_telegram(persona['telegram_chat_id'], mensaje)
 
 
 @app.route('/boards/<int:board_id>', methods=['GET'])
@@ -2494,8 +2097,7 @@ def get_single_board(board_id):
         
         return jsonify(success=True, board=board_to_send)
         
-    except Exception as e:
-        import traceback
+    except Exception:
         traceback.print_exc()
         return jsonify(success=False, message="Error interno del servidor."), 500
     finally:
@@ -2551,12 +2153,11 @@ def update_board(board_id):
         if conn: conn.close()
 
 
-
 @socketio.on('global_chat_delete_conversation')
 def handle_delete_conversation(data):
     """Elimina permanentemente una conversación y todos sus mensajes."""
     conv_id = data.get('conv_id')
-    user_email = data.get('user_email')
+    user_email = session.get('email')
     if not all([conv_id, user_email]): return
 
     conn = None
@@ -2573,7 +2174,6 @@ def handle_delete_conversation(data):
             # ON DELETE CASCADE se encargará de los mensajes en direct_messages
             cursor.execute("DELETE FROM conversations WHERE id = %s", (conv_id,))
             conn.commit()
-            print(f"SOCKET: Usuario {user_email} eliminó la conversación {conv_id}")
             
             # Notifica al cliente que la eliminación fue exitosa para que refresque su lista
             emit('conversation_deleted', {'conv_id': conv_id})
@@ -2589,7 +2189,7 @@ def handle_delete_conversation(data):
 def handle_clear_conversation(data):
     """Elimina todos los mensajes de una conversación, pero la mantiene en la lista."""
     conv_id = data.get('conv_id')
-    user_email = data.get('user_email')
+    user_email = session.get('email')
     if not all([conv_id, user_email]): return
 
     conn = None
@@ -2609,7 +2209,6 @@ def handle_clear_conversation(data):
             cursor.execute("UPDATE conversations SET last_ts = %s WHERE id = %s", (datetime.now(timezone.utc).isoformat(), conv_id))
             
             conn.commit()
-            print(f"SOCKET: Usuario {user_email} vació la conversación {conv_id}")
 
             # Notifica al cliente para que actualice la vista
             emit('conversation_cleared', {'conv_id': conv_id})
@@ -2681,4 +2280,4 @@ except Exception as e:
 
 if __name__ == '__main__':
     print("🚀 Iniciando servidor de desarrollo local...")
-    socketio.run(app, host='0.0.0.0', port=8080)
+    socketio.run(app, host='0.0.0.0', port=int(os.getenv('PORT', '8080')))

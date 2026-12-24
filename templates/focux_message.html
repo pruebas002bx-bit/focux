@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Mensajes Focux • Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316;
@@ -461,6 +459,9 @@
       font-size: 0.875em;
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -468,17 +469,11 @@
       <div>
         <h1>Mensajes Focux</h1>
         <span class="subtitle">Gestiona los mensajes de Mr. Focux en el tablero</span>
-        <div style="margin-top: 8px;">
-          <small style="color: var(--text-muted); font-size: 0.75rem;">
-            🌐 Servidor: <span id="server-url" style="font-family: monospace;">Cargando...</span>
-            <button style="margin-left: 8px; padding: 2px 8px; font-size: 0.7rem; border: 1px solid var(--border-light); background: white; border-radius: 4px; cursor: pointer;" onclick="configureServer()">⚙️ Configurar</button>
-          </small>
-        </div>
       </div>
       <div class="toolbar">
-        <button class="btn" id="btn-new-message">➕ Nuevo Mensaje</button>
-        <button class="btn success" id="btn-save-all" disabled>💾 Guardar Cambios</button>
-        <button class="btn" id="btn-refresh">🔄 Actualizar</button>
+        <button class="btn" id="btn-new-message">Nuevo Mensaje</button>
+        <button class="btn success" id="btn-save-all" disabled>Guardar Cambios</button>
+        <button class="btn" id="btn-refresh">Actualizar</button>
       </div>
     </div>
 
@@ -504,7 +499,7 @@
           <div id="editor-form">
 
             <div class="form-section">
-              <h4>📝 Contenido Principal</h4>
+              <h4>Contenido Principal</h4>
               <div class="form-group">
                 <label for="message-title">Título <span style="color: var(--danger);">*</span></label>
                 <input type="text" id="message-title" class="form-input" placeholder="Ej. Bienvenida, Mantenimiento, Anuncio..." required>
@@ -529,7 +524,7 @@
                   <textarea id="message-content" class="form-textarea" style="border: none; border-radius: 0; resize: vertical; min-height: 120px;" placeholder="Escribe aquí el contenido que verán los usuarios...&#10;&#10;Puedes usar:&#10;**texto en negrilla**&#10;*texto en cursiva*&#10;# Título grande&#10;## Título mediano" required></textarea>
                 </div>
                 <small style="color: var(--text-muted); font-size: 0.75rem; margin-top: 4px; display: block;">
-                  💡 Usa **negrilla**, *cursiva*, # Títulos, y saltos de línea para dar formato
+                  Usa **negrilla**, *cursiva*, # Títulos, y saltos de línea para dar formato
                 </small>
               </div>
               <small style="color: var(--text-muted); font-size: 0.75rem;">
@@ -538,7 +533,7 @@
             </div>
 
             <div class="form-section">
-              <h4>🎨 Apariencia</h4>
+              <h4>Apariencia</h4>
               <div class="form-group">
                 <label for="message-image">URL de Imagen (Opcional)</label>
                 <input type="url" id="message-image" class="form-input" placeholder="https://ejemplo.com/imagen.jpg">
@@ -588,7 +583,7 @@
             </div>
 
             <div class="form-section">
-              <h4>👥 Destinatarios</h4>
+              <h4>Destinatarios</h4>
               <div class="target-selector">
                 <div class="target-option">
                   <input type="radio" name="target-mode" value="all" id="target-all" checked>
@@ -617,9 +612,9 @@
 
             <div class="form-section">
               <div style="display: flex; gap: 12px; justify-content: flex-end;">
-                <button class="btn" id="btn-clear-form">🗑️ Limpiar</button>
-                <button class="btn primary" id="btn-save-message" disabled>💾 Guardar Mensaje</button>
-                <button class="btn danger" id="btn-delete-message" disabled>🗑️ Eliminar</button>
+                <button class="btn" id="btn-clear-form">Limpiar</button>
+                <button class="btn primary" id="btn-save-message" disabled>Guardar Mensaje</button>
+                <button class="btn danger" id="btn-delete-message" disabled>Eliminar</button>
               </div>
             </div>
           </div>
@@ -637,28 +632,7 @@
 
   <script>
     // ===== CONFIGURACIÓN Y ESTADO =====
-    // CONFIGURAR LA URL DE TU SERVIDOR NGROK AQUÍ
-    let API_BASE = 'https://focux-app.onrender.com'; // ⚠️ CAMBIAR POR TU URL DE NGROK
-    
-    // Auto-detectar si estamos en desarrollo local
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      API_BASE = 'http://localhost:8080';
-    }
-    
-    // Permitir configuración manual vía prompt
-    if (window.location.search.includes('config=true')) {
-      const customUrl = prompt('Ingresa la URL de tu servidor:', API_BASE);
-      if (customUrl) {
-        API_BASE = customUrl.replace(/\/$/, ''); // Remover slash final
-        localStorage.setItem('focux_api_base', API_BASE);
-      }
-    }
-    
-    // Cargar URL guardada
-    const savedApiBase = localStorage.getItem('focux_api_base');
-    if (savedApiBase) {
-      API_BASE = savedApiBase;
-    }
+    let API_BASE = window.location.origin;
     
     let appState = {
       messages: [],
@@ -715,17 +689,6 @@
       }
     }
     
-    function configureServer() {
-      const newUrl = prompt('Ingresa la URL de tu servidor (con https://):', API_BASE);
-      if (newUrl && newUrl.trim()) {
-        API_BASE = newUrl.trim().replace(/\/$/, '');
-        localStorage.setItem('focux_api_base', API_BASE);
-        document.getElementById('server-url').textContent = API_BASE;
-        showToast('Servidor configurado. Actualizando datos...');
-        loadInitialData();
-      }
-    }
-    
     function updateServerDisplay() {
       const serverUrlElement = document.getElementById('server-url');
       if (serverUrlElement) {
@@ -749,7 +712,7 @@
       if (isLoading) {
         elements.btnRefresh.innerHTML = '<span class="loading"></span> Cargando...';
       } else {
-        elements.btnRefresh.innerHTML = '🔄 Actualizar';
+        elements.btnRefresh.innerHTML = 'Actualizar';
       }
     }
 
@@ -769,12 +732,11 @@
     async function apiCall(endpoint, options = {}) {
       try {
         const url = `${API_BASE}${endpoint}`;
-        console.log(`🌐 API Call: ${options.method || 'GET'} ${url}`);
+        console.log(`API Call: ${options.method || 'GET'} ${url}`);
         
         const response = await fetch(url, {
           headers: {
             'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
             'Accept': 'application/json',
             ...options.headers
           },
@@ -797,10 +759,10 @@
         }
 
         const data = await response.json();
-        console.log(`✅ API Response:`, data);
+        console.log(`API Response:`, data);
         return data;
       } catch (error) {
-        console.error(`❌ Error en ${endpoint}:`, error);
+        console.error(`Error en ${endpoint}:`, error);
         
         if (error.message.includes('Failed to fetch') || error.message.includes('Network')) {
           error.message = `No se puede conectar al servidor (${API_BASE}). Verifica que el servidor esté ejecutándose.`;
@@ -814,7 +776,7 @@
     async function loadInitialData() {
       setLoading(true);
       try {
-        console.log('📡 Cargando datos desde:', API_BASE);
+        console.log('Cargando datos desde:', API_BASE);
         
         const [messagesRes, databasesRes, usersRes] = await Promise.all([
           apiCall('/admin/focux_messages'),
@@ -835,7 +797,7 @@
           }));
         } else {
           appState.databases = [];
-          console.warn('⚠️ No se encontraron bases de datos válidas');
+          console.warn('No se encontraron bases de datos válidas');
         }
         
         // Procesar usuarios con validación
@@ -847,16 +809,16 @@
           }));
         } else {
           appState.users = [];
-          console.warn('⚠️ No se encontraron usuarios válidos');
+          console.warn('No se encontraron usuarios válidos');
         }
 
-        console.log('✅ Datos cargados:', {
+        console.log('Datos cargados:', {
           messages: appState.messages.length,
           databases: appState.databases.length,
           users: appState.users.length
         });
 
-        console.log('📋 Bases de datos cargadas:', appState.databases);
+        console.log('Bases de datos cargadas:', appState.databases);
 
         renderMessagesList();
         renderTargetSelectors();
@@ -864,7 +826,7 @@
         
         showToast('Datos cargados correctamente');
       } catch (error) {
-        console.error('❌ Error cargando datos:', error);
+        console.error('Error cargando datos:', error);
         
         let errorMessage = 'Error al cargar datos: ' + error.message;
         
@@ -878,12 +840,9 @@
         // Mostrar mensaje en la interfaz
         elements.messagesContainer.innerHTML = `
           <div class="empty-state">
-            <h3>⚠️ Error de Conexión</h3>
+            <h3>Error de Conexión</h3>
             <p>No se puede conectar al servidor: <code>${API_BASE}</code></p>
             <p>Verifica que tu aplicación Flask esté ejecutándose.</p>
-            <button class="btn primary" onclick="configureServer()" style="margin-top: 12px;">
-              ⚙️ Configurar Servidor
-            </button>
           </div>
         `;
       } finally {
@@ -901,7 +860,7 @@
           // Si es un mensaje nuevo sin contenido, no incluirlo
           if (msg.id && msg.id.toString().startsWith('new-') && 
               (!msg.title || !msg.title.trim() || !msg.content || !msg.content.trim())) {
-            console.log('🗑️ Filtrando mensaje nuevo vacío:', msg.id);
+            console.log('Filtrando mensaje nuevo vacío:', msg.id);
             return false;
           }
           
@@ -914,14 +873,14 @@
           return false;
         });
 
-        console.log('📤 Enviando mensajes válidos:', validMessages.length);
-        console.log('📋 Mensajes a guardar:', validMessages.map(m => ({ 
+        console.log('Enviando mensajes válidos:', validMessages.length);
+        console.log('Mensajes a guardar:', validMessages.map(m => ({ 
           id: m.id, 
           title: m.title, 
           is_active: m.is_active,
           has_content: !!(m.content && m.content.trim())
         })));
-        console.log('🗑️ Mensajes que se filtrarán:', appState.messages.length - validMessages.length);
+        console.log('Mensajes que se filtrarán:', appState.messages.length - validMessages.length);
 
         const result = await apiCall('/admin/focux_messages', {
           method: 'POST',
@@ -1051,7 +1010,7 @@
       const statsElement = document.getElementById('messages-stats');
       if (statsElement) {
         statsElement.innerHTML = `
-          📊 ${valid} válido(s) • ${active} activo(s) • ${incomplete > 0 ? `${incomplete} incompleto(s)` : 'Todos completos'}
+          ${valid} válido(s) • ${active} activo(s) • ${incomplete > 0 ? `${incomplete} incompleto(s)` : 'Todos completos'}
         `;
       }
     }
@@ -1097,9 +1056,9 @@
 
     // REEMPLAZAR completamente esta función en focux_message.html
     function renderTargetSelectors() {
-      console.log('🔄 Renderizando selectores de destinatarios');
-      console.log('📊 Bases de datos disponibles:', appState.databases);
-      console.log('👥 Usuarios disponibles:', appState.users);
+      console.log('Renderizando selectores de destinatarios');
+      console.log('Bases de datos disponibles:', appState.databases);
+      console.log('Usuarios disponibles:', appState.users);
 
       // Renderizar bases de datos
       if (appState.databases && appState.databases.length > 0) {
@@ -1112,7 +1071,7 @@
       } else {
         elements.availableDatabases.innerHTML = `
           <div style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
-            ⚠️ No hay bases de datos disponibles
+            No hay bases de datos disponibles
           </div>
         `;
       }
@@ -1128,7 +1087,7 @@
       } else {
         elements.availableUsers.innerHTML = `
           <div style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
-            ⚠️ No hay usuarios disponibles
+            No hay usuarios disponibles
           </div>
         `;
       }
@@ -1292,7 +1251,7 @@
           elements.messageTitle.focus();
         }, 100);
         
-        showToast('📝 Nuevo mensaje creado. Completa el título y contenido.');
+        showToast('Nuevo mensaje creado. Completa el título y contenido.');
       });
 
       elements.btnSaveAll.addEventListener('click', async () => {
@@ -1318,7 +1277,7 @@
         let confirmMessage = `Se guardarán ${validMessages.length} mensaje(s) válido(s).`;
         
         if (invalidMessages.length > 0) {
-          confirmMessage += `\n\n⚠️ Se descartarán ${invalidMessages.length} mensaje(s) incompleto(s):\n`;
+          confirmMessage += `\n\nSe descartarán ${invalidMessages.length} mensaje(s) incompleto(s):\n`;
           confirmMessage += invalidMessages.map(msg => `- ${msg.title || 'Sin título'}`).join('\n');
         }
         
@@ -1372,7 +1331,7 @@
         
         renderMessagesList();
         markAsChanged();
-        showToast('✅ Mensaje actualizado (haz clic en "Guardar Cambios" para guardar en el servidor)');
+        showToast('Mensaje actualizado (haz clic en "Guardar Cambios" para guardar en el servidor)');
       });
 
       elements.btnDeleteMessage.addEventListener('click', () => {
@@ -1526,12 +1485,10 @@
 
     // ===== INICIALIZACIÓN =====
     
-    // Hacer configureServer disponible globalmente
-    window.configureServer = configureServer;
     
     document.addEventListener('DOMContentLoaded', () => {
-      console.log('🚀 Iniciando Focux Messages Admin');
-      console.log('📡 Servidor configurado:', API_BASE);
+      console.log('Iniciando Focux Messages Admin');
+      console.log('Servidor configurado:', API_BASE);
       
       setupEventListeners();
       showEmptyEditor();

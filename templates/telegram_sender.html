@@ -4,10 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Telegram Sender • Focux</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/fuentes.css">
+    <link href="/static/vendor/fa/css/all.min.css" rel="stylesheet">
     <style>
         :root {
             --primary-orange: #f97316;
@@ -238,12 +236,15 @@
             .main-content { grid-template-columns: 1fr; }
         }
     </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
     <main>
         <div class="header">
             <div>
-                <h2><i class="fab fa-telegram-plane" style="color: #0088cc;"></i> Telegram Sender</h2>
+                <h2><i class="fas fa-paper-plane" style="color: #0088cc;"></i> Telegram Sender</h2>
                 <div class="pill">Envía notificaciones a usuarios conectados</div>
             </div>
         </div>
@@ -299,7 +300,7 @@
                     <div id="users-selector" class="section hidden">
                         <div class="form-group">
                             <label for="user-search">Seleccionar Usuarios</label>
-                            <input type="text" id="user-search" class="form-input" placeholder="🔍 Buscar por nombre o email...">
+                            <input type="text" id="user-search" class="form-input" placeholder="Buscar por nombre o email...">
                         </div>
                         <div id="users-list" class="users-list" style="margin-top: 8px;"></div>
                     </div>
@@ -337,7 +338,7 @@
             <div class="preview-container">
                 <div class="card" style="position: sticky; top: 28px;">
                     <div class="card-header">
-                        <h3 class="section-title" style="margin:0; font-size: 1rem;"><i class="fab fa-telegram-plane"></i> Vista Previa</h3>
+                        <h3 class="section-title" style="margin:0; font-size: 1rem;"><i class="fas fa-paper-plane"></i> Vista Previa</h3>
                     </div>
                     <div class="card-body">
                         <div class="telegram-preview">
@@ -357,7 +358,7 @@
     </main>
 
     <script>
-        const API_BASE_URL = localStorage.getItem('FOCUX_API_BASE') || 'https://focux-app.onrender.com';
+        const API_BASE_URL = window.location.origin;
         const IMGBB_API_KEY = 'd482776ffb2a6adc337a1074c9f27732';
         let allUsers = [];
         let connectedUsers = [];
@@ -388,7 +389,7 @@
         async function apiRequest(path, options = {}) {
             try {
                 const response = await fetch(`${API_BASE_URL}${path}`, {
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...options.headers },
+                    headers: { 'Content-Type': 'application/json', ...options.headers },
                     ...options
                 });
                 if (!response.ok) {
@@ -398,7 +399,7 @@
                 return response.json();
             } catch (error) {
                 console.error('API Request Error:', error);
-                toast(`❌ Error de Red: ${error.message}`, 'danger');
+                toast(`Error de Red: ${error.message}`, 'danger');
                 throw error;
             }
         }
@@ -436,10 +437,10 @@
             if (uploadedUrl) {
                 currentImageUrl = uploadedUrl;
                 imageUrlInput.value = uploadedUrl;
-                toast('✅ Imagen subida', 'success');
+                toast('Imagen subida', 'success');
                 updatePreview();
             } else {
-                toast('❌ Error al subir imagen', 'danger');
+                toast('Error al subir imagen', 'danger');
             }
         }
         
@@ -618,7 +619,7 @@
         async function sendMessage(isTest = false) {
             // Se usa .value directamente para preservar los saltos de línea. trim() los quitaría.
             const text = messageText.value;
-            if (!text.trim()) { return toast('❌ El mensaje está vacío', 'danger'); }
+            if (!text.trim()) { return toast('El mensaje está vacío', 'danger'); }
 
             let payload = {
                 message: text,
@@ -629,10 +630,10 @@
             };
 
             if (payload.target_mode === 'database') {
-                if (!databaseSelect.value) return toast('❌ Selecciona una base de datos', 'danger');
+                if (!databaseSelect.value) return toast('Selecciona una base de datos', 'danger');
                 payload.target_value = databaseSelect.value;
             } else if (payload.target_mode === 'specific') {
-                if (selectedUsers.size === 0) return toast('❌ Selecciona al menos un usuario', 'danger');
+                if (selectedUsers.size === 0) return toast('Selecciona al menos un usuario', 'danger');
                 payload.target_emails = Array.from(selectedUsers);
             }
 
@@ -645,7 +646,7 @@
             try {
                 const response = await apiRequest(endpoint, { method: 'POST', body: JSON.stringify(payload) });
                 if (response.success) {
-                    toast(isTest ? '✅ Prueba enviada' : `✅ Enviado a ${response.sent_count || 0} usuarios`, 'success');
+                    toast(isTest ? 'Prueba enviada' : `Enviado a ${response.sent_count || 0} usuarios`, 'success');
                     if (!isTest) {
                         messageText.value = '';
                         imageUrlInput.value = '';
@@ -656,7 +657,7 @@
                     throw new Error(response.message || 'Error desconocido');
                 }
             } catch (e) {
-                toast(`❌ Error: ${e.message}`, 'danger');
+                toast(`Error: ${e.message}`, 'danger');
             } finally {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
@@ -664,15 +665,15 @@
         }
         
         $('#diagnose-btn').addEventListener('click', async () => {
-            toast('🔍 Diagnosticando...');
+            toast('Diagnosticando...');
             try {
                 const res = await apiRequest('/admin/telegram/diagnose');
                 if (res.success) {
                     const diag = res.diagnosis;
-                    alert(`Diagnóstico:\n- Tabla Existe: ${diag.table_exists}\n- Conexiones Activas: ${diag.active_connections}\n- Conexiones Totales: ${diag.total_connections}`);
+                    alert(`Diagnóstico:\n- Bot configurado: ${diag.bot_configured ? 'sí' : 'no, falta TELEGRAM_BOT_TOKEN'}\n- Usuarios conectados: ${diag.active_connections} de ${diag.total_connections}`);
                     loadInitialData(); // Refresh stats
                 } else { throw new Error(res.message); }
-            } catch (e) { toast(`❌ ${e.message}`, 'danger'); }
+            } catch (e) { toast(`${e.message}`, 'danger'); }
         });
 
         $('#send-btn').addEventListener('click', () => sendMessage(false));

@@ -7,18 +7,16 @@
 
 
     <title>Focux - Claridad en Acción</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/tailwind.css">
+    <link rel="stylesheet" href="/static/fuentes.css">
 
 
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.0.0/dist/trix.css">
+    <script src="/static/vendor/socket.io.min.js"></script>
+    <link rel="stylesheet" href="/static/vendor/animate.min.css">
+    <link rel="stylesheet" type="text/css" href="/static/vendor/trix.css">
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="/static/vendor/jspdf.umd.min.js"></script>
+    <script src="/static/vendor/jspdf.plugin.autotable.min.js"></script>
 
 <style>
         html, body {
@@ -1938,7 +1936,7 @@
 
         .jimu-primary-loading:before {
             left: -25px;
-            background: linear-gradient(45deg, #4DA8DA, #0057B7);
+            background: linear-gradient(45deg, #fb923c, #c2410c);
         }
 
         .jimu-primary-loading:after {
@@ -1959,7 +1957,7 @@
         }
 
         .jimu-primary-loading {
-            background: linear-gradient(45deg, #0057B7, #4DA8DA);
+            background: linear-gradient(45deg, #c2410c, #fb923c);
             text-indent: -9999em;
             margin: auto;
             position: absolute;
@@ -2058,7 +2056,7 @@
             font-family: 'Arial', sans-serif;
             font-size: 28px;
             font-weight: bold;
-            color: #0057B7;
+            color: #c2410c;
             letter-spacing: 3px;
             text-transform: uppercase;
         }
@@ -3167,6 +3165,9 @@
 
 
     </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/tablero.css">
+<script src="/static/focux.js"></script>
 </head>
 <body class="h-screen flex flex-col bg-gray-100">
 
@@ -3187,7 +3188,7 @@
             <div class="flex items-center gap-4 flex-shrink-0">
                 <img id="institution-logo-img" 
                      src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" 
-                     alt="Logo de la Institución" 
+                     alt="" 
                      class="h-12 w-auto">
             </div>
 
@@ -3197,10 +3198,10 @@
                     <span>Guardado</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-sm font-semibold text-gray-600">Vistas:</span>
+                    
                     <div id="view-switcher" class="board-selector">
                         <div class="board-dropdown">
-                            <button class="board-dropdown-button" id="view-selector-btn">
+                            <button class="board-dropdown-button" id="view-selector-btn" aria-label="Cambiar de vista" data-ayuda="Cambiar de vista">
                                 <span id="current-view-name">Tablero</span>
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -3258,10 +3259,10 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-sm font-semibold text-gray-600">Tableros:</span>
+                    
                     <div id="board-selector" class="board-selector">
                         <div class="board-dropdown">
-                            <button class="board-dropdown-button" id="board-selector-btn">
+                            <button class="board-dropdown-button" id="board-selector-btn" aria-label="Cambiar de tablero" data-ayuda="Cambiar de tablero">
                                 <span id="current-board-name">Cargando...</span>
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -3282,19 +3283,19 @@
 
             <div id="main-header-actions" class="flex items-center gap-3 flex-shrink-0">
                 <div id="tag-filter-container" class="relative">
-                    <button id="tag-filter-btn" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
+                    <button id="tag-filter-btn" aria-label="Filtros" data-ayuda="Filtros" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
                         <span class="hidden sm:inline">Filtros</span>
                     </button>
                     <div id="tag-filter-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg z-30 border border-gray-200"></div>
                 </div>
-                <button id="board-options-btn" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
+                <button id="board-options-btn" aria-label="Opciones" data-ayuda="Opciones" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4a1 1 0 00-2 0v7.268a2 2 0 000 3.464V16a1 1 0 102 0v-1.268a2 2 0 000-3.464V4zM11 4a1 1 0 10-2 0v1.268a2 2 0 000 3.464V16a1 1 0 102 0V8.732a2 2 0 000-3.464V4zM16 3a1 1 0 011 1v7.268a2 2 0 010 3.464V16a1 1 0 11-2 0v-1.268a2 2 0 010-3.464V4a1 1 0 011-1z" /></svg>
                     <span class="hidden sm:inline">Opciones</span>
                 </button>
                 
                 <div id="notifications-container" class="relative">
-                    <button id="notifications-btn" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
+                    <button id="notifications-btn" aria-label="Alertas" data-ayuda="Alertas" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                         </svg>
@@ -3304,7 +3305,7 @@
                     <div id="notifications-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg z-30 border border-gray-200">
                         <div class="p-3 flex justify-between items-center border-b">
                             <h4 class="font-semibold">Notificaciones</h4>
-                            <button id="clear-notifications-btn" class="text-xs text-blue-600 hover:underline">Limpiar todo</button>
+                            <button id="clear-notifications-btn" class="text-xs text-orange-600 hover:underline">Limpiar todo</button>
                         </div>
                         <ul id="notifications-list" class="max-h-80 overflow-y-auto">
                         </ul>
@@ -3312,7 +3313,7 @@
                 </div>
 
                 <div id="pomodoro-container" class="relative">
-                    <button id="pomodoro-btn" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium" title="Iniciar Pomodoro">
+                    <button id="pomodoro-btn" aria-label="Pomodoro" data-ayuda="Pomodoro" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium" title="Iniciar Pomodoro">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
                         </svg>
@@ -3328,7 +3329,7 @@
                 <div class="h-6 w-px bg-gray-300"></div>
                 
                 <div class="relative">
-                    <button id="profile-menu-btn" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
+                    <button id="profile-menu-btn" aria-label="Perfil" data-ayuda="Perfil" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
                         <img src="https://i.ibb.co/0y2M4c0j/image-removebg-preview.png" alt="Perfil" class="h-6 w-6 rounded-full object-cover">
                         <span class="hidden sm:inline font-semibold">Perfil</span>
                     </button>
@@ -3353,7 +3354,7 @@
                             </button>
                         </div>
                         <div class="border-t border-gray-100">
-                             <button id="logout-btn" class="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors mt-1">
+                             <button id="logout-btn" aria-label="Cerrar sesión" data-ayuda="Cerrar sesión" class="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors mt-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                                 <span>Cerrar Sesión</span>
                             </button>
@@ -3523,7 +3524,7 @@
                     <div class="col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
                         <div class="dashboard-kpi-card">
-                            <div class="kpi-icon bg-blue-100 text-blue-600">
+                            <div class="kpi-icon bg-orange-100 text-orange-600">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 10a8 8 0 1116 0 8 8 0 01-16 0z" /><path d="M12.293 6.293a1 1 0 011.414 0l.001.001 2 2a1 1 0 01-1.414 1.414L13 8.414V13a1 1 0 11-2 0V8.414l-1.293 1.293a1 1 0 01-1.414-1.414l2-2z" /></svg>
                             </div>
                             <h4 class="kpi-title">Tareas Totales</h4>
@@ -3612,7 +3613,7 @@
                 <div class="space-y-4 pb-4 border-b">
                     <h4 class="text-base font-semibold text-gray-800">Opciones de Colaboración</h4>
                     <div class="p-4 rounded-lg bg-gray-50 border border-gray-200">
-                        <button type="button" id="open-share-modal-btn" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 text-sm font-medium">
+                        <button type="button" id="open-share-modal-btn" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" /></svg>
                             Gestionar Acceso / Compartir
                         </button>
@@ -3640,8 +3641,8 @@
                     <div class="p-4 rounded-lg bg-gray-50 border border-gray-200">
                         <label for="telegram-connect-checkbox" class="flex items-center justify-between cursor-pointer">
                             <div class="flex items-center gap-4">
-                                <div class="bg-blue-100 p-2 rounded-full">
-                                   <svg class="h-6 w-6 text-blue-500" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.28 1.45.18 1.25.91L21 18.22c-.28.91-1.02 1.06-1.74.56l-4.2-3.15l-4.32 4.16c-.39.39-1.04.1-1.25-.36z"/></svg>
+                                <div class="bg-orange-100 p-2 rounded-full">
+                                   <svg class="h-6 w-6 text-orange-600" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.78 18.65l.28-4.23l7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3L3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.28 1.45.18 1.25.91L21 18.22c-.28.91-1.02 1.06-1.74.56l-4.2-3.15l-4.32 4.16c-.39.39-1.04.1-1.25-.36z"/></svg>
                                 </div>
                                 <div>
                                     <p class="font-semibold text-gray-800">Conectar con Telegram</p>
@@ -3650,14 +3651,14 @@
                             </div>
                             <div class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="telegram-connect-checkbox" name="telegramConnect" class="sr-only peer">
-                                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-2 peer-focus:ring-orange-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
                             </div>
                         </label>
                         <div id="telegram-config-container" class="hidden mt-4 pt-4 border-t border-gray-200">
-                             <p class="text-xs text-gray-600 mb-3">Ingresa tu <strong>Chat ID</strong> de Telegram. Puedes obtenerlo del bot <a href="https://t.me/userinfobot" target="_blank" class="text-blue-600 hover:underline font-medium">@userinfobot</a>.</p>
+                             <p class="text-xs text-gray-600 mb-3">Ingresa tu <strong>Chat ID</strong> de Telegram. Puedes obtenerlo del bot <a href="https://t.me/userinfobot" target="_blank" class="text-orange-600 hover:underline font-medium">@userinfobot</a>.</p>
                             <div class="flex items-center gap-2">
-                                <input type="text" id="telegram-chat-id" placeholder="Tu Chat ID" class="flex-grow px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
-                                <button type="button" id="connect-telegram-btn" class="px-4 py-1.5 bg-blue-500 text-white rounded-md hover:bg-blue-600 text-sm font-medium">Conectar</button>
+                                <input type="text" id="telegram-chat-id" placeholder="Tu Chat ID" class="flex-grow px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-orange-600 text-sm">
+                                <button type="button" id="connect-telegram-btn" class="px-4 py-1.5 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium">Conectar</button>
                             </div>
                             <p id="telegram-status" class="text-xs text-gray-500 mt-2">Estado: <span class="font-medium text-red-600">No conectado</span>.</p>
                         </div>
@@ -3749,7 +3750,7 @@
         
         <div class="bg-gradient-to-br from-white/90 to-gray-50/80 backdrop-blur-lg rounded-2xl p-10 z-10 w-full max-w-2xl flex items-center gap-8 transform transition-all scale-95 opacity-0 shadow-2xl border border-white/20">
             
-            <div class="flex-shrink-0 flex items-center justify-center w-48 h-48 rounded-full bg-gradient-to-br from-orange-50 to-blue-50 p-4 shadow-inner">
+            <div class="flex-shrink-0 flex items-center justify-center w-48 h-48 rounded-full bg-gradient-to-br from-orange-50 to-orange-50 p-4 shadow-inner">
                 <img src="https://i.ibb.co/zHjzywnp/image-removebg-preview-2025-08-09-T234457-820.png" alt="Reloj Focux" class="w-40 h-40">
             </div>
 
@@ -3757,7 +3758,7 @@
 
             <div class="flex-grow flex flex-col">
                 <h3 id="trial-welcome-title" class="text-3xl font-bold text-gray-800 mb-4">
-                    <span class="bg-gradient-to-r from-orange-500 to-blue-600 bg-clip-text text-transparent"></span>
+                    <span class="bg-gradient-to-r from-orange-500 to-orange-600 bg-clip-text text-transparent"></span>
                 </h3>
                 <p id="trial-welcome-message" class="text-gray-700 mb-4 leading-relaxed text-base"></p>
                 <p id="trial-welcome-subtitle" class="text-sm text-gray-500 font-medium mt-auto"></p>
@@ -3910,7 +3911,7 @@
                         <div class="w-full text-left space-y-4">
                             <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
                                 <h6 class="text-xs font-bold text-gray-500 uppercase mb-1">Internacional (PayPal)</h6>
-                                <p class="text-sm font-semibold text-blue-600 break-words">damiancastro.b97@gmail.com</p>
+                                <p class="text-sm font-semibold text-orange-600 break-words">damiancastro.b97@gmail.com</p>
                             </div>
                             <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
                                 <h6 class="text-xs font-bold text-gray-500 uppercase mb-1">Nacional (Nequi)</h6>
@@ -3992,7 +3993,7 @@
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col transform transition-all scale-95 opacity-0">
             <div class="flex-shrink-0 flex items-center justify-between p-4 border-b">
                 <h3 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                    <svg class="w-6 h-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.218 2.232a1.25 1.25 0 00-1.768 0l-8.5 8.5a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l8.5-8.5a1.25 1.25 0 000-1.768l-2.53-2.53z" /><path d="M9.213 4.062a1.25 1.25 0 00-1.768 0l-6.25 6.25a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l6.25-6.25a1.25 1.25 0 000-1.768L9.213 4.062z" /></svg>
+                    <svg class="w-6 h-6 text-orange-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.218 2.232a1.25 1.25 0 00-1.768 0l-8.5 8.5a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l8.5-8.5a1.25 1.25 0 000-1.768l-2.53-2.53z" /><path d="M9.213 4.062a1.25 1.25 0 00-1.768 0l-6.25 6.25a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l6.25-6.25a1.25 1.25 0 000-1.768L9.213 4.062z" /></svg>
                     Sugerencias de Redacción
                 </h3>
                 <button id="ai-suggestions-close-btn" class="p-1 rounded-full text-gray-400 hover:bg-gray-200">&times;</button>
@@ -4027,7 +4028,7 @@
 
         <div id="calendar-container" class="hidden">
             <header id="calendar-header">
-                <h2 id="calendar-month-year" class="text-xl font-bold text-orange-600 text-center uppercase w-full"></h2>
+                <h2 id="calendar-month-year" class="text-xl font-bold text-gray-800 text-center uppercase w-full"></h2>
                 <div class="flex items-center gap-2">
                     <button id="prev-month-btn" class="p-2 rounded-full hover:bg-gray-200">
                         <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
@@ -4042,7 +4043,7 @@
 
         <div id="notes-container" class="hidden absolute inset-0 p-6 overflow-y-auto">
             <div class="flex justify-between items-center mb-6">
-                <h2 class="text-2xl font-bold text-orange-600">Mis Notas</h2>
+                <h2 class="text-2xl font-bold text-gray-800">Mis Notas</h2>
                 <button id="add-note-btn" class="px-4 py-2 bg-orange-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-orange-700 transition-colors flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                     Nueva Nota
@@ -4055,7 +4056,7 @@
 
         <div id="eisenhower-container" class="hidden absolute inset-0 flex flex-col p-6 overflow-hidden">
             <div class="text-center mb-6">
-                <h2 class="text-2xl font-bold text-orange-600 mb-2">Matriz de Eisenhower</h2>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Matriz de Eisenhower</h2>
                 <p class="text-gray-600 text-sm">Organiza y prioriza tus tareas. Para que una tarea aparezca aquí, debe estar etiquetada con al menos una etiqueta de Urgencia (Urgente / No Urgente) y una de Importancia (Importante / No Importante).</p>
             </div>
             
@@ -4131,7 +4132,7 @@
         <div id="gantt-container" class="hidden absolute inset-0 flex flex-col p-4 sm:p-6 bg-gray-50 overflow-auto">
             
             <div class="flex-shrink-0 text-center mb-6">
-                <h2 class="text-2xl font-bold text-orange-600 mb-2">Diagrama de Gantt</h2>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Diagrama de Gantt</h2>
                 <p class="text-gray-600 text-sm max-w-3xl mx-auto">Visualiza la línea de tiempo de tus tareas y subtareas. Solo las tarjetas con fecha de inicio aparecerán aquí.</p>
                 <div id="gantt-actions" class="mt-4 flex items-center justify-center gap-3">
                     <button id="export-gantt-pdf-btn" class="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-red-700 transition-colors">
@@ -4267,7 +4268,7 @@
                             <label for="note-content-input" class="block text-sm font-medium text-gray-700 mb-2">Contenido de la nota</label>
                             
                             <div class="flex items-center gap-2 mb-2">
-                                <button type="button" id="ai-improve-note" class="flex-1 text-xs font-medium flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 border border-blue-200">
+                                <button type="button" id="ai-improve-note" class="flex-1 text-xs font-medium flex items-center justify-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-700 rounded-md hover:bg-orange-100 border border-orange-200">
                                     <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.218 2.232a1.25 1.25 0 00-1.768 0l-8.5 8.5a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l8.5-8.5a1.25 1.25 0 000-1.768l-2.53-2.53z" /><path d="M9.213 4.062a1.25 1.25 0 00-1.768 0l-6.25 6.25a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l6.25-6.25a1.25 1.25 0 000-1.768L9.213 4.062z" /></svg>
                                     Mejorar Redacción
                                 </button>
@@ -4517,8 +4518,8 @@
     <div id="trial-welcome-modal" class="hidden fixed inset-0 z-[53] flex items-center justify-center">
         <div class="absolute inset-0 backdrop-blur-sm bg-black bg-opacity-60"></div>
         <div class="bg-white rounded-lg p-8 z-10 w-96 max-w-[90vw] text-center transform transition-all scale-95 opacity-0">
-            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 mb-4">
-                <svg class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 mb-4">
+                <svg class="h-6 w-6 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
             <h3 class="text-lg font-semibold text-gray-900 mb-2">Bienvenido a tu Período de Prueba</h3>
             <p id="trial-welcome-message" class="text-gray-600 mb-6">...</p>
@@ -4665,7 +4666,7 @@
                         <label for="card-description-input" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
                         
                         <div class="flex items-center gap-2 mb-2">
-                            <button type="button" id="ai-improve-card-desc" class="flex-1 h-10 text-xs font-medium flex items-center justify-center gap-1.5 px-3 bg-blue-50 text-blue-700 rounded-md hover:bg-blue-100 border border-blue-200 transition-colors">
+                            <button type="button" id="ai-improve-card-desc" class="flex-1 h-10 text-xs font-medium flex items-center justify-center gap-1.5 px-3 bg-orange-50 text-orange-700 rounded-md hover:bg-orange-100 border border-orange-200 transition-colors">
                                 <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.218 2.232a1.25 1.25 0 00-1.768 0l-8.5 8.5a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l8.5-8.5a1.25 1.25 0 000-1.768l-2.53-2.53z" /><path d="M9.213 4.062a1.25 1.25 0 00-1.768 0l-6.25 6.25a1.25 1.25 0 000 1.768l2.53 2.53a1.25 1.25 0 001.768 0l6.25-6.25a1.25 1.25 0 000-1.768L9.213 4.062z" /></svg>
                                 Mejorar Redacción
                             </button>
@@ -4823,7 +4824,7 @@
                         Eliminar
                     </button>
                     
-                    <button type="button" id="complete-task-btn" class="flex-1 w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium transition-colors shadow-sm text-center justify-center">
+                    <button type="button" id="complete-task-btn" class="flex-1 w-full px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 text-sm font-medium transition-colors shadow-sm text-center justify-center">
                         Completar
                     </button>
 
@@ -4875,15 +4876,15 @@
                     Duplicar Tarjeta
                 </button>
 
-                <button id="opt-move-col" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded-xl transition-colors group">
-                    <div class="p-2 bg-gray-100 text-gray-500 rounded-lg group-hover:bg-blue-100 group-hover:text-blue-600 transition-colors">
+                <button id="opt-move-col" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-orange-50 hover:text-orange-700 rounded-xl transition-colors group">
+                    <div class="p-2 bg-gray-100 text-gray-500 rounded-lg group-hover:bg-orange-100 group-hover:text-orange-600 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
                     </div>
                     Mover a otra Columna
                 </button>
 
-                <button id="opt-move-board" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-purple-50 hover:text-purple-700 rounded-xl transition-colors group">
-                    <div class="p-2 bg-gray-100 text-gray-500 rounded-lg group-hover:bg-purple-100 group-hover:text-purple-600 transition-colors">
+                <button id="opt-move-board" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-orange-50 hover:text-orange-700 rounded-xl transition-colors group">
+                    <div class="p-2 bg-gray-100 text-gray-500 rounded-lg group-hover:bg-orange-100 group-hover:text-orange-600 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                     </div>
                     Mover a otro Tablero
@@ -4991,8 +4992,8 @@
             <div class="p-4 rounded-lg bg-gray-50 border border-gray-200 mb-4">
                 <p class="text-sm font-medium text-gray-700 mb-2">Invitar por email</p>
                 <div class="flex items-center gap-2">
-                    <input type="email" id="share-new-recipient-email" placeholder="Email del usuario a invitar" class="flex-grow px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 text-sm">
-                    <button type="button" id="share-add-user-btn" class="px-4 py-1.5 bg-blue-500 text-white rounded-md hover:bg-blue-600 text-sm font-medium">Invitar</button>
+                    <input type="email" id="share-new-recipient-email" placeholder="Email del usuario a invitar" class="flex-grow px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-orange-600 text-sm">
+                    <button type="button" id="share-add-user-btn" class="px-4 py-1.5 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium">Invitar</button>
                 </div>
                 <p id="share-modal-status" class="text-xs text-center font-medium mt-2 h-4"></p>
             </div>
@@ -5104,7 +5105,7 @@
             
             <div id="documents-column">
                 <div class="flex justify-between items-center mb-6 w-full">
-                    <h2 class="text-2xl font-bold text-orange-600">Documentos</h2>
+                    <h2 class="text-2xl font-bold text-gray-800">Documentos</h2>
                     <button id="add-document-btn" class="px-4 py-2 bg-orange-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-orange-700 transition-colors flex items-center gap-2">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V8z" clip-rule="evenodd" /></svg>
                         Agregar Documento
@@ -5119,8 +5120,8 @@
             
             <div id="references-column" class="lg:border-l lg:pl-8 border-gray-200">
                 <div class="flex justify-between items-center mb-6 w-full">
-                    <h2 class="text-2xl font-bold text-blue-600">Referencias</h2>
-                    <button id="add-reference-btn" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-blue-700 transition-colors flex items-center gap-2">
+                    <h2 class="text-2xl font-bold text-gray-800">Referencias</h2>
+                    <button id="add-reference-btn" class="px-4 py-2 bg-orange-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-orange-700 transition-colors flex items-center gap-2">
                          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd" /></svg>
                         Agregar Referencia
                     </button>
@@ -5186,15 +5187,15 @@
                 <input type="hidden" id="reference-id-input">
                 <div>
                     <label for="reference-title-input" class="block text-sm font-medium text-gray-700 mb-1">Título</label>
-                    <input type="text" id="reference-title-input" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Documentación Oficial de Vue.js">
+                    <input type="text" id="reference-title-input" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-orange-600" placeholder="Ej: Documentación Oficial de Vue.js">
                 </div>
                 <div>
                     <label for="reference-url-input" class="block text-sm font-medium text-gray-700 mb-1">URL del Enlace</label>
-                    <input type="url" id="reference-url-input" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="https://ejemplo.com/recurso">
+                    <input type="url" id="reference-url-input" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-orange-600" placeholder="https://ejemplo.com/recurso">
                 </div>
                 <div class="flex justify-end space-x-3 pt-4">
                     <button type="button" id="add-reference-cancel-btn" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-sm font-medium">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">Guardar Referencia</button>
+                    <button type="submit" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium">Guardar Referencia</button>
                 </div>
             </form>
         </div>
@@ -5236,7 +5237,7 @@
         <div id="pomodoro-time" class="text-4xl font-bold tracking-wider text-center text-slate-800"></div>
     </div>
 
-<script type="text/javascript" src="https://unpkg.com/trix@2.0.0/dist/trix.umd.min.js"></script>
+<script type="text/javascript" src="/static/vendor/trix.umd.min.js"></script>
 
 <script>
 
@@ -5266,12 +5267,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // API Configuration
-    const API_BASE_URL = 'https://focux-app.onrender.com';
+    const API_BASE_URL = window.location.origin;
     
     // Authentication Check
     const currentUser = JSON.parse(localStorage.getItem('user') || 'null');
     if (!currentUser) {
-        window.location.href = 'index.html';
+        window.location.href = '/?ingresar=1';
         return;
     }
 
@@ -5321,9 +5322,15 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
 
+    function escaparHTML(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto;
+        return div.innerHTML;
+    }
+
     function formatAiResponse(text) {
         if (!text) return '';
-        return text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+        return escaparHTML(text).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     }
     
 
@@ -5427,7 +5434,6 @@ document.addEventListener('DOMContentLoaded', () => {
         timeout: 10000,
         transports: ['websocket', 'polling'],
         extraHeaders: {
-            'ngrok-skip-browser-warning': 'true'
         }
     });
 
@@ -5473,6 +5479,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1. Suscribe al usuario a su canal personal para recibir mensajes privados.
             //    Esto le dice al servidor a dónde enviar los mensajes directos para este usuario.
             socket.emit('subscribe_to_personal_channel', { email: currentUser.email });
+            // Tras una reconexión hay que volver a entrar a la sala del tablero abierto.
+            if (currentBoardId) socket.emit('join_board', { board_id: currentBoardId, email: currentUser.email });
 
             // 2. Pide la lista de conversaciones de chat personal existentes.
             //    El servidor responderá con un evento 'global_chat_conversations' para poblar la lista.
@@ -5764,7 +5772,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // --- INICIO DE LA CORRECCIÓN ---
             // Se cambia la llamada para obtener el directorio completo de usuarios
             const response = await fetch(`${API_BASE_URL}/users/directory`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const data = await response.json();
 
@@ -5838,7 +5846,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/share_bulk`, {
                 method: 'POST',
-                headers: { 'ngrok-skip-browser-warning': 'true' },
                 body: formData
             });
 
@@ -6381,7 +6388,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/notifications/pending?email=${encodeURIComponent(currentUser.email)}`, {
                 headers: {
-                    'ngrok-skip-browser-warning': 'true',
                     'Content-Type': 'application/json'
                 }
             });
@@ -6427,7 +6433,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('🔍 Cargando lista de tableros para:', currentUser.email);
             
             const response = await fetch(`${API_BASE_URL}/boards?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true', 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' }
             });
             
             if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -6946,7 +6952,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/collaborators/update`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     owner_email: currentUser.email,
                     collaborator_email: collaboratorEmail,
@@ -7056,7 +7062,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/collaborators/update`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({
                         owner_email: currentUser.email,
                         collaborator_email: email,
@@ -7103,7 +7109,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/share`, {
                     method: 'DELETE',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({ 
                         remover_by_email: currentUser.email, 
                         email_to_remove: emailToRemove
@@ -7157,7 +7163,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/share`, {
                     method: 'DELETE',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({ remover_by_email: currentUser.email, email_to_remove: emailToRemove })
                 });
                 const result = await response.json();
@@ -7202,7 +7208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const response = await fetch(`${API_BASE_URL}/assistants?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             if (!response.ok) {
                 throw new Error(`Error del servidor: ${response.status}`);
@@ -7490,7 +7496,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const response = await fetch(`${API_BASE_URL}/chat/ask`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                        headers: { 'Content-Type': 'application/json', },
                         body: JSON.stringify({
                             assistant_id: assistant.id,
                             message: userMessage,
@@ -7675,7 +7681,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setAutoSaveStatus('saving');
             const response = await fetch(`${API_BASE_URL}/boards`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     email: currentUser.email,
                     name: name,
@@ -7746,7 +7752,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'ngrok-skip-browser-warning': 'true'
                 },
                 body: JSON.stringify({
                     email: currentUser.email,
@@ -7759,11 +7764,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (data.success) {
                 console.log('✅ Guardado exitoso. Emitiendo evento de actualización.');
-                socket.emit('board_data_updated', {
-                    board_id: currentBoardId,
-                    boardData: boardData,
-                    email: currentUser.email
-                });
                 setAutoSaveStatus('saved');
             } else {
                 console.error('Error saving board:', data.message);
@@ -7781,10 +7781,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function deleteBoard(boardId) {
         try {
             const response = await fetch(`${API_BASE_URL}/boards/${boardId}?email=${encodeURIComponent(currentUser.email)}`, {
-                method: 'DELETE',
-                headers: {
-                    'ngrok-skip-browser-warning': 'true'
-                }
+                method: 'DELETE'
             });
             
             const data = await response.json();
@@ -7812,7 +7809,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const dataFetchPromise = fetch(`${API_BASE_URL}/boards/${boardId}?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const minTimePromise = new Promise(resolve => setTimeout(resolve, MINIMUM_LOADER_TIME));
             const [response] = await Promise.all([dataFetchPromise, minTimePromise]);
@@ -8014,7 +8011,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadPersonalChatPartners() {
         try {
             const res = await fetch(`${API_BASE_URL}/direct-chats/partners?me=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const data = await res.json();
             const listEl = document.getElementById('personal-chats-list'); // lista de conversaciones
@@ -8058,7 +8055,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadDirectChatHistory(me, other) {
         try {
             const res = await fetch(`${API_BASE_URL}/direct-chats/history?me=${encodeURIComponent(me)}&with=${encodeURIComponent(other)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const data = await res.json();
             if (data.success) {
@@ -8437,7 +8434,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/boards/${boardId}/category`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({ email: currentUser.email, category: newCategory })
             });
             const result = await response.json();
@@ -8644,7 +8641,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/name`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({ email: currentUser.email, boardName: newName })
                 });
 
@@ -8692,7 +8689,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/name`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({ email: currentUser.email, boardName: newName })
                 });
 
@@ -8820,7 +8817,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const response = await fetch(`${API_BASE_URL}/boards?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const boardsResponse = await response.json();
             
@@ -9269,8 +9266,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         
-        if (newPassword.length < 4) {
-            statusEl.textContent = 'La nueva contraseña debe tener al menos 4 caracteres.';
+        if (newPassword.length < 8) {
+            statusEl.textContent = 'La nueva contraseña debe tener al menos 8 caracteres.';
             statusEl.className = 'text-xs text-center font-medium h-4 text-red-600';
             return;
         }
@@ -9281,7 +9278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/user/change-password`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     email: currentUser.email,
                     current_password: currentPassword,
@@ -9407,7 +9404,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             if (today < startDate) {
                 statusText = `(Próximo)`;
-                dateColor = 'text-blue-600';
+                dateColor = 'text-orange-600';
             } else if (today >= startDate && today <= endDate) {
                 statusText = `(En curso)`;
                 dateColor = 'text-green-600 font-bold';
@@ -9479,11 +9476,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // 5. Contenido principal (Título y Descripción)
-        const formattedDescription = formatAiResponse(task.description);
+        const formattedDescription = resumenDeTexto(task.description);
         const descriptionHtml = formattedDescription ? `<div class="text-sm text-gray-600 mt-1 line-clamp-2 pointer-events-none trix-preview">${formattedDescription}</div>` : '';
-        const completedBadgeHtml = task.isCompleted ? `<span class="absolute top-2 right-2 bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded-full">Completada</span>` : '';
+        const completedBadgeHtml = task.isCompleted ? `<span class="absolute top-2 right-2 bg-orange-600 text-white text-xs font-bold px-2 py-1 rounded-full">Completada</span>` : '';
         
-        const contentHtml = `<div class="p-3 flex flex-col flex-grow"><p class="font-semibold text-gray-800 pointer-events-none">${task.title}</p>${descriptionHtml}${dateRangeHtml}${tagsHtml}${statsAndAssigneesHtml}</div>${completedBadgeHtml}`;
+        const contentHtml = `<div class="p-3 flex flex-col flex-grow"><p class="font-semibold text-gray-800 pointer-events-none">${escaparHTML(task.title)}</p>${descriptionHtml}${dateRangeHtml}${tagsHtml}${statsAndAssigneesHtml}</div>${completedBadgeHtml}`;
         
         // 6. Botón de Acciones (El Lápiz)
         const actionsMenuHtml = `
@@ -9790,9 +9787,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+    // La descripción se guarda con formato (Trix); en la tarjeta se muestra solo su texto.
+    function resumenDeTexto(html) {
+        if (!html) return '';
+        const conEspacios = String(html).replace(/<(br|\/p|\/div|\/li|\/h1)\b[^>]*>/gi, ' $&');
+        const texto = new DOMParser().parseFromString(conEspacios, 'text/html').body.textContent;
+        return escaparHTML(texto.replace(/\s+/g, ' ').trim());
+    }
+
+    function escaparHTML(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto;
+        return div.innerHTML;
+    }
+
     function formatAiResponse(text) {
         if (!text) return '';
-        return text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+        return escaparHTML(text).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     }
 
 
@@ -10293,7 +10304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // Cargar Documentos
             const docResponse = await fetch(`${API_BASE_URL}/documents?email=${encodeURIComponent(currentUser.email)}&board_id=${currentBoardId}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             if (!docResponse.ok) throw new Error(`Error al cargar documentos: ${docResponse.statusText}`);
             const docData = await docResponse.json();
@@ -10306,7 +10317,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Cargar Referencias
             const refResponse = await fetch(`${API_BASE_URL}/references?email=${encodeURIComponent(currentUser.email)}&board_id=${currentBoardId}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             if (!refResponse.ok) throw new Error(`Error al cargar referencias: ${refResponse.statusText}`);
             const refData = await refResponse.json();
@@ -10386,7 +10397,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(endpoint, {
                 method: method,
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     board_id: currentBoardId,
                     email: currentUser.email,
@@ -10441,7 +10452,7 @@ document.addEventListener('DOMContentLoaded', () => {
                  try {
                     const response = await fetch(`${API_BASE_URL}/references/${refId}`, {
                         method: 'DELETE',
-                        headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                        headers: { 'Content-Type': 'application/json', },
                         body: JSON.stringify({ board_id: currentBoardId, email: currentUser.email })
                     });
                     const result = await response.json();
@@ -10493,10 +10504,10 @@ document.addEventListener('DOMContentLoaded', () => {
             </a>
             <a href="${ref.url}" target="_blank" class="flex-grow min-w-0">
                 <p class="font-semibold text-gray-800 truncate">${ref.title}</p>
-                <p class="text-xs text-blue-600 truncate">${ref.url}</p>
+                <p class="text-xs text-orange-600 truncate">${ref.url}</p>
             </a>
             <div class="flex-shrink-0 flex items-center gap-2">
-                <button class="edit-reference-btn p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-full" data-ref-id="${ref.id}" title="Editar">
+                <button class="edit-reference-btn p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-full" data-ref-id="${ref.id}" title="Editar">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828zM3 14a1 1 0 011-1h2a1 1 0 110 2H4a1 1 0 01-1-1z"></path></svg>
                 </button>
                 <button class="delete-reference-btn p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-full" data-ref-id="${ref.id}" title="Eliminar">
@@ -10620,7 +10631,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isLoading) {
             listContainer.innerHTML = `
                 <div class="text-center p-8">
-                    <svg class="animate-spin h-8 w-8 text-blue-600 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <svg class="animate-spin h-8 w-8 text-orange-600 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                     <p class="text-gray-600 font-medium">Generando sugerencias...</p>
                 </div>`;
         }
@@ -10656,7 +10667,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="text-gray-800 trix-content">${formattedText}</div>
                 <div class="flex items-center justify-end gap-2 mt-3">
                     <button class="copy-btn text-xs font-semibold text-gray-600 hover:text-black p-2 rounded-md hover:bg-gray-200">Copiar</button>
-                    <button class="use-text-btn text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-md">Usar este texto</button>
+                    <button class="use-text-btn text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 px-3 py-2 rounded-md">Usar este texto</button>
                 </div>
             `;
             
@@ -10694,8 +10705,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(`${API_BASE_URL}/ai/writing-suggestions`, { // <-- URL CORREGIDA
                 method: 'POST',
                 headers: { 
-                    'Content-Type': 'application/json',
-                    'ngrok-skip-browser-warning': 'true' 
+                    'Content-Type': 'application/json', 
                 },
                 body: JSON.stringify({ text: originalText }) // <-- MANEJO DE DATOS CORREGIDO
             });
@@ -11002,7 +11012,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadBoardChatHistory(boardId) {
         try {
             const res = await fetch(`${API_BASE_URL}/boards/${boardId}/chat`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             const data = await res.json();
             if (data.success) {
@@ -11021,7 +11031,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // --- INICIO DE LA CORRECCIÓN CLAVE ---
             // Añadimos el email del usuario a la petición
             const response = await fetch(`${API_BASE_URL}/boards/${boardId}/chat?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             // --- FIN DE LA CORRECCIÓN CLAVE ---
             const data = await response.json();
@@ -11880,7 +11890,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const response = await fetch(`${API_BASE_URL}/notes?email=${encodeURIComponent(currentUser.email)}&board_id=${currentBoardId}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                
             });
             if (!response.ok) {
                 // Lanza un error con el status para que el bloque catch lo maneje
@@ -12024,7 +12034,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`${API_BASE_URL}/ai/enhance-text`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 // Se utiliza la nueva variable 'apiMode' en el cuerpo de la solicitud.
                 body: JSON.stringify({ text: originalText, mode: apiMode })
             });
@@ -12561,7 +12571,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`${API_BASE_URL}/notes`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                    headers: { 'Content-Type': 'application/json', },
                     body: JSON.stringify({
                         email: currentUser.email,
                         board_id: currentBoardId,
@@ -12808,8 +12818,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     // CORRECCIÓN: Usar la variable API_BASE_URL unificada
                     const response = await fetch(`${API_BASE_URL}/documents/${docId}`, {
-                        method: 'DELETE',
-                        headers: { 'ngrok-skip-browser-warning': 'true' }
+                        method: 'DELETE'
                     });
                     const result = await response.json();
                     if (result.success) {
@@ -12956,7 +12965,6 @@ document.addEventListener('DOMContentLoaded', () => {
             // CORRECCIÓN: Usar la variable API_BASE_URL unificada
             const response = await fetch(`${API_BASE_URL}/documents`, {
                 method: 'POST',
-                headers: { 'ngrok-skip-browser-warning': 'true' }, // Header para ngrok
                 body: formData
             });
             const result = await response.json();
@@ -13351,7 +13359,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'PUT',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'ngrok-skip-browser-warning': 'true'
                 },
                 body: JSON.stringify({ email: currentUser.email, content: newContent, color: newColor })
             });
@@ -13387,8 +13394,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const response = await fetch(`${API_BASE_URL}/notes/${noteId}?email=${encodeURIComponent(currentUser.email)}`, {
-                method: 'DELETE',
-                headers: { 'ngrok-skip-browser-warning': 'true' }
+                method: 'DELETE'
             });
             const data = await response.json();
             if (data.success) {
@@ -13496,8 +13502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (deleteTargetType === 'card') {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/cards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE',
-                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                    method: 'DELETE'
                 });
                 const result = await response.json();
                 
@@ -13549,8 +13554,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const response = await fetch(`${API_BASE_URL}/boards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE',
-                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                    method: 'DELETE'
                 });
                 
                 const data = await response.json();
@@ -14303,7 +14307,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'ngrok-skip-browser-warning': 'true'
                         },
                         body: JSON.stringify({ email: currentUser.email })
                     })
@@ -14696,7 +14699,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const password = document.getElementById('doc-password').value;
         
         try {
-            const response = await fetch(`${REAL_API_BASE_URL}/documents/${docId}/cover`, {
+            const response = await fetch(`${API_BASE_URL}/documents/${docId}/cover`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url: newUrl, password: password })
@@ -14816,7 +14819,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // Obtener la lista de tableros más reciente del servidor
             const response = await fetch(`${API_BASE_URL}/boards?email=${encodeURIComponent(currentUser.email)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true', 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' }
             });
             const data = await response.json();
             
@@ -14918,7 +14921,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     cardId: cardId,
                     targetBoardId: parseInt(targetBoardId),
@@ -15080,7 +15083,7 @@ function showMoveSuccessModal() {
         try {
             const response = await fetch(`${API_BASE_URL}/boards`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+                headers: { 'Content-Type': 'application/json', },
                 body: JSON.stringify({
                     email: currentUser.email,
                     name: name,
@@ -15190,6 +15193,7 @@ function showMoveSuccessModal() {
             console.error('❌ Error guardando datos antes de salir:', error);
         }
         
+        await fetch('/logout', { method: 'POST' }).catch(() => {});
         localStorage.removeItem('user');
         // --- LÍNEA CORREGIDA ---
         window.location.href = '/'; 
@@ -15434,8 +15438,7 @@ function showMoveSuccessModal() {
         try {
             if (deleteTargetType === 'card') {
                 const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/cards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE',
-                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                    method: 'DELETE'
                 });
                 const result = await response.json();
                 
@@ -15494,8 +15497,7 @@ function showMoveSuccessModal() {
                 }
 
                 const response = await fetch(`${API_BASE_URL}/boards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE',
-                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                    method: 'DELETE'
                 });
                 
                 const data = await response.json();
@@ -15579,7 +15581,6 @@ function showMoveSuccessModal() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'ngrok-skip-browser-warning': 'true'
                 },
                 body: JSON.stringify({
                     chat_id: chatId,
@@ -15771,7 +15772,7 @@ function showMoveSuccessModal() {
             // La lógica del indicador "escribiendo..." solo aplica para el chat del tablero
             if (e.target.id === 'board-chat-input') {
                 if (!typingTimeout) {
-                    socket.emit('user_typing_start', { board_id: currentBoardId, user_name: currentUser.firstName });
+                    socket.emit('user_typing_start', { board_id: currentBoardId, user_name: currentUser.first_name });
                 }
                 clearTimeout(typingTimeout);
                 typingTimeout = setTimeout(() => {
@@ -15979,9 +15980,7 @@ function showMoveSuccessModal() {
     // Check if server is running - MEJORADO
     console.log('Verificando conexión con servidor...');
     fetch(`${API_BASE_URL}/health`, {
-        headers: {
-            'ngrok-skip-browser-warning': 'true'
-        }
+        
     })
         .then(response => {
             if (!response.ok) {
@@ -16349,7 +16348,7 @@ function showMoveSuccessModal() {
 
 
     async function fetchJSON(path, {method='GET', body=null} = {}){
-        const opts = { method, headers: { 'ngrok-skip-browser-warning':'true' }, mode:'cors' };
+        const opts = { method, mode:'cors' };
         if (body) {
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);

@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Focux View • Focux</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316;
@@ -160,7 +158,7 @@
     .note-pink::before   { background-color: #f9a8d4; }
     .note-gray::before   { background-color: #9ca3af; }
 
-    /* ✅ Nunca se debe salir el contenido ni la imagen de su tarjeta */
+    /* Nunca se debe salir el contenido ni la imagen de su tarjeta */
     .note-item { overflow: hidden; }
     .note-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .note-title { font-weight: 700; font-size: .95rem; }
@@ -179,6 +177,9 @@
       main { padding: 16px; }
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -213,8 +214,8 @@
   </main>
 
   <script>
-    const API_BASE_DEFAULT = 'http://localhost:8080';
-    let API_BASE_URL = window.API_BASE_URL || localStorage.getItem('FOCUX_API_BASE') || API_BASE_DEFAULT;
+    const API_BASE_DEFAULT = window.location.origin;
+    let API_BASE_URL = window.location.origin;
 
     function apiUrl(path){
       if (!path) return API_BASE_URL;
@@ -226,7 +227,7 @@
     }
 
     async function fetchJSON(path, {method='GET', body=null, headers={}} = {}){
-      const opts = { method, headers: { 'ngrok-skip-browser-warning':'true', ...headers }, mode:'cors', credentials:'omit' };
+      const opts = { method, headers: { ...headers }, mode:'cors', credentials:'same-origin' };
       if (body !== null){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(apiUrl(path), opts);
       if(!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
@@ -282,42 +283,42 @@
     function resolveUrl(u){
       if (!u) return u;
       
-      console.log('🔗 Resolviendo URL:', u);
+      console.log('Resolviendo URL:', u);
       
       // URLs de datos base64
       if (/^data:image\//i.test(u)) {
-        console.log('✅ URL data: detectada');
+        console.log('URL data: detectada');
         return u;
       }
       
       // URLs absolutas HTTP/HTTPS
       if (/^https?:\/\//i.test(u)) {
-        console.log('✅ URL absoluta detectada');
+        console.log('URL absoluta detectada');
         return u;
       }
       
       // URLs que empiezan con //
       if (u.startsWith('//')) {
         const resolved = `${location.protocol}${u}`;
-        console.log('✅ URL // resuelta a:', resolved);
+        console.log('URL // resuelta a:', resolved);
         return resolved;
       }
       
       // URLs que empiezan con /
       if (u.startsWith('/')) {
         const resolved = apiUrl(u);
-        console.log('✅ URL / resuelta a:', resolved);
+        console.log('URL / resuelta a:', resolved);
         return resolved;
       }
       
       // URLs relativas simples (sin protocolo ni barra inicial)
       if (u && !u.includes('://')) {
         const resolved = apiUrl('/' + u);
-        console.log('✅ URL relativa resuelta a:', resolved);
+        console.log('URL relativa resuelta a:', resolved);
         return resolved;
       }
       
-      console.log('⚠️ URL no procesada, devolviendo tal como está:', u);
+      console.log('URL no procesada, devolviendo tal como está:', u);
       return u;
     }
 
@@ -330,7 +331,7 @@
       if (tag){
         const src = tag.getAttribute('src') || tag.src;
         if (src) {
-          console.log('🖼️ Imagen encontrada en HTML tag:', src);
+          console.log('Imagen encontrada en HTML tag:', src);
           return src;
         }
       }
@@ -344,7 +345,7 @@
       for (const pattern of patterns) {
         const match = pattern.exec(String(text));
         if (match) {
-          console.log('🖼️ Imagen encontrada por regex:', match[0]);
+          console.log('Imagen encontrada por regex:', match[0]);
           return match[0];
         }
       }
@@ -359,10 +360,10 @@
       return (typeof url === 'string' && /(\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$)/i.test(url)) || /^image\//i.test(mime);
     }
 
-    // ✅ Selección robusta de imagen de tarjeta
+    // Selección robusta de imagen de tarjeta
     function getCardImageUrl(card, descriptionText = ''){
-      console.log('🔍 Buscando imagen para tarjeta:', card.title || card.name);
-      console.log('📊 Datos de la tarjeta:', JSON.stringify({
+      console.log('Buscando imagen para tarjeta:', card.title || card.name);
+      console.log('Datos de la tarjeta:', JSON.stringify({
         imageUrl: card.imageUrl,
         image: card.image,
         coverUrl: card.coverUrl,
@@ -398,15 +399,15 @@
         (card.fields && card.fields.image)
       ];
       
-      console.log('🔍 Candidatos para imagen:', candidates.filter(c => c));
+      console.log('Candidatos para imagen:', candidates.filter(c => c));
       
       const found = candidates.find(u => {
         if (typeof u === 'string' && u.trim()) {
-          console.log('✅ Candidato string encontrado:', u);
+          console.log('Candidato string encontrado:', u);
           return true;
         }
         if (typeof u === 'object' && u && (u.url || u.link || u.href)) {
-          console.log('✅ Candidato objeto encontrado:', u);
+          console.log('Candidato objeto encontrado:', u);
           return true;
         }
         return false;
@@ -420,7 +421,7 @@
       }
       
       const finalUrl = imageUrl ? resolveUrl(imageUrl) : '';
-      console.log('🖼️ URL final resuelta:', finalUrl);
+      console.log('URL final resuelta:', finalUrl);
       
       return finalUrl;
     }
@@ -662,20 +663,20 @@
 
     // ===================  Debug función mejorada  =====================
     window.debugImages = function() {
-      console.log('🔍 DEBUGGANDO IMÁGENES DE TARJETAS:');
+      console.log('DEBUGGANDO IMÁGENES DE TARJETAS:');
       console.log('API_BASE_URL:', API_BASE_URL);
       console.log('Current data:', currentData);
       
       if (currentData.boards) {
         currentData.boards.forEach(board => {
-          console.log(`\n📋 Tablero: ${board.name}`);
+          console.log(`\nTablero: ${board.name}`);
           if (board.data && board.data.cards) {
             board.data.cards.forEach(card => {
               console.log(`\n  🃏 Tarjeta: ${card.title || card.name || 'Sin título'}`);
-              console.log(`     📋 Estructura completa de la tarjeta:`, card);
+              console.log(`     Estructura completa de la tarjeta:`, card);
               
               const finalUrl = getCardImageUrl(card, card.description || '');
-              console.log(`     ✅ URL final resuelta:`, finalUrl);
+              console.log(`     URL final resuelta:`, finalUrl);
               
               // Probar si la imagen se puede cargar
               if (finalUrl) {
@@ -686,16 +687,16 @@
         });
       }
       
-      console.log('\n📝 Verificando también las notas...');
+      console.log('\nVerificando también las notas...');
       currentData.boards.forEach(board => {
         if (board.notes && board.notes.length) {
-          console.log(`\n📋 Notas del tablero: ${board.name}`);
+          console.log(`\nNotas del tablero: ${board.name}`);
           board.notes.forEach(note => {
             const imgUrl = extractFirstImageFromText(note.content);
-            console.log(`  📝 Nota: imagen encontrada =`, imgUrl);
+            console.log(`  Nota: imagen encontrada =`, imgUrl);
             if (imgUrl) {
               const resolvedUrl = resolveUrl(imgUrl);
-              console.log(`     ✅ URL resuelta =`, resolvedUrl);
+              console.log(`     URL resuelta =`, resolvedUrl);
               testImageUrl(resolvedUrl, 'Nota');
             }
           });
@@ -719,12 +720,12 @@
 
         try {
             const res = await fetchJSON(item.endpoint, { method: 'DELETE', body: data });
-            toast(`✅ ${res.message}`);
+            toast(`${res.message}`);
             // Recargar todos los datos para reflejar el cambio
             loadData();
         } catch(err) {
             console.error(`Error al eliminar ${item.name}:`, err);
-            toast(`❌ Error: ${err.message}`);
+            toast(`Error: ${err.message}`);
         }
     }
 
@@ -732,10 +733,10 @@
     function testImageUrl(url, cardName) {
       const img = new Image();
       img.onload = function() {
-        console.log(`✅ IMAGEN CARGA EXITOSAMENTE para "${cardName}":`, url);
+        console.log(`IMAGEN CARGA EXITOSAMENTE para "${cardName}":`, url);
       };
       img.onerror = function() {
-        console.error(`❌ ERROR CARGANDO IMAGEN para "${cardName}":`, url);
+        console.error(`ERROR CARGANDO IMAGEN para "${cardName}":`, url);
         console.error('Posibles causas: CORS, URL incorrecta, archivo no existe');
       };
       img.src = url;

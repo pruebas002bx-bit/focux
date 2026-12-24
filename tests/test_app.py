@@ -1,0 +1,307 @@
+"""Pruebas del servidor. Necesitan un PostgreSQL de pruebas en DATABASE_URL_PRUEBAS."""
+import io
+import json
+import os
+import sys
+import uuid
+import zipfile
+
+import pytest
+
+if not os.getenv("DATABASE_URL_PRUEBAS"):
+    pytest.skip("Falta DATABASE_URL_PRUEBAS", allow_module_level=True)
+os.environ["DATABASE_URL"] = os.environ["DATABASE_URL_PRUEBAS"]
+os.environ["ADMIN_PASSWORD"] = "admin-de-prueba"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import app as focux  # noqa: E402
+import ia  # noqa: E402
+import seguridad  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def limpiar_limites():
+    seguridad._usos.clear()
+
+
+def nuevo_usuario(nombre="Ana"):
+    c = focux.app.test_client()
+    email = f"{uuid.uuid4().hex[:10]}@prueba.co"
+    r = c.post("/register", json={"firstName": nombre, "lastName": "Prueba", "email": email,
+                                  "password": "secreta123", "confirmPassword": "secreta123"})
+    assert r.status_code == 201, r.json
+    r = c.post("/login", json={"email": email, "password": "secreta123"})
+    assert r.status_code == 200 and "password" not in r.json["user"]
+    return c, email
+
+
+def admin():
+    c = focux.app.test_client()
+    assert c.post("/admin/login", json={"password": "admin-de-prueba"}).status_code == 200
+    return c
+
+
+def sql(consulta, valores=()):
+    conn = focux.get_db_connection()
+    with conn.cursor() as cur:
+        cur.execute(consulta, valores)
+        filas = cur.fetchall() if cur.description else []
+    conn.commit()
+    conn.close()
+    return filas
+
+
+def primer_tablero(c, email):
+    return c.get("/boards", query_string={"email": email}).json["boards"][0]["id"]
+
+
+def test_sin_sesion_no_hay_datos():
+    c = focux.app.test_client()
+    for ruta in ("/boards?email=a@b.co", "/users/directory", "/admin/dashboard", "/telegram/stats", "/notes"):
+        assert c.get(ruta).status_code == 401, ruta
+    assert c.get("/admin/dashboard.html").status_code == 302
+    assert c.get("/").status_code == c.get("/health").status_code == 200
+
+
+def test_no_se_puede_suplantar():
+    _, victima = nuevo_usuario()
+    c, _ = nuevo_usuario()
+    assert c.get("/boards", query_string={"email": victima}).status_code == 403
+    assert c.post("/boards", json={"email": victima, "name": "X"}).status_code == 403
+    assert c.get("/admin/dashboard").status_code == 401
+
+
+def test_password_antigua_se_cifra_al_ingresar():
+    c, email = nuevo_usuario()
+    sql("UPDATE users SET password = 'vieja' WHERE email = %s", (email,))
+    assert c.post("/login", json={"email": email, "password": "mala"}).status_code == 401
+    assert c.post("/login", json={"email": email, "password": "vieja"}).status_code == 200
+    assert seguridad.esta_cifrada(sql("SELECT password FROM users WHERE email = %s", (email,))[0][0])
+    assert c.post("/login", json={"email": email, "password": "vieja"}).status_code == 200
+
+
+def test_acceso_vencido():
+    c, email = nuevo_usuario()
+    a = admin()
+    assert a.post("/admin/user/set-expiry", json={"email": email, "expiry_date": "2020-01-01"}).status_code == 200
+    assert c.post("/login", json={"email": email, "password": "secreta123"}).status_code == 403
+    a.post("/admin/user/set-expiry", json={"email": email, "expiry_date": ""})
+    assert c.post("/login", json={"email": email, "password": "secreta123"}).status_code == 200
+
+
+def test_tableros_notas_y_permisos():
+    c, email = nuevo_usuario()
+    otro, email2 = nuevo_usuario("Luis")
+    r = c.post("/boards", json={"email": email, "name": "Plan", "columns": [{"title": "Uno", "color": "bg-red-200"}]})
+    assert r.status_code == 201, r.json
+    bid = r.json["board_id"]
+    assert otro.get(f"/boards/{bid}", query_string={"email": email2}).status_code == 403
+    assert c.post(f"/boards/{bid}/share", json={"sharer_email": email, "recipient_email": email2}).status_code == 200
+    assert otro.get(f"/boards/{bid}", query_string={"email": email2}).status_code == 200
+    nota = {"board_id": bid, "email": email, "content": "hola", "color": "note-yellow"}
+    assert otro.post("/notes", json={**nota, "email": email2}).status_code == 403
+    r = c.post("/notes", json=nota)
+    assert r.status_code == 201
+    nid = r.json["note"]["id"]
+    assert c.put(f"/notes/{nid}", json={**nota, "content": "b"}).json["note"]["content"] == "b"
+    assert c.delete(f"/notes/{nid}?email={email}").status_code == 200
+    datos = {"columns": [{"id": "c1", "title": "Uno"}], "cards": [{"id": "k1", "columnId": "c1", "title": "T"}]}
+    assert c.put(f"/boards/{bid}", json={"email": email, "boardData": datos}).status_code == 200
+    assert c.post(f"/boards/{bid}/save-beacon", json={"email": email, "boardData": datos}).status_code == 200
+    assert otro.post(f"/boards/{bid}/save-beacon", json={"boardData": datos}).status_code == 403
+    assert c.patch(f"/boards/{bid}/category", json={"email": email, "category": "Laboral"}).status_code == 200
+    assert c.get(f"/boards/{bid}/chat").status_code == 200
+    assert c.delete(f"/boards/{bid}/cards/k1?email={email}").status_code == 200
+    assert c.delete(f"/boards/{bid}?email={email}").status_code == 200
+
+
+def test_documentos():
+    c, email = nuevo_usuario()
+    otro, _ = nuevo_usuario()
+    bid = primer_tablero(c, email)
+
+    def subir(contenido, **extra):
+        return c.post("/documents", data={"pdf_file": (io.BytesIO(contenido), "a.pdf"), "title": "Doc",
+                                          "board_id": bid, "email": email, **extra})
+    assert subir(b"no es pdf").status_code == 400
+    doc = subir(b"%PDF-1.4 hola", password="clave").json["document"]
+    assert doc["password"] is True
+    ruta = doc["google_drive_file_id"]
+    assert b"protegido" in c.get(ruta).data
+    assert c.post(ruta, data={"clave": "mala"}).status_code == 403
+    assert c.post(ruta, data={"clave": "clave"}).data == b"%PDF-1.4 hola"
+    assert otro.get(ruta).status_code == 403
+    assert c.patch(f"/documents/{doc['id']}/cover", json={"url": "https://a.co/x.png"}).json["document"]["password"]
+    assert len(c.get(f"/documents?board_id={bid}").json["documents"]) == 1
+    assert c.delete(f"/documents/{doc['id']}").status_code == 200
+
+
+def test_referencias():
+    c, email = nuevo_usuario()
+    bid = primer_tablero(c, email)
+    base = {"board_id": bid, "email": email, "title": "Web"}
+    assert c.post("/references", json={**base, "url": "javascript:alert(1)"}).status_code == 400
+    ref = c.post("/references", json={**base, "url": "https://a.co"}).json["reference"]
+    assert c.put(f"/references/{ref['id']}", json={**base, "title": "B", "url": "https://b.co"}).json["reference"]["title"] == "B"
+    assert c.delete(f"/references/{ref['id']}", json=base).status_code == 200
+
+
+def test_invitar_desde_excel():
+    c, email = nuevo_usuario()
+    _, invitado = nuevo_usuario()
+    bid = primer_tablero(c, email)
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("xl/sharedStrings.xml",
+                   '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                   f"<si><t>{invitado}</t></si><si><t>nadie@x.co</t></si></sst>")
+    r = c.post(f"/boards/{bid}/share_bulk", data={"excel_file": (io.BytesIO(b.getvalue()), "a.xlsx"), "sharer_email": email})
+    assert r.status_code == 200 and invitado in [x["user_email"] for x in r.json["shared_with"]], r.json
+
+
+def test_cambiar_password():
+    c, email = nuevo_usuario()
+    cuerpo = {"email": email, "current_password": "mala", "new_password": "otraclave9"}
+    assert c.post("/user/change-password", json=cuerpo).status_code == 403
+    assert c.post("/user/change-password", json={**cuerpo, "current_password": "secreta123"}).status_code == 200
+    assert c.post("/login", json={"email": email, "password": "otraclave9"}).status_code == 200
+
+
+def test_notificaciones():
+    c, email = nuevo_usuario()
+    otro, _ = nuevo_usuario()
+    a = admin()
+    r = a.post("/admin/send-notification", json={"title": "T", "message": "M", "target": {"mode": "users", "value": [email]}})
+    assert r.status_code == 200, r.json
+    assert len(c.get("/notifications/pending").json["notifications"]) == 1
+    assert otro.get("/notifications/pending").json["notifications"] == []
+    c.post("/notifications/viewed", json={"email": email})
+    assert c.get("/notifications/pending").json["notifications"] == []
+    primera = a.get("/admin/notifications").json["notifications"][0]
+    assert primera["viewed_count"] == 1
+    assert a.delete(f"/admin/notifications/{primera['id']}").status_code == 200
+
+
+def test_panel_admin():
+    c, email = nuevo_usuario()
+    a = admin()
+    for ruta in ("dashboard", "assistants", "focux_messages", "databases", "databases/details", "notifications",
+                 "telegram/diagnose", "telegram/connected-users-details", "ai/assignment-data", "ai/list-saved-boards",
+                 "available-databases", "ia/estado"):
+        assert a.get(f"/admin/{ruta}").status_code == 200, ruta
+    for pagina in ("index", "dashboard", "users", "assistants", "notifications", "database", "focux-view",
+                   "focux_message", "telegram_sender", "ia_boards", "settings"):
+        assert a.get(f"/admin/{pagina}.html").status_code == 200, pagina
+    assert a.get(f"/admin/focux-view-data?email={email}").json["boards"]
+    nombre = f"base-{uuid.uuid4().hex[:6]}"
+    assert a.post("/admin/database/create", json={"db_name": nombre, "password": "mala"}).status_code == 403
+    assert a.post("/admin/database/create", json={"db_name": nombre, "password": "admin-de-prueba"}).status_code == 201
+    assert a.delete("/admin/database/delete", json={"db_name": nombre}).status_code == 200
+    assert a.delete("/admin/database/delete", json={"db_name": "Principal"}).status_code == 409
+    respaldo = json.loads(a.post("/admin/database/backup", json={"db_name": "Principal"}).data)
+    assert respaldo["usuarios"] and "password" not in respaldo["usuarios"][0]
+    bid = primer_tablero(c, email)
+    assert a.delete("/admin/focux-view/delete-board", json={"boardId": bid}).status_code == 200
+    assert a.delete("/admin/user/delete", json={"email": email}).status_code == 200
+
+
+def test_guardar_asistentes_no_borra_los_demas():
+    a = admin()
+    a.post("/admin/assistants", json=[{"id": "new-1", "name": "Uno", "is_public": True}])
+    antes = len(a.get("/admin/assistants").json["assistants"])
+    a.post("/admin/assistants", json=[{"id": "new-2", "name": "Dos", "is_public": True}])
+    assert len(a.get("/admin/assistants").json["assistants"]) == antes + 1
+
+
+RESPUESTA_IA = {
+    "nombre": "Tienda", "columnas": ["Planear", "Vacía"],
+    "tarjetas": [{"columna": "Planear", "titulo": "Definir <b>alcance</b>", "contexto": "<script>x</script>", "objetivo": "o",
+                  "etiquetas": ["Clave"], "acciones": ["a", "b"]}, {"columna": "Nueva", "titulo": "Dos"}, "basura"],
+    "notas": [{"titulo": "N", "contenido": "C"}],
+}
+
+
+def test_ia_tablero(monkeypatch):
+    monkeypatch.setattr(ia, "preguntar", lambda *a, **k: "```json\n" + json.dumps(RESPUESTA_IA) + "\n```")
+    a = admin()
+    r = a.post("/admin/ai/generate-board", json={"prompt": "x", "start_date": "2027-01-01", "end_date": "2027-01-10"})
+    tablero = r.json["board"]
+    assert [c["title"] for c in tablero["columns"]] == ["Planear", "Nueva", "Completado"]
+    assert "<script>" not in tablero["cards"][0]["description"]
+    assert tablero["cards"][-1]["endDate"] == "2027-01-10"
+    assert a.post("/admin/ai/generate-board", json={"prompt": "x", "start_date": "2027-02-01", "end_date": "2027-01-10"}).status_code == 503
+    c, email = nuevo_usuario()
+    r = a.post("/admin/ai/assign-board", json={"board_data": tablero, "target_users": [email]})
+    assert r.status_code == 200, r.json
+    guardado = a.get("/admin/ai/list-saved-boards").json["boards"][0]
+    assert a.get(f"/admin/ai/get-saved-board/{guardado['id']}").json["board"]["board_name"] == "Tienda"
+    assert a.delete(f"/admin/ai/delete-saved-board/{guardado['id']}").status_code == 200
+
+
+def test_ia_sin_configurar(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    c, _ = nuevo_usuario()
+    r = c.post("/ai/enhance-text", json={"text": "hola"})
+    assert r.status_code == 503 and "GROQ_API_KEY" in r.json["message"]
+
+
+def test_ia_usa_el_modelo_de_reserva_si_hay_limite(monkeypatch):
+    pedidos = []
+
+    class Respuesta:
+        text = ""
+
+        def __init__(self, codigo):
+            self.status_code = codigo
+
+        def json(self):
+            return {"choices": [{"message": {"content": "Hola, ¿cómo estás?"}}]}
+
+    def post(url, json, **_):
+        pedidos.append(json)
+        return Respuesta(429 if len(pedidos) == 1 else 200)
+
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    monkeypatch.setattr(ia.requests, "post", post)
+    c, _ = nuevo_usuario()
+    r = c.post("/ai/enhance-text", json={"text": "hola como estas", "mode": "correct_spelling_only"})
+    assert r.json["enhancedText"] == "Hola, ¿cómo estás?"
+    assert [p["model"] for p in pedidos] == [modelo for _, modelo in ia.MODELOS[:2]]
+    assert "ortografía" in pedidos[0]["messages"][0]["content"]
+
+
+def test_socket_exige_acceso_y_permiso():
+    c, email = nuevo_usuario()
+    otro, email2 = nuevo_usuario()
+    bid = primer_tablero(c, email)
+
+    def conectar(cliente):
+        return focux.socketio.test_client(focux.app, flask_test_client=cliente)
+
+    def eventos(s):
+        return [e["name"] for e in s.get_received()]
+    s1, s2 = conectar(c), conectar(otro)
+    for s in (s1, s2):
+        s.emit("subscribe_to_personal_channel", {})
+        s.emit("join_board", {"board_id": bid, "email": email})
+    s1.get_received(), s2.get_received()
+    s1.emit("card_moved", {"board_id": bid})
+    assert "card_moved" not in eventos(s2)
+
+    c.post(f"/boards/{bid}/share", json={"sharer_email": email, "recipient_email": email2, "permission_level": "viewer"})
+    s2.emit("join_board", {"board_id": bid})
+    s1.get_received(), s2.get_received()
+    s1.emit("card_moved", {"board_id": bid})
+    assert "card_moved" in eventos(s2)
+    s2.emit("card_moved", {"board_id": bid})
+    s2.emit("new_chat_message", {"board_id": bid, "message": "hola", "user_email": email})
+    recibidos = s1.get_received()
+    assert "card_moved" not in [e["name"] for e in recibidos]
+    chat = next(e for e in recibidos if e["name"] == "chat_message_received")
+    assert chat["args"][0]["user_email"] == email2
+    s1.emit("card_assigned", {"board_id": bid, "card_title": "T", "assignees": [email2]})
+    assert "assignment_notification" in eventos(s2)
+    s1.emit("global_chat_send", {"sender_email": email2, "receiver_email": email2, "text": "hey"})
+    dm = next(e for e in s2.get_received() if e["name"] == "global_chat_new_message")
+    assert dm["args"][0]["sender_email"] == email

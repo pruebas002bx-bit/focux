@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Usuarios • Focux</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/fuentes.css">
   <style>
     :root {
       --primary-orange: #f97316;
@@ -164,23 +162,23 @@
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     thead th {
       text-align: left; font-size: 0.75rem; letter-spacing: .05em; text-transform: uppercase;
-      color: var(--text-muted); background-color: #f9fafb; padding: 12px 16px;
+      color: var(--text-muted); background-color: #f9fafb; padding: 12px 10px;
       position: sticky; top: 0; z-index: 1;
     }
     tbody td {
-      padding: 14px 16px; border-top: 1px solid var(--border-light); font-size: 0.9rem;
+      padding: 14px 10px; border-top: 1px solid var(--border-light); font-size: 0.9rem;
       vertical-align: middle;
     }
     
     .col-checkbox { width: 50px; text-align: center; }
-    .col-db { width: 160px; }
-    .col-user { width: 240px; }
-    .col-email { width: 240px; }
-    .col-boards { width: 100px; }
-    .col-cards { width: 100px; }
-    .col-shared { width: 120px; }
-    .col-expires { width: 180px; }
-    .col-actions { width: 220px; text-align: right; }
+    .col-db { width: 100px; }
+    .col-user { width: 175px; }
+    .col-email { width: 180px; }
+    .col-boards { width: 88px; }
+    .col-cards { width: 88px; }
+    .col-shared { width: 112px; }
+    .col-expires { width: 155px; }
+    .col-actions { width: 192px; text-align: right; }
 
     tbody td {
         overflow: hidden;
@@ -270,6 +268,9 @@
       .filter-input, .select { min-width: auto; }
     }
   </style>
+<link rel="stylesheet" href="/static/focux.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/focux.js"></script>
 </head>
 <body>
   <main>
@@ -349,12 +350,12 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const API_BASE_URL = 'https://focux-app.onrender.com';
+    const API_BASE_URL = window.location.origin;
     let CACHE = { users: [], boards: [], databases: [] };
     const DBMAP = { displayNameByFilename: new Map() };
 
     async function fetchJSON(path, {method='GET', body=null} = {}) {
-      const opts = { method, headers: { 'ngrok-skip-browser-warning':'true' }, mode:'cors' };
+      const opts = { method, mode:'cors' };
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(`${API_BASE_URL}${path}`, opts);
       if(!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
@@ -432,7 +433,7 @@
         populateDBFilter();
       } catch(e) {
         console.error("Error al cargar datos:", e);
-        toast('❌ No se pudo cargar los datos del servidor');
+        toast('No se pudo cargar los datos del servidor');
       }
     }
 
@@ -472,7 +473,7 @@
             return true;
         } catch (e) {
             console.error(e);
-            toast(`❌ No se pudo guardar la expiración para ${email}`);
+            toast(`No se pudo guardar la expiración para ${email}`);
             return false;
         }
     }
@@ -546,12 +547,12 @@
                   </svg>
                 </button>
                 <div class="dropdown-menu">
-                  <button class="dropdown-item" data-action="save-expiry">💾 Guardar fecha</button>
-                  <button class="dropdown-item" data-action="clear-expiry">🚫 Quitar expiración</button>
+                  <button class="dropdown-item" data-action="save-expiry">Guardar fecha</button>
+                  <button class="dropdown-item" data-action="clear-expiry">Quitar expiración</button>
                   <div class="dropdown-divider"></div>
-                  <button class="dropdown-item" data-action="add-expiry" data-months="1">➕ 1 Mes</button>
-                  <button class="dropdown-item" data-action="add-expiry" data-months="3">➕ 3 Meses</button>
-                  <button class="dropdown-item" data-action="add-expiry" data-months="12">➕ 1 Año</button>
+                  <button class="dropdown-item" data-action="add-expiry" data-months="1">1 Mes</button>
+                  <button class="dropdown-item" data-action="add-expiry" data-months="3">3 Meses</button>
+                  <button class="dropdown-item" data-action="add-expiry" data-months="12">1 Año</button>
                   <div class="dropdown-divider"></div>
                   <button class="dropdown-item danger" data-action="delete-user">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right:4px;"><path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
@@ -571,7 +572,7 @@
         // Se busca la fila (tr) específica del usuario sobre el que se está actuando.
         const rowElement = document.querySelector(`.user-checkbox[data-email="${email}"]`)?.closest('tr');
         if (!rowElement) {
-            toast('❌ Error crítico: No se pudo encontrar la fila del usuario en la interfaz.');
+            toast('Error crítico: No se pudo encontrar la fila del usuario en la interfaz.');
             return;
         }
         const input = rowElement.querySelector(`.expiry-input`);
@@ -583,27 +584,27 @@
             if (!input.value) { 
                 if (confirm("El campo está vacío. ¿Quieres quitar la expiración?")) { newDate = null; } else { return; }
             } else if (!newDate) {
-                toast('❌ Fecha inválida.'); return;
+                toast('Fecha inválida.'); return;
             }
             const success = await setExpiry(email, newDate);
-            if (success) { toast('✅ Expiración actualizada.'); await loadData(); paintUsers(); }
+            if (success) { toast('Expiración actualizada.'); await loadData(); paintUsers(); }
 
         } else if (action === 'clear-expiry') {
             newDate = null;
             const success = await setExpiry(email, newDate);
-            if (success) { toast('✅ Expiración actualizada.'); await loadData(); paintUsers(); }
+            if (success) { toast('Expiración actualizada.'); await loadData(); paintUsers(); }
 
         } else if (action === 'add-expiry') {
             const baseDate = parseYMD(input.value) || new Date();
             newDate = addMonths(baseDate, months);
             const success = await setExpiry(email, newDate);
-            if (success) { toast('✅ Expiración actualizada.'); await loadData(); paintUsers(); }
+            if (success) { toast('Expiración actualizada.'); await loadData(); paintUsers(); }
 
         } else if (action === 'delete-user') {
             // Se obtiene el managerId directamente del atributo 'data-manager-id' de la fila correcta.
             const managerId = rowElement.dataset.managerId;
             if (!managerId) {
-                toast('❌ No se pudo encontrar el Manager ID del usuario.');
+                toast('No se pudo encontrar el Manager ID del usuario.');
                 return;
             }
 
@@ -619,18 +620,18 @@
                     method: 'DELETE', 
                     body: { email, manager_id: managerId } 
                 });
-                toast(`✅ ${res.message}`);
+                toast(`${res.message}`);
                 await loadData();
                 paintUsers();
             } catch(e) {
-                toast(`❌ Error al eliminar: ${e.message}`);
+                toast(`Error al eliminar: ${e.message}`);
             }
         }
     }
     
     async function handleBulkExpiryAction(isClearing = false) {
         const selectedEmails = Array.from(document.querySelectorAll('.user-checkbox:checked')).map(cb => cb.dataset.email);
-        if (selectedEmails.length === 0) return toast('❌ Selecciona al menos un usuario.');
+        if (selectedEmails.length === 0) return toast('Selecciona al menos un usuario.');
         
         const bulkDateInput = document.getElementById('bulk-expiry-date');
         const dateValue = isClearing ? '' : bulkDateInput.value;
@@ -638,7 +639,7 @@
             ? `¿Estás seguro de que quieres quitar la expiración para ${selectedEmails.length} usuario(s)?`
             : `¿Aplicar la fecha ${dateValue} a ${selectedEmails.length} usuario(s)?`;
 
-        if (!dateValue && !isClearing) return toast('❌ Selecciona una fecha para aplicar.');
+        if (!dateValue && !isClearing) return toast('Selecciona una fecha para aplicar.');
         if (!confirm(confirmMessage)) return;
 
         let successCount = 0;
@@ -647,7 +648,7 @@
             if (success) successCount++;
         }
         
-        toast(`✅ Operación completada para ${successCount} de ${selectedEmails.length} usuarios.`);
+        toast(`Operación completada para ${successCount} de ${selectedEmails.length} usuarios.`);
         document.getElementById('checkbox-all').checked = false;
         document.querySelectorAll('.user-checkbox:checked').forEach(cb => { cb.checked = false; });
         document.getElementById('bulk-actions-bar').classList.add('hidden');

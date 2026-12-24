@@ -1,0 +1,35 @@
+/* FOCUX: paleta y piezas comunes. Se carga después de los estilos de cada página. */
+:root {
+    --fx-naranja-0: #fff7ed;
+    --fx-naranja-1: #ffedd5;
+    --fx-naranja: #f97316;
+    --fx-naranja-2: #ea580c;
+    --fx-naranja-3: #c2410c;   /* botones con texto blanco: contraste 5,2:1 */
+    --fx-naranja-4: #9a3412;
+    --fx-rojo: #dc2626;
+    --fx-tinta: #1f2937;
+    --fx-gris: #64748b;
+    --fx-linea: #e5e7eb;
+    --fx-fondo: #f4f5f7;
+    --fx-sombra-1: 0 1px 2px rgba(31, 41, 55, .06);
+    --fx-sombra-2: 0 4px 14px -4px rgba(31, 41, 55, .12);
+    --fx-sombra-3: 0 18px 40px -12px rgba(31, 41, 55, .25);
+}
+
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--fx-naranja); outline-offset: 2px; }
+::selection { background: #fed7aa; color: var(--fx-tinta); }
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Página suelta: documento protegido con contraseña */
+.fx-centrado { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; background: var(--fx-fondo); color: var(--fx-tinta); font-family: 'Inter', system-ui, sans-serif; }
+.fx-tarjeta { width: min(400px, 100%); padding: 32px; background: #fff; border: 1px solid var(--fx-linea); border-radius: 16px; box-shadow: var(--fx-sombra-2); }
+.fx-tarjeta h1 { margin: 0 0 8px; font-size: 1.375rem; }
+.fx-tarjeta input { width: 100%; box-sizing: border-box; margin: 12px 0; padding: 11px 13px; border: 1px solid #d1d5db; border-radius: 9px; font-size: 1rem; }
+.fx-boton { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--fx-naranja-3); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.fx-boton:hover { background: var(--fx-naranja-4); }
+.fx-error { color: #b91c1c; font-weight: 500; }

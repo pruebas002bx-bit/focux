@@ -1,0 +1,294 @@
+"""IA de FOCUX: servicios en la nube con plan gratuito.
+
+Corre en internet, así que funciona para todos los usuarios sin depender de ningún computador.
+Usa Groq y, si llega a su límite gratuito, pasa solo al siguiente modelo.
+
+Variables de entorno (basta con una):
+  GROQ_API_KEY     clave gratuita de https://console.groq.com/keys
+  GEMINI_API_KEY   respaldo gratuito de https://aistudio.google.com/apikey
+"""
+import html
+import json
+import os
+import re
+import uuid
+from datetime import datetime
+
+import requests
+
+GROQ = ("GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions")
+GEMINI = ("GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
+# Orden de uso. En Groq cada modelo tiene su propio límite diario gratuito.
+MODELOS = [
+    (GROQ, "openai/gpt-oss-120b"),
+    (GROQ, "openai/gpt-oss-20b"),
+    (GROQ, "qwen/qwen3.8-27b"),
+    (GEMINI, "gemini-3.5-flash-lite"),
+]
+MAX_CONTEXTO = 6000
+
+SIN_IA = "La IA no está activada. El administrador debe agregar GROQ_API_KEY en el servidor (gratis en console.groq.com/keys)."
+
+
+class ErrorIA(Exception):
+    """Error con un mensaje que se le puede mostrar al usuario."""
+
+
+def _disponibles():
+    return [(servicio, modelo) for servicio, modelo in MODELOS if os.getenv(servicio[0])]
+
+
+def estado():
+    """Qué IA se va a usar ahora mismo."""
+    disponibles = _disponibles()
+    if not disponibles:
+        return {"activa": False, "nombre": "Sin IA", "modelo": None, "ayuda": SIN_IA}
+    servicio, modelo = disponibles[0]
+    return {
+        "activa": True, "modelo": modelo, "modelos_de_respaldo": len(disponibles) - 1,
+        "nombre": "Groq (gratis)" if servicio is GROQ else "Gemini (gratis)",
+    }
+
+
+def preguntar(mensajes, *, en_json=False, max_tokens=1500, temperatura=0.6):
+    """Envía mensajes [{'role', 'content'}] y devuelve el texto de respuesta."""
+    disponibles = _disponibles()
+    if not disponibles:
+        raise ErrorIA(SIN_IA)
+    fallos = set()
+    for (variable, url), modelo in disponibles:
+        cuerpo = {
+            "model": modelo, "messages": mensajes,
+            "temperature": temperatura, "max_completion_tokens": max_tokens,
+        }
+        if modelo.startswith("openai/gpt-oss"):
+            cuerpo["reasoning_effort"] = "low"
+        if en_json:
+            cuerpo["response_format"] = {"type": "json_object"}
+        try:
+            r = requests.post(
+                url, json=cuerpo, timeout=(5, 60), headers={"Authorization": f"Bearer {os.getenv(variable)}"},
+            )
+            if r.status_code == 200:
+                texto = r.json()["choices"][0]["message"].get("content") or ""
+                texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL).strip()
+                if texto:
+                    return texto
+            else:
+                print(f"⚠️ {modelo} respondió {r.status_code}: {r.text[:200]}")
+            fallos.add(r.status_code)
+        except (requests.RequestException, ValueError, LookupError) as e:
+            print(f"⚠️ {modelo} no respondió: {type(e).__name__}")
+            fallos.add(None)
+    if 429 in fallos:
+        raise ErrorIA("La IA gratuita llegó a su límite por ahora. Inténtalo en unos minutos.")
+    if fallos <= {400, 401, 403}:
+        raise ErrorIA("La clave de la IA no es válida. El administrador debe revisarla en el servidor.")
+    raise ErrorIA("El servicio de IA no pudo responder. Inténtalo en un momento.")
+
+
+def _preguntar_json(instrucciones, peticion, max_tokens):
+    mensajes = [
+        {"role": "system", "content": instrucciones + "\nResponde en español y solo con JSON válido."},
+        {"role": "user", "content": peticion},
+    ]
+    for _ in range(2):
+        texto = preguntar(mensajes, en_json=True, max_tokens=max_tokens)
+        inicio, fin = texto.find("{"), texto.rfind("}")
+        try:
+            datos = json.loads(texto[inicio:fin + 1])
+        except ValueError:
+            continue
+        if isinstance(datos, dict):
+            return datos
+    raise ErrorIA("La IA devolvió una respuesta incompleta. Inténtalo de nuevo.")
+
+
+# --- Tareas concretas -------------------------------------------------------
+
+COLORES = ["bg-orange-200", "bg-yellow-200", "bg-blue-200", "bg-indigo-200", "bg-purple-200", "bg-pink-200"]
+
+
+def _limpio(valor, maximo=600):
+    return str(valor or "").strip()[:maximo]
+
+
+def _elementos(datos, clave):
+    lista = datos.get(clave)
+    return [x for x in lista if isinstance(x, dict)] if isinstance(lista, list) else []
+
+
+def _textos(valor):
+    return [_limpio(x, 200) for x in valor if _limpio(x)] if isinstance(valor, list) else []
+
+
+def generar_tablero(peticion, inicio=None, fin=None):
+    """Crea un tablero completo con el formato que usa Tablero.html."""
+    datos = _preguntar_json(
+        "Eres un gestor de proyectos experto. Crea un plan realista y específico, nunca genérico.\n"
+        "Usa entre 4 y 5 columnas que sean fases del proyecto y unas 20 tarjetas ordenadas por ejecución. "
+        "Cada tarjeta lleva una o dos frases de contexto, una frase de objetivo, 1 o 2 etiquetas y 3 acciones cortas. "
+        "Añade 4 notas de apoyo útiles.\n"
+        'Formato: {"nombre": "", "columnas": [""], "tarjetas": [{"columna": "", "titulo": "", "contexto": "", '
+        '"objetivo": "", "etiquetas": [""], "acciones": [""]}], "notas": [{"titulo": "", "contenido": ""}]}',
+        f"Proyecto: {_limpio(peticion, MAX_CONTEXTO)}",
+        5200,
+    )
+
+    columnas, ids = [], {}
+
+    def id_columna(titulo):
+        clave = titulo.lower()
+        if clave not in ids:
+            ids[clave] = f"col-{len(ids) + 1}-{uuid.uuid4().hex[:6]}"
+            columnas.append({"id": ids[clave], "title": titulo, "color": COLORES[(len(ids) - 1) % len(COLORES)]})
+        return ids[clave]
+
+    for titulo in _textos(datos.get("columnas")):
+        id_columna(titulo)
+
+    tarjetas = []
+    for t in _elementos(datos, "tarjetas"):
+        titulo = _limpio(t.get("titulo"), 200)
+        if not titulo:
+            continue
+        orden = len(tarjetas) + 1
+        partes = [("Contexto", _limpio(t.get("contexto"))), ("Objetivo", _limpio(t.get("objetivo")))]
+        tarjetas.append({
+            "id": str(uuid.uuid4()),
+            "columnId": id_columna(_limpio(t.get("columna"), 100) or "Por hacer"),
+            "title": titulo,
+            "description": "".join(
+                f"<p><strong>{nombre}:</strong> {html.escape(texto)}</p>" for nombre, texto in partes if texto
+            ),
+            "checklist": [
+                {"id": str(uuid.uuid4()), "text": a, "completed": False} for a in _textos(t.get("acciones"))
+            ],
+            "tags": [{"text": e} for e in _textos(t.get("etiquetas"))[:3]],
+            "order": orden,
+            "sequence": f"Paso {orden}",
+        })
+    if not tarjetas:
+        raise ErrorIA("La IA no generó tarjetas. Describe el proyecto con un poco más de detalle.")
+
+    _repartir_fechas(tarjetas, inicio, fin)
+
+    usadas = {t["columnId"] for t in tarjetas}
+    columnas = [c for c in columnas if c["id"] in usadas]
+    if not any("complet" in c["title"].lower() for c in columnas):
+        columnas.append({"id": f"col-fin-{uuid.uuid4().hex[:6]}", "title": "Completado", "color": "bg-green-200"})
+
+    return {
+        "board_name": _limpio(datos.get("nombre"), 120) or "Nuevo proyecto",
+        "columns": columnas,
+        "cards": tarjetas,
+        "notes": _notas(datos),
+    }
+
+
+def _repartir_fechas(tarjetas, inicio, fin):
+    try:
+        desde = datetime.strptime(inicio or "", "%Y-%m-%d")
+        hasta = datetime.strptime(fin or "", "%Y-%m-%d")
+    except ValueError:
+        return
+    if hasta < desde:
+        raise ErrorIA("La fecha de fin es anterior a la de inicio.")
+    paso = (hasta - desde) / len(tarjetas)
+    for i, tarjeta in enumerate(tarjetas):
+        tarjeta["startDate"] = (desde + paso * i).strftime("%Y-%m-%d")
+        tarjeta["endDate"] = min(desde + paso * (i + 1), hasta).strftime("%Y-%m-%d")
+
+
+def _notas(datos):
+    notas = [
+        {"title": _limpio(n.get("titulo"), 200), "content": _limpio(n.get("contenido"), 3000)}
+        for n in _elementos(datos, "notas")
+    ]
+    return [n for n in notas if n["title"] and n["content"]]
+
+
+def generar_notas(peticion):
+    datos = _preguntar_json(
+        "Eres un asesor experto. Escribe 5 notas de apoyo prácticas y detalladas para el proyecto.\n"
+        'Formato: {"notas": [{"titulo": "", "contenido": ""}]}',
+        f"Proyecto: {_limpio(peticion, MAX_CONTEXTO)}",
+        2500,
+    )
+    notas = _notas(datos)
+    if not notas:
+        raise ErrorIA("La IA no generó notas. Inténtalo de nuevo.")
+    return notas
+
+
+def sugerir_asistentes(peticion):
+    datos = _preguntar_json(
+        "Diseña 3 asistentes de IA distintos y útiles para lo que se describe. "
+        "En 'instrucciones' escribe el prompt completo del asistente, hablándole de tú.\n"
+        'Formato: {"asistentes": [{"perfil": "", "instrucciones": "", "conocimiento": ""}]}',
+        f"Descripción: {_limpio(peticion, MAX_CONTEXTO)}",
+        2000,
+    )
+    asistentes = [
+        {
+            "profile": _limpio(a.get("perfil"), 120),
+            "prompt": _limpio(a.get("instrucciones"), 3000),
+            "knowledge_base": _limpio(a.get("conocimiento"), 2000),
+        }
+        for a in _elementos(datos, "asistentes")
+    ]
+    asistentes = [a for a in asistentes if a["profile"] and a["prompt"]]
+    if not asistentes:
+        raise ErrorIA("La IA no generó asistentes. Inténtalo de nuevo.")
+    return asistentes
+
+
+def sugerencias_de_escritura(texto):
+    datos = _preguntar_json(
+        "Reescribe el texto de 3 maneras: una profesional, una concisa y una cercana. Conserva el significado.\n"
+        'Formato: {"sugerencias": ["", "", ""]}',
+        _limpio(texto, MAX_CONTEXTO),
+        2000,
+    )
+    sugerencias = [_limpio(s, 5000) for s in datos.get("sugerencias") or [] if isinstance(s, str) and s.strip()]
+    if not sugerencias:
+        raise ErrorIA("La IA no generó sugerencias. Inténtalo de nuevo.")
+    return sugerencias
+
+
+def mejorar_texto(texto, modo):
+    if modo in ("fix", "correct_spelling_only"):
+        instruccion = (
+            "Corrige solo la ortografía, las tildes y la puntuación del texto. "
+            "No cambies palabras ni reformules frases."
+        )
+        temperatura = 0.0
+    else:
+        instruccion = "Reescribe el texto para que sea más claro, conciso y profesional, sin cambiar el significado."
+        temperatura = 0.5
+    respuesta = preguntar(
+        [
+            {"role": "system", "content": f"{instruccion} Mantén el idioma y el formato. "
+                                          "Devuelve únicamente el texto final, sin comillas ni explicaciones."},
+            {"role": "user", "content": _limpio(texto, MAX_CONTEXTO)},
+        ],
+        max_tokens=2500,
+        temperatura=temperatura,
+    )
+    if len(respuesta) > 1 and respuesta[0] == respuesta[-1] == '"':
+        respuesta = respuesta[1:-1]
+    return respuesta
+
+
+def conversar(asistente, historial, mensaje):
+    sistema = asistente["prompt"] or "Eres un asistente servicial."
+    if asistente["knowledge_base"]:
+        sistema += f"\n\nInformación de referencia:\n{asistente['knowledge_base'][:MAX_CONTEXTO]}"
+    mensajes = [{"role": "system", "content": sistema}]
+    for m in (historial or [])[-12:]:
+        contenido = _limpio(m.get("content"), 2000)
+        if contenido:
+            mensajes.append({"role": "user" if m.get("sender") == "user" else "assistant", "content": contenido})
+    if not (len(mensajes) > 1 and mensajes[-1] == {"role": "user", "content": _limpio(mensaje, 2000)}):
+        mensajes.append({"role": "user", "content": _limpio(mensaje, 4000)})
+    return preguntar(mensajes, max_tokens=1500)
