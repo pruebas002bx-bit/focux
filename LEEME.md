@@ -27,11 +27,12 @@ Necesitas tener instalados Python y Git en el computador.
 - `rutas_extra.py`: documentos, notificaciones, Telegram y administración.
 - `ia.py`: modelos de IA y textos que se les envían.
 - `tablero_ia.py`: lo que los asistentes leen del tablero y los cambios que pueden proponer.
+- `planes.py`: plus de IA, con las versiones y los cupos de tableros y asistentes de cada cuenta.
 - `seguridad.py`: sesiones, contraseñas y límites de uso.
 - `db.py`: conexiones a la base de datos.
 - `avisos.py`: notificaciones.
 - `mantenimiento.py`: estado de la base, limpieza de cuentas y señal de actividad.
-- `static/focux.css`: colores de la marca. `portada.css`, `tablero.css` y `admin.css` ajustan cada zona.
+- `static/focux.css`: colores de la marca. `portada.css`, `tablero.css`, `admin.css` y `planes.css` ajustan cada zona.
 
 Si agregas clases nuevas de Tailwind en `templates/`, regenera los estilos:
 

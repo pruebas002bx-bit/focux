@@ -304,7 +304,7 @@
     function apiUrl(path) { return API_BASE_URL.replace(/\/$/, '') + (path.startsWith('/') ? path : '/' + path); }
 
     async function fetchJSON(path, { method = 'GET', body = null } = {}) {
-      const opts = { method, mode: 'cors' };
+      const opts = { method, headers: {}, mode: 'cors' };
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(apiUrl(path), opts);
       if (!res.ok) {

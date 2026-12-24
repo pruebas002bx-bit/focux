@@ -341,6 +341,8 @@ def test_registro_explica_si_no_hay_base(monkeypatch):
 
 def test_borrar_todas_las_cuentas():
     c, email = nuevo_usuario()
+    asignar(admin(), email, tableros=0, asistentes=1)
+    assert c.post("/mis-asistentes", json=ASISTENTE).status_code == 201
     ruta = "/admin/cuentas/borrar-todas"
     assert c.post(ruta, json={"confirmacion": "BORRAR TODO", "password": "admin-de-prueba"}).status_code == 401
     a = admin()
@@ -349,11 +351,14 @@ def test_borrar_todas_las_cuentas():
     copia = a.get("/admin/cuentas/respaldo")
     assert email in copia.get_data(as_text=True)
     assert all("password" not in u for u in json.loads(copia.data)["users"])
-    asistentes = sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"]
+    assert ASISTENTE["name"] in copia.get_data(as_text=True)
+    del_panel = "SELECT COUNT(*) AS n FROM assistants WHERE owner_email IS NULL"
+    asistentes = sql(del_panel)[0]["n"]
     assert a.post(ruta, json={"confirmacion": "borrar todo", "password": "admin-de-prueba"}).json["success"]
     for tabla in ("users", "boards", "collaborators", "conversations", "direct_messages"):
         assert sql(f"SELECT COUNT(*) AS n FROM {tabla}")[0]["n"] == 0, tabla
-    assert sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"] == asistentes
+    # Se conservan los del panel y se van los que crearon los usuarios.
+    assert sql(del_panel)[0]["n"] == sql("SELECT COUNT(*) AS n FROM assistants")[0]["n"] == asistentes
     nuevo_usuario()
 
 
@@ -434,3 +439,153 @@ def test_tablero_grande_cabe_en_el_limite_de_la_ia():
     datos = {"columns": [{"id": "a", "title": "A"}],
              "cards": [{"id": f"t{i}", "columnId": "a", "title": f"Tarjeta {i} " + "x" * 90, "description": "y" * 500, "order": i} for i in range(100)]}
     assert len(tablero_ia.describir("Grande", datos)) <= tablero_ia.MAX_TABLERO + 100
+
+
+# --- Plus de IA ---------------------------------------------------------------
+
+def tablero_falso(peticion, inicio=None, fin=None):
+    return {
+        "board_name": "Mi proyecto", "columns": [{"id": "c1", "title": "Ideas", "color": "bg-blue-200"}],
+        "cards": [{"id": "t1", "columnId": "c1", "title": "Empezar"}], "notes": [{"title": "<b>Guía</b>", "content": "Uno"}],
+    }
+
+
+def asignar(a, *emails, **datos):
+    r = a.post("/admin/planes/asignar", json={"emails": list(emails), **datos})
+    assert r.status_code == 200, r.json
+    return r.json
+
+
+ASISTENTE = {"name": "Mi redactor", "description": "Escribe conmigo", "prompt": "Eres redactor.", "knowledge_base": ""}
+
+
+def test_sin_plus_no_se_puede_usar_el_generador_ni_crear_asistentes(monkeypatch):
+    monkeypatch.setattr(ia, "generar_tablero", tablero_falso)
+    monkeypatch.setattr(ia, "redactar_asistente", lambda d: ASISTENTE)
+    c, _ = nuevo_usuario()
+    plus = c.get("/mi-plus").json["plus"]
+    assert plus["tableros"]["limite"] == plus["asistentes"]["limite"] == 0
+    assert c.post("/ia/tablero", json={"descripcion": "Abrir una cafetería"}).status_code == 403
+    assert c.post("/mis-asistentes", json=ASISTENTE).status_code == 403
+    assert c.post("/mis-asistentes/redactar", json={"descripcion": "escribir correos"}).status_code == 403
+    assert c.get("/admin/planes").status_code == 401
+    assert c.post("/admin/planes/asignar", json={"emails": ["x"], "tableros": 5}).status_code == 401
+
+
+def test_cupo_de_tableros_con_ia(monkeypatch):
+    monkeypatch.setattr(ia, "generar_tablero", tablero_falso)
+    a = admin()
+    (c, email), (otro, _) = nuevo_usuario(), nuevo_usuario()
+    asignar(a, email, tableros=2, asistentes=0)
+    pedido = {"descripcion": "Abrir una cafetería"}
+    primero = c.post("/ia/tablero", json=pedido)
+    assert primero.status_code == 201 and primero.json["plus"]["tableros"]["quedan"] == 1
+    assert c.post("/ia/tablero", json=pedido).status_code == 201
+    assert c.post("/ia/tablero", json=pedido).status_code == 403
+    assert otro.post("/ia/tablero", json=pedido).status_code == 403
+    nombres = {f["name"] for f in sql("SELECT name FROM boards WHERE owner_email = %s", (email,))}
+    assert {"Mi proyecto", "Mi proyecto (2)"} <= nombres
+    tablero = c.get(f"/boards/{primero.json['board_id']}", query_string={"email": email}).json["board"]
+    assert tablero["data"]["cards"][0]["title"] == "Empezar"
+    nota = sql("SELECT content FROM notes WHERE board_id = %s", (primero.json["board_id"],))[0]["content"]
+    assert "&lt;b&gt;" in nota
+    # Reiniciar el conteo devuelve el cupo completo.
+    asignar(a, email, tableros=2, asistentes=0, reiniciar=True)
+    assert c.get("/mi-plus").json["plus"]["tableros"]["quedan"] == 2
+
+
+def test_si_la_ia_falla_no_se_gasta_el_cupo(monkeypatch):
+    def falla(*_):
+        raise ia.ErrorIA("La IA está ocupada.")
+    monkeypatch.setattr(ia, "generar_tablero", falla)
+    c, email = nuevo_usuario()
+    asignar(admin(), email, tableros=1, asistentes=0)
+    assert c.post("/ia/tablero", json={"descripcion": "Abrir una cafetería"}).status_code == 503
+    assert c.post("/ia/tablero", json={"descripcion": "corta"}).status_code == 400
+    assert c.post("/ia/tablero", json={"descripcion": "Abrir una cafetería", "inicio": "2027-02-01",
+                                       "fin": "2027-01-01"}).status_code == 400
+    assert c.get("/mi-plus").json["plus"]["tableros"]["quedan"] == 1
+
+
+def test_dos_tableros_a_la_vez_no_pasan_del_cupo(monkeypatch):
+    import gevent
+    monkeypatch.setattr(ia, "generar_tablero", lambda *a: (gevent.sleep(0.1), tablero_falso(*a))[1])
+    c, email = nuevo_usuario()
+    asignar(admin(), email, tableros=1, asistentes=1)
+    clientes = [focux.app.test_client() for _ in range(3)]
+    for x in clientes:
+        assert x.post("/login", json={"email": email, "password": "secreta123"}).status_code == 200
+    tareas = [gevent.spawn(x.post, "/ia/tablero", json={"descripcion": "Abrir una cafetería"}) for x in clientes]
+    gevent.joinall(tareas)
+    assert sorted(t.value.status_code for t in tareas) == [201, 403, 403]
+    tareas = [gevent.spawn(x.post, "/mis-asistentes", json=ASISTENTE) for x in clientes]
+    gevent.joinall(tareas)
+    assert sorted(t.value.status_code for t in tareas) == [201, 403, 403]
+
+
+def test_asistentes_propios(monkeypatch):
+    monkeypatch.setattr(ia, "conversar", lambda asistente, h, m: asistente["prompt"])
+    a = admin()
+    (c, email), (otro, otro_email) = nuevo_usuario(), nuevo_usuario()
+    asignar(a, email, otro_email, tableros=0, asistentes=1)
+    assert c.post("/mis-asistentes", json={**ASISTENTE, "prompt": " "}).status_code == 400
+    creado = c.post("/mis-asistentes", json=ASISTENTE)
+    assert creado.status_code == 201 and creado.json["plus"]["asistentes"]["quedan"] == 0
+    mio = creado.json["assistant"]["id"]
+    assert c.post("/mis-asistentes", json=ASISTENTE).status_code == 403
+
+    def visibles(quien, correo):
+        return {x["id"]: x for x in quien.get("/assistants", query_string={"email": correo}).json["assistants"]}
+
+    assert visibles(c, email)[mio]["prompt"] == "Eres redactor."
+    assert mio not in visibles(otro, otro_email)
+    pregunta = {"assistant_id": mio, "message": "hola"}
+    assert c.post("/chat/ask", json=pregunta).json["reply"] == "Eres redactor."
+    assert otro.post("/chat/ask", json=pregunta).status_code == 404
+    assert otro.put(f"/mis-asistentes/{mio}", json=ASISTENTE).status_code == 404
+    assert otro.delete(f"/mis-asistentes/{mio}").status_code == 404
+    assert c.put(f"/mis-asistentes/{mio}", json={**ASISTENTE, "prompt": "Eres poeta."}).status_code == 200
+    # El panel no lo mezcla con los suyos.
+    assert mio not in {x["id"] for x in a.get("/admin/assistants").json["assistants"]}
+    # Sin plus queda en pausa y vuelve al activarlo.
+    asignar(a, email, tableros=0, asistentes=0)
+    assert mio not in visibles(c, email) and c.post("/chat/ask", json=pregunta).status_code == 404
+    asignar(a, email, tableros=0, asistentes=1)
+    assert c.post("/chat/ask", json=pregunta).json["reply"] == "Eres poeta."
+    assert c.delete(f"/mis-asistentes/{mio}").json["plus"]["asistentes"]["quedan"] == 1
+    # Al eliminar la cuenta se van sus asistentes.
+    c.post("/mis-asistentes", json=ASISTENTE)
+    a.delete("/admin/user/delete", json={"email": email})
+    assert not sql("SELECT 1 FROM assistants WHERE owner_email = %s", (email,))
+
+
+def test_los_asistentes_del_panel_no_muestran_sus_instrucciones():
+    sql("INSERT INTO assistants (id, name, prompt, is_public) VALUES ('pub-1', 'Público', 'secreto', 1) "
+        "ON CONFLICT DO NOTHING")
+    c, email = nuevo_usuario()
+    publico = [x for x in c.get("/assistants", query_string={"email": email}).json["assistants"] if x["id"] == "pub-1"][0]
+    assert "prompt" not in publico and "knowledge_base" not in publico
+    sql("DELETE FROM assistants WHERE id = 'pub-1'")
+
+
+def test_versiones_del_plus():
+    a = admin()
+    c, email = nuevo_usuario()
+    nombre = f"Empresa {uuid.uuid4().hex[:6]}"
+    assert a.post("/admin/planes", json={"nombre": nombre, "tableros": 0, "asistentes": 0}).status_code == 400
+    assert a.post("/admin/planes", json={"nombre": nombre, "tableros": "muchos", "asistentes": 1}).status_code == 400
+    assert a.post("/admin/planes", json={"nombre": nombre, "tableros": -1, "asistentes": 1}).status_code == 400
+    assert a.post("/admin/planes", json={"nombre": nombre, "tableros": 5, "asistentes": 2}).status_code == 200
+    assert a.post("/admin/planes", json={"nombre": nombre.upper(), "tableros": 5, "asistentes": 2}).status_code == 409
+    plan = [p for p in a.get("/admin/planes").json["planes"] if p["nombre"] == nombre][0]
+    asignar(a, email, plan_id=plan["id"])
+    plus = c.get("/mi-plus").json["plus"]
+    assert (plus["plan"], plus["tableros"]["limite"], plus["asistentes"]["limite"]) == (nombre, 5, 2)
+    # Cambiar la versión cambia el cupo de quienes la tienen; borrarla conserva sus cantidades.
+    a.post("/admin/planes", json={"id": plan["id"], "nombre": nombre, "tableros": 8, "asistentes": 3})
+    assert c.get("/mi-plus").json["plus"]["tableros"]["limite"] == 8
+    assert a.delete(f"/admin/planes/{plan['id']}").status_code == 200
+    plus = c.get("/mi-plus").json["plus"]
+    assert (plus["plan"], plus["tableros"]["limite"], plus["asistentes"]["limite"]) == (None, 8, 3)
+    assert a.post("/admin/planes/asignar", json={"emails": [email], "plan_id": plan["id"]}).status_code == 404
+    assert a.post("/admin/planes/asignar", json={"emails": []}).status_code == 400

@@ -3972,6 +3972,7 @@
                     <label for="new-board-name" class="block text-sm font-medium text-gray-700 mb-2">Nombre del Tablero</label>
                     <input type="text" id="new-board-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-red-500" placeholder="Ej. Proyecto Marketing, Tareas Personales...">
                 </div>
+                <button type="button" class="enlace-ia" data-plus-tablero hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6a2 2 0 001.3 1.3L21 12l-5.8 2.1a2 2 0 00-1.3 1.3L12 21l-1.9-5.6a2 2 0 00-1.3-1.3L3 12l5.8-2.1a2 2 0 001.3-1.3z"/></svg><span>Mejor que lo arme la IA</span><small data-quedan></small></button>
                 <div class="flex justify-end space-x-3">
                     <button type="button" id="create-board-cancel-btn" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-sm font-medium">Cancelar</button>
                     <button type="submit" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium">Crear Tablero</button>
@@ -3980,6 +3981,53 @@
         </div>
     </div>
 
+
+    <!-- Plus de IA: lo activa el administrador para cada cuenta -->
+    <dialog id="ia-tablero-dialogo" class="fx-dialogo" aria-labelledby="ia-tablero-titulo">
+        <form>
+            <header><h3 id="ia-tablero-titulo">Crear un tablero con IA</h3><span class="cupo"></span></header>
+            <p class="guia">Cuéntale qué quieres lograr y arma las columnas, las tarjetas y unas notas de apoyo.</p>
+            <label>¿Qué quieres organizar?
+                <textarea name="descripcion" rows="5" maxlength="2000" required placeholder="Por ejemplo: abrir una cafetería en marzo con dos socios. Falta el local, los permisos y el menú."></textarea>
+            </label>
+            <div class="dos">
+                <label><span>Empieza <small>(opcional)</small></span><input type="date" name="inicio"></label>
+                <label><span>Termina <small>(opcional)</small></span><input type="date" name="fin"></label>
+            </div>
+            <p class="aviso" role="alert"></p>
+            <footer>
+                <button type="button" class="secundario" data-cerrar>Cancelar</button>
+                <button type="submit" class="principal">Crear tablero</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog id="mi-asistente-dialogo" class="fx-dialogo" aria-labelledby="mi-asistente-titulo">
+        <form>
+            <header><h3 id="mi-asistente-titulo"></h3><span class="cupo"></span></header>
+            <div class="redactar">
+                <label>¿En qué quieres que te ayude?
+                    <textarea name="pedido" rows="2" maxlength="1000" placeholder="Por ejemplo: revisar mis cotizaciones y responder a clientes"></textarea>
+                </label>
+                <button type="button" class="secundario" id="redactar-asistente">Escribirlo con IA</button>
+            </div>
+            <label>Nombre<input name="name" maxlength="80" required placeholder="Asesor de ventas"></label>
+            <label><span>Descripción <small>(opcional)</small></span><input name="description" maxlength="160" placeholder="Responde cotizaciones y clientes"></label>
+            <label>Instrucciones
+                <textarea name="prompt" rows="6" maxlength="6000" required placeholder="Quién es, en qué te ayuda y qué debe tener en cuenta."></textarea>
+            </label>
+            <label><span>Información que debe conocer <small>(opcional)</small></span>
+                <textarea name="knowledge_base" rows="3" maxlength="12000" placeholder="Precios, horarios, políticas o datos de tu negocio."></textarea>
+            </label>
+            <p class="aviso" role="alert"></p>
+            <footer>
+                <button type="button" class="peligro" id="borrar-mi-asistente">Eliminar</button>
+                <span></span>
+                <button type="button" class="secundario" data-cerrar>Cancelar</button>
+                <button type="submit" class="principal">Guardar</button>
+            </footer>
+        </form>
+    </dialog>
 
     <div id="template-selector-modal" class="hidden fixed inset-0 z-[53] flex items-center justify-center p-4">
         <div id="template-selector-overlay" class="absolute inset-0 backdrop-blur-sm bg-black bg-opacity-60"></div>
@@ -6408,7 +6456,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadUserBoards() {
         try {
             setAutoSaveStatus('saving');
-            console.log('🔍 Cargando lista de tableros para:', currentUser.email);
+            cargarPlus();
             
             const response = await fetch(`${API_BASE_URL}/boards?email=${encodeURIComponent(currentUser.email)}`, {
                 headers: { 'Content-Type': 'application/json' }
@@ -6459,8 +6507,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h2>Hola${currentUser.first_name ? ', ' + escaparHTML(currentUser.first_name) : ''}. Crea tu primer tablero</h2>
                 <p>Ponle un nombre, elige una plantilla y empieza a organizar tus tareas.</p>
                 <button type="button">Crear tablero</button>
+                <button type="button" class="bienvenida-ia" data-plus-tablero hidden>Crear con IA</button>
             </div>`;
         board.querySelector('button').addEventListener('click', showCreateBoardModal);
+        pintarPlus();
         hideMainLoader();
     }
 
@@ -7207,6 +7257,194 @@ document.addEventListener('DOMContentLoaded', () => {
     const aiGroupChatStartBtn = document.getElementById('ai-group-chat-start-btn');
     
     
+    // --- Plus de IA: lo que el administrador activó para esta cuenta ---
+    let miPlus = { tableros: { limite: 0, usados: 0, quedan: 0 }, asistentes: { limite: 0, usados: 0, quedan: 0 } };
+    let asistenteEnEdicion = null;
+
+    async function pedirPlus(ruta, metodo = 'GET', datos = null) {
+        const respuesta = await fetch(`${API_BASE_URL}${ruta}`, {
+            method: metodo,
+            headers: datos ? { 'Content-Type': 'application/json' } : {},
+            body: datos ? JSON.stringify(datos) : null
+        });
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok || !resultado.success) throw new Error(resultado.message || 'El servidor no respondió. Inténtalo de nuevo.');
+        if (resultado.plus) {
+            miPlus = resultado.plus;
+            pintarPlus();
+        }
+        return resultado;
+    }
+
+    async function cargarPlus() {
+        try {
+            await pedirPlus('/mi-plus');
+        } catch (error) {
+            console.warn('No se pudo consultar el plus de IA:', error.message);
+        }
+    }
+
+    // Muestra las entradas de "Crear con IA" solo si la cuenta las tiene activadas
+    function pintarPlus() {
+        const { limite, quedan } = miPlus.tableros;
+        document.querySelectorAll('[data-plus-tablero]').forEach(entrada => {
+            entrada.hidden = limite === 0;
+            const cuenta = entrada.querySelector('[data-quedan]');
+            if (cuenta) cuenta.textContent = quedan === 1 ? 'Queda 1' : `Quedan ${quedan}`;
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-plus-tablero]')) abrirTableroConIA();
+    });
+
+    socket.on('plus_actualizado', async () => {
+        await cargarPlus();
+        refrescarAsistentes();
+    });
+
+    const dialogoTablero = document.getElementById('ia-tablero-dialogo');
+    const dialogoAsistente = document.getElementById('mi-asistente-dialogo');
+    const avisoDe = dialogo => dialogo.querySelector('.aviso');
+
+    function ocupar(dialogo, boton, texto) {
+        const antes = boton.textContent;
+        const controles = [...dialogo.querySelectorAll('button, input, textarea')].filter(c => !c.disabled);
+        avisoDe(dialogo).textContent = '';
+        dialogo.dataset.ocupado = 'si';
+        controles.forEach(c => { c.disabled = true; });
+        boton.textContent = texto;
+        boton.classList.add('trabajando');
+        return () => {
+            delete dialogo.dataset.ocupado;
+            controles.forEach(c => { c.disabled = false; });
+            boton.textContent = antes;
+            boton.classList.remove('trabajando');
+        };
+    }
+
+    [dialogoTablero, dialogoAsistente].forEach(dialogo => {
+        dialogo.addEventListener('cancel', e => { if (dialogo.dataset.ocupado) e.preventDefault(); });
+        dialogo.querySelector('[data-cerrar]').addEventListener('click', () => dialogo.close());
+    });
+
+    function abrirTableroConIA() {
+        const { limite, quedan } = miPlus.tableros;
+        hideCreateBoardModal();
+        boardDropdownMenu.classList.add('hidden');
+        dialogoTablero.querySelector('.cupo').textContent = quedan ? `Te ${quedan === 1 ? 'queda' : 'quedan'} ${quedan} de ${limite}` : '';
+        dialogoTablero.querySelector('[type="submit"]').disabled = !quedan;
+        avisoDe(dialogoTablero).textContent = quedan ? '' : `Ya usaste ${limite === 1 ? 'el tablero' : `los ${limite} tableros`} con IA de tu cuenta. Pídele más al administrador.`;
+        dialogoTablero.showModal();
+    }
+
+    dialogoTablero.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formulario = e.target;
+        const datos = Object.fromEntries(new FormData(formulario));
+        const liberar = ocupar(dialogoTablero, formulario.querySelector('[type="submit"]'), 'Armando tu tablero…');
+        let creado;
+        try {
+            creado = await pedirPlus('/ia/tablero', 'POST', datos);
+        } catch (error) {
+            liberar();
+            avisoDe(dialogoTablero).textContent = error.message;
+            return;
+        }
+        liberar();
+        formulario.reset();
+        dialogoTablero.close();
+        await loadUserBoards();
+        await loadBoardData(creado.board_id);
+    });
+
+    function editarMiAsistente(asistente) {
+        const formulario = dialogoAsistente.querySelector('form');
+        const mismo = asistenteEnEdicion === (asistente?.id ?? null);
+        asistenteEnEdicion = asistente?.id ?? null;
+        document.getElementById('mi-asistente-titulo').textContent = asistente ? 'Editar asistente' : 'Crear un asistente';
+        dialogoAsistente.querySelector('.cupo').textContent = asistente ? '' : `Te ${miPlus.asistentes.quedan === 1 ? 'queda' : 'quedan'} ${miPlus.asistentes.quedan} de ${miPlus.asistentes.limite}`;
+        dialogoAsistente.querySelector('.redactar').hidden = !!asistente;
+        const borrar = document.getElementById('borrar-mi-asistente');
+        borrar.hidden = !asistente;
+        borrar.textContent = 'Eliminar';
+        delete borrar.dataset.seguro;
+        // Si se cerró sin guardar uno nuevo, lo escrito sigue ahí.
+        if (asistente || !mismo) {
+            formulario.reset();
+            ['name', 'description', 'prompt', 'knowledge_base'].forEach(campo => { formulario.elements[campo].value = asistente?.[campo] || ''; });
+        }
+        avisoDe(dialogoAsistente).textContent = '';
+        dialogoAsistente.showModal();
+        dialogoAsistente.scrollTop = 0;
+    }
+
+    document.getElementById('redactar-asistente').addEventListener('click', async (e) => {
+        const campos = dialogoAsistente.querySelector('form').elements;
+        const descripcion = campos.pedido.value;
+        const liberar = ocupar(dialogoAsistente, e.currentTarget, 'Escribiendo…');
+        try {
+            const { assistant } = await pedirPlus('/mis-asistentes/redactar', 'POST', { descripcion });
+            ['name', 'description', 'prompt'].forEach(campo => { campos[campo].value = assistant[campo]; });
+        } catch (error) {
+            avisoDe(dialogoAsistente).textContent = error.message;
+        } finally {
+            liberar();
+        }
+    });
+
+    dialogoAsistente.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formulario = e.target;
+        const { pedido, ...datos } = Object.fromEntries(new FormData(formulario));
+        const liberar = ocupar(dialogoAsistente, formulario.querySelector('[type="submit"]'), 'Guardando…');
+        try {
+            const { assistant } = asistenteEnEdicion
+                ? await pedirPlus(`/mis-asistentes/${asistenteEnEdicion}`, 'PUT', datos)
+                : await pedirPlus('/mis-asistentes', 'POST', datos);
+            formulario.reset();
+            dialogoAsistente.close();
+            await refrescarAsistentes(assistant.id);
+        } catch (error) {
+            avisoDe(dialogoAsistente).textContent = error.message;
+        } finally {
+            liberar();
+        }
+    });
+
+    document.getElementById('borrar-mi-asistente').addEventListener('click', async (e) => {
+        const boton = e.currentTarget;
+        if (!boton.dataset.seguro) {
+            boton.dataset.seguro = 'si';
+            boton.textContent = 'Sí, eliminar';
+            return;
+        }
+        const liberar = ocupar(dialogoAsistente, boton, 'Eliminando…');
+        try {
+            await pedirPlus(`/mis-asistentes/${asistenteEnEdicion}`, 'DELETE');
+            asistenteEnEdicion = null;
+            dialogoAsistente.querySelector('form').reset();
+            dialogoAsistente.close();
+            await refrescarAsistentes();
+        } catch (error) {
+            avisoDe(dialogoAsistente).textContent = error.message;
+        } finally {
+            liberar();
+        }
+    });
+
+    // Vuelve a pintar la lista y conserva la conversación abierta, o abre la que se indique
+    async function refrescarAsistentes(abrir) {
+        const vista = document.getElementById('ai-chat-view');
+        if (!vista.innerHTML) return;
+        const hilo = abrir || document.getElementById('ai-active-chat-messages')?.dataset.hilo;
+        vista.innerHTML = '';
+        vista.classList.remove('conversando');
+        await loadAndRenderAssistants();
+        const asistente = availableAssistants.find(a => String(a.id) === hilo);
+        if (asistente) renderAssistantConversation(asistente);
+    }
+
     async function loadAndRenderAssistants() {
         const aiView = document.getElementById('ai-chat-view');
         if (!aiView) {
@@ -7224,11 +7462,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(`Error del servidor: ${response.status}`);
             }
             const data = await response.json();
-            if (data.success && Array.isArray(data.assistants) && data.assistants.length > 0) {
-                availableAssistants = data.assistants.filter(a => a && a.id && a.name);
-                if (availableAssistants.length === 0) {
-                    throw new Error("Los datos de los asistentes recibidos son inválidos.");
-                }
+            if (!data.success || !Array.isArray(data.assistants)) throw new Error(data.message || 'Respuesta no válida');
+            availableAssistants = data.assistants.filter(a => a && a.id && a.name);
+            const cupo = miPlus.asistentes;
+            if (availableAssistants.length > 0 || cupo.limite > 0) {
+                const propios = availableAssistants.filter(a => a.propio);
+                const delEquipo = availableAssistants.filter(a => !a.propio);
+                const fila = a => `
+                            <button type="button" class="assistant-list-item" data-assistant-id="${escaparHTML(a.id)}" data-assistant-name="${escaparHTML(a.name)}" data-assistant-description="${escaparHTML(a.description || '')}">
+                                ${avatarAsistenteHTML(a)}
+                                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(subtituloAsistente(a))}</span></span>
+                            </button>`;
 
                 aiView.innerHTML = `
                     <div class="chat-panel">
@@ -7237,12 +7481,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" id="group-chat-btn" class="chat-nuevo" ${availableAssistants.length < 2 ? 'hidden' : ''} title="Conversar con varios asistentes a la vez">Reunión</button>
                     </div>
                     <div id="ai-assistant-list" class="chat-lista">
-                        ${availableAssistants.map(a => `
-                            <button type="button" class="assistant-list-item" data-assistant-id="${escaparHTML(a.id)}" data-assistant-name="${escaparHTML(a.name)}" data-assistant-description="${escaparHTML(a.description || '')}">
-                                ${avatarAsistenteHTML(a)}
-                                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(subtituloAsistente(a))}</span></span>
-                            </button>
-                        `).join('')}
+                        ${cupo.limite > 0 ? `
+                            <div class="lista-titulo"><h3>Tus asistentes</h3><span>${propios.length} de ${cupo.limite}</span>
+                                <button type="button" id="crear-mi-asistente" class="chat-nuevo" ${cupo.quedan ? '' : 'disabled title="Ya creaste todos los que incluye tu cuenta"'}>Crear</button></div>
+                            ${propios.map(fila).join('') || '<p class="lista-vacia">Crea uno con las instrucciones y los datos de tu trabajo.</p>'}
+                            ${delEquipo.length ? '<div class="lista-titulo"><h3>De FOCUX</h3></div>' : ''}` : ''}
+                        ${delEquipo.map(fila).join('')}
                     </div>
                     </div>
                     <div id="ai-conversacion" class="chat-panel"><div class="chat-vacio"><strong>Elige un asistente</strong><p>Pregúntale lo que necesites sobre tu trabajo.</p></div></div>
@@ -7263,6 +7507,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 document.getElementById('group-chat-btn').addEventListener('click', showGroupChatSelectorModal);
+                document.getElementById('crear-mi-asistente')?.addEventListener('click', () => editarMiAsistente(null));
 
                 document.querySelectorAll('.assistant-list-item').forEach(item => {
                     item.addEventListener('click', () => {
@@ -7581,6 +7826,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${avatarAsistenteHTML(assistant)}
           <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(subtituloAsistente(assistant))}</span></div>
           ${botonAccesoTablero()}
+          ${assistant.propio ? '<button type="button" id="editar-mi-asistente" class="chat-boton" aria-label="Editar este asistente" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>' : ''}
         </div>
         <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="${escaparHTML(assistant.id)}"></div>
         <form id="ai-active-chat-form" class="chat-form">
@@ -7588,6 +7834,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
         </form>
       `;
+
+      document.getElementById('editar-mi-asistente')?.addEventListener('click', () => editarMiAsistente(assistant));
 
       const messagesContainer = document.getElementById('ai-active-chat-messages');
       if (!chatHistories[assistant.id]) {
@@ -8772,6 +9020,14 @@ document.addEventListener('DOMContentLoaded', () => {
         sortedCategories.forEach(category => {
             renderSection(category, boardsByCategory[category]);
         });
+
+        const conIA = document.createElement('div');
+        conIA.className = 'board-dropdown-item create-board-item crear-con-ia';
+        conIA.dataset.plusTablero = '';
+        conIA.hidden = true;
+        conIA.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6a2 2 0 001.3 1.3L21 12l-5.8 2.1a2 2 0 00-1.3 1.3L12 21l-1.9-5.6a2 2 0 00-1.3-1.3L3 12l5.8-2.1a2 2 0 001.3-1.3z"/></svg><span>Crear con IA</span><small data-quedan></small>';
+        listContainer.appendChild(conIA);
+        pintarPlus();
 
         const createItem = document.createElement('div');
         createItem.className = 'board-dropdown-item create-board-item';
@@ -11897,7 +12153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('chat-fondo').addEventListener('click', cerrarChat);
     document.addEventListener('keydown', (e) => {
         if (!chatBox.classList.contains('abierto')) return;
-        const hayOtraVentana = ['generic-confirm-modal', 'user-selector-modal', 'ai-group-chat-modal', 'attendance-modal']
+        const hayOtraVentana = document.querySelector('dialog[open]') || ['generic-confirm-modal', 'user-selector-modal', 'ai-group-chat-modal', 'attendance-modal']
             .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (hayOtraVentana) return;
         if (e.key === 'Escape') cerrarChat();
@@ -14221,16 +14477,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // El administrador cambió los asistentes: se refresca la lista y se conserva la conversación abierta
-    socket.on('assistants_updated', async () => {
-        const vista = document.getElementById('ai-chat-view');
-        if (!vista.innerHTML) return;
-        const hilo = document.getElementById('ai-active-chat-messages')?.dataset.hilo;
-        vista.innerHTML = '';
-        vista.classList.remove('conversando');
-        await loadAndRenderAssistants();
-        const asistente = availableAssistants.find(a => String(a.id) === hilo);
-        if (asistente) renderAssistantConversation(asistente);
-    });
+    socket.on('assistants_updated', () => refrescarAsistentes());
 
 
     socket.on('columns_reordered', (data) => {
@@ -16422,7 +16669,7 @@ function showMoveSuccessModal() {
 
 
     async function fetchJSON(path, {method='GET', body=null} = {}){
-        const opts = { method, mode:'cors' };
+        const opts = { method, headers: {}, mode: 'cors' };
         if (body) {
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(body);

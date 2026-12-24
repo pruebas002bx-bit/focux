@@ -355,7 +355,7 @@
     const DBMAP = { displayNameByFilename: new Map() };
 
     async function fetchJSON(path, {method='GET', body=null} = {}) {
-      const opts = { method, mode:'cors' };
+      const opts = { method, headers: {}, mode: 'cors' };
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
       const res = await fetch(`${API_BASE_URL}${path}`, opts);
       if(!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
@@ -602,13 +602,6 @@
             if (success) { toast('Expiración actualizada.'); await loadData(); paintUsers(); }
 
         } else if (action === 'delete-user') {
-            // Se obtiene el managerId directamente del atributo 'data-manager-id' de la fila correcta.
-            const managerId = rowElement.dataset.managerId;
-            if (!managerId) {
-                toast('No se pudo encontrar el Manager ID del usuario.');
-                return;
-            }
-
             const confirmation = prompt(`ACCIÓN DESTRUCTIVA:\nPara eliminar permanentemente al usuario '${email}' y todos sus datos, escribe su email completo a continuación:`);
             
             if (confirmation !== email) {
@@ -619,7 +612,7 @@
             try {
                 const res = await fetchJSON('/admin/user/delete', { 
                     method: 'DELETE', 
-                    body: { email, manager_id: managerId } 
+                    body: { email } 
                 });
                 toast(`${res.message}`);
                 await loadData();

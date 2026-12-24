@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plus de IA • Focux</title>
+  <link rel="stylesheet" href="/static/fuentes.css">
+  <link rel="stylesheet" href="/static/focux.css">
+  <link rel="stylesheet" href="/static/admin.css">
+  <link rel="stylesheet" href="/static/planes.css">
+  <script src="/static/focux.js"></script>
+</head>
+<body class="pagina-planes">
+  <main>
+    <div class="header">
+      <div>
+        <h2>Plus de IA</h2>
+        <div class="pill">Elige qué cuentas pueden generar tableros con IA y crear sus propios asistentes, y cuántos.</div>
+      </div>
+    </div>
+
+    <section aria-labelledby="titulo-versiones">
+      <div class="seccion-cabeza">
+        <h3 id="titulo-versiones">Versiones</h3>
+        <button type="button" class="btn" id="nueva-version">Nueva versión</button>
+      </div>
+      <div id="versiones" class="versiones"></div>
+    </section>
+
+    <section aria-labelledby="titulo-cuentas">
+      <div class="seccion-cabeza">
+        <h3 id="titulo-cuentas">Cuentas</h3>
+        <div class="filtros">
+          <input type="search" id="buscar" placeholder="Buscar por nombre o correo" aria-label="Buscar cuentas">
+          <select id="filtro" aria-label="Filtrar cuentas"></select>
+        </div>
+      </div>
+      <div id="seleccion" class="seleccion" hidden>
+        <strong id="seleccion-texto"></strong>
+        <button type="button" class="btn primary" id="activar-varias">Activar plus</button>
+        <button type="button" class="btn-texto" id="soltar">Quitar selección</button>
+      </div>
+      <div class="table-container-wrapper">
+        <table class="cuentas">
+          <thead><tr>
+            <th><input type="checkbox" id="todas" aria-label="Seleccionar todas las cuentas de la lista"></th>
+            <th>Cuenta</th><th>Versión</th><th>Tableros con IA</th><th>Asistentes propios</th><th><span class="oculto">Acciones</span></th>
+          </tr></thead>
+          <tbody id="cuentas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dialogo-version" aria-labelledby="dv-titulo">
+    <form method="dialog">
+      <h3 id="dv-titulo"></h3>
+      <label>Nombre<input id="dv-nombre" maxlength="40" required placeholder="Por ejemplo, Empresarial"></label>
+      <div class="dos">
+        <label>Tableros con IA<input id="dv-tableros" type="number" min="0" max="9999" inputmode="numeric" required></label>
+        <label>Asistentes propios<input id="dv-asistentes" type="number" min="0" max="9999" inputmode="numeric" required></label>
+      </div>
+      <p class="nota" id="dv-nota"></p>
+      <p class="fx-error" role="alert"></p>
+      <div class="acciones">
+        <button type="button" class="btn danger" id="dv-borrar">Eliminar</button>
+        <span></span>
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primary">Guardar versión</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-asignar" aria-labelledby="da-titulo">
+    <form method="dialog">
+      <h3 id="da-titulo"></h3>
+      <p class="nota" id="da-quien"></p>
+      <fieldset id="da-opciones"><legend class="oculto">Versión</legend></fieldset>
+      <div class="dos" id="da-medida">
+        <label>Tableros con IA<input id="da-tableros" type="number" min="0" max="9999" inputmode="numeric" value="5"></label>
+        <label>Asistentes propios<input id="da-asistentes" type="number" min="0" max="9999" inputmode="numeric" value="2"></label>
+      </div>
+      <label class="casilla"><input type="checkbox" id="da-reiniciar"><span>Empezar de cero el conteo de tableros usados</span></label>
+      <p class="fx-error" role="alert"></p>
+      <div class="acciones">
+        <span></span>
+        <button type="button" class="btn" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let planes = [], cuentas = [], destino = [], versionAbierta = null;
+    const elegidas = new Set();
+    const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+    const conPlus = c => c.tableros > 0 || c.asistentes > 0;
+
+    async function pedir(ruta, metodo = 'GET', datos = null) {
+      const r = await fetch(ruta, {
+        method: metodo,
+        headers: datos ? { 'Content-Type': 'application/json' } : {},
+        body: datos ? JSON.stringify(datos) : null,
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success) throw new Error(d.message || 'El servidor no respondió. Inténtalo de nuevo.');
+      return d;
+    }
+
+    function avisar(texto) {
+      const t = $('toast');
+      t.textContent = texto;
+      t.classList.add('show');
+      clearTimeout(avisar.reloj);
+      avisar.reloj = setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    async function cargar() {
+      try {
+        ({ planes, cuentas } = await pedir('/admin/planes'));
+      } catch (error) {
+        $('cuentas').innerHTML = `<tr><td colspan="6" class="vacio">${escaparHTML(error.message)}</td></tr>`;
+        return;
+      }
+      const existentes = new Set(cuentas.map(c => c.email));
+      [...elegidas].forEach(e => existentes.has(e) || elegidas.delete(e));
+      pintarVersiones();
+      pintarFiltro();
+      pintarCuentas();
+    }
+
+    function pintarVersiones() {
+      $('versiones').innerHTML = planes.map(p => `
+        <button type="button" class="version" data-id="${p.id}" aria-label="Editar la versión ${escaparHTML(p.nombre)}">
+          <span class="version-nombre">${escaparHTML(p.nombre)}</span>
+          <span class="version-cupos">
+            <span><b>${p.tableros}</b>${p.tableros === 1 ? 'tablero' : 'tableros'} con IA</span>
+            <span><b>${p.asistentes}</b>${p.asistentes === 1 ? 'asistente propio' : 'asistentes propios'}</span>
+          </span>
+          <span class="version-pie"><span>${p.cuentas ? cuantos(p.cuentas, 'cuenta', 'cuentas') : 'Sin cuentas'}</span><span class="version-editar">Editar</span></span>
+        </button>`).join('') || '<p class="vacio">Crea una versión para activarla a varias cuentas con un clic.</p>';
+    }
+
+    function pintarFiltro() {
+      const antes = $('filtro').value;
+      $('filtro').innerHTML = '<option value="">Todas las cuentas</option><option value="con">Con plus</option><option value="sin">Sin plus</option>'
+        + planes.map(p => `<option value="${p.id}">${escaparHTML(p.nombre)}</option>`).join('');
+      $('filtro').value = antes;
+      if ($('filtro').selectedIndex < 0) $('filtro').value = '';
+    }
+
+    function listadas() {
+      const texto = $('buscar').value.trim().toLowerCase(), filtro = $('filtro').value;
+      return cuentas.filter(c => (!texto || `${c.nombre} ${c.email}`.toLowerCase().includes(texto))
+        && (!filtro || (filtro === 'con' ? conPlus(c) : filtro === 'sin' ? !conPlus(c) : String(c.plan_id) === filtro)));
+    }
+
+    const medidor = (usados, limite) => limite || usados
+      ? `<span class="medidor ${usados >= limite ? 'lleno' : ''}"><span>${usados} de ${limite}</span><i><u style="width:${limite ? Math.min(usados / limite, 1) * 100 : 100}%"></u></i></span>`
+      : '<span class="nada">Ninguno</span>';
+
+    function pintarCuentas() {
+      const lista = listadas();
+      $('cuentas').innerHTML = lista.map(c => `
+        <tr>
+          <td><input type="checkbox" class="elegir" value="${escaparHTML(c.email)}" ${elegidas.has(c.email) ? 'checked' : ''} aria-label="Seleccionar a ${escaparHTML(c.nombre || c.email)}"></td>
+          <td><div class="persona">${avatarHTML(c.nombre || c.email)}<div><strong>${escaparHTML(c.nombre || c.email)}</strong><small>${escaparHTML(c.email)}</small></div></div></td>
+          <td><span class="etiqueta ${conPlus(c) ? 'activa' : ''}">${c.plan ? escaparHTML(c.plan) : conPlus(c) ? 'A la medida' : 'Sin plus'}</span></td>
+          <td>${medidor(c.usados, c.tableros)}</td>
+          <td>${medidor(c.creados, c.asistentes)}</td>
+          <td><button type="button" class="btn cambiar" data-email="${escaparHTML(c.email)}">${conPlus(c) ? 'Cambiar' : 'Activar plus'}</button></td>
+        </tr>`).join('') || `<tr><td colspan="6" class="vacio">${cuentas.length ? 'Ninguna cuenta coincide con la búsqueda.' : 'Todavía no hay cuentas registradas.'}</td></tr>`;
+      pintarSeleccion(lista);
+    }
+
+    function pintarSeleccion(lista = listadas()) {
+      $('seleccion').hidden = !elegidas.size;
+      $('seleccion-texto').textContent = cuantos(elegidas.size, 'cuenta seleccionada', 'cuentas seleccionadas');
+      const marcadas = lista.filter(c => elegidas.has(c.email)).length;
+      $('todas').checked = lista.length > 0 && marcadas === lista.length;
+      $('todas').indeterminate = marcadas > 0 && marcadas < lista.length;
+    }
+
+    /* --- Ventanas --- */
+    function abrir(dialogo) {
+      dialogo.querySelector('.fx-error').textContent = '';
+      dialogo.showModal();
+    }
+
+    async function guardar(dialogo, accion) {
+      const boton = dialogo.querySelector('[type="submit"]');
+      boton.disabled = true;
+      try {
+        const { message } = await accion();
+        dialogo.close();
+        avisar(message);
+        await cargar();
+      } catch (error) {
+        dialogo.querySelector('.fx-error').textContent = error.message;
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    document.querySelectorAll('dialog').forEach(d => {
+      d.addEventListener('mousedown', e => { if (e.target === d) d.close(); });
+      d.querySelector('[data-cerrar]').addEventListener('click', () => d.close());
+    });
+
+    function editarVersion(plan) {
+      versionAbierta = plan;
+      $('dv-titulo').textContent = plan ? `Editar ${plan.nombre}` : 'Nueva versión';
+      $('dv-nombre').value = plan?.nombre ?? '';
+      $('dv-tableros').value = plan?.tableros ?? 5;
+      $('dv-asistentes').value = plan?.asistentes ?? 2;
+      $('dv-borrar').hidden = !plan;
+      $('dv-nota').textContent = plan?.cuentas
+        ? `El cambio se aplica de una vez a quienes la tienen: ${cuantos(plan.cuentas, 'cuenta', 'cuentas')}.` : '';
+      abrir($('dialogo-version'));
+    }
+
+    $('nueva-version').addEventListener('click', () => editarVersion(null));
+    $('versiones').addEventListener('click', e => {
+      const tarjeta = e.target.closest('.version');
+      if (tarjeta) editarVersion(planes.find(p => String(p.id) === tarjeta.dataset.id));
+    });
+    $('dialogo-version').querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      guardar($('dialogo-version'), () => pedir('/admin/planes', 'POST', {
+        id: versionAbierta?.id, nombre: $('dv-nombre').value, tableros: $('dv-tableros').value, asistentes: $('dv-asistentes').value,
+      }));
+    });
+    $('dv-borrar').addEventListener('click', () => {
+      const { id, nombre, cuentas: n } = versionAbierta;
+      const detalle = n ? ' Las cuentas que la tienen conservan sus cantidades.' : '';
+      if (confirm(`¿Eliminar la versión ${nombre}?${detalle}`)) guardar($('dialogo-version'), () => pedir(`/admin/planes/${id}`, 'DELETE'));
+    });
+
+    function asignar(emails) {
+      destino = emails;
+      const una = emails.length === 1 ? cuentas.find(c => c.email === emails[0]) : null;
+      $('da-titulo').textContent = una ? `Plus de ${una.nombre || una.email}` : `Plus para ${emails.length} cuentas`;
+      $('da-quien').textContent = una
+        ? (conPlus(una) ? `Ha usado ${una.usados} de ${cuantos(una.tableros, 'tablero', 'tableros')} y tiene ${una.creados} de ${cuantos(una.asistentes, 'asistente', 'asistentes')}.` : 'Esta cuenta no tiene plus.')
+        : 'La versión que elijas reemplaza la que tenga cada cuenta.';
+      const actual = una && conPlus(una) ? (una.plan_id ? String(una.plan_id) : 'medida') : planes.length ? String(planes[0].id) : 'medida';
+      const opcion = (valor, titulo, detalle) => `
+        <label class="opcion"><input type="radio" name="version" value="${valor}" ${valor === actual ? 'checked' : ''}>
+        <span><strong>${titulo}</strong><small>${detalle}</small></span></label>`;
+      $('da-opciones').querySelectorAll('.opcion').forEach(o => o.remove());
+      $('da-opciones').insertAdjacentHTML('beforeend',
+        planes.map(p => opcion(String(p.id), escaparHTML(p.nombre), `${cuantos(p.tableros, 'tablero', 'tableros')} y ${cuantos(p.asistentes, 'asistente', 'asistentes')}`)).join('')
+        + opcion('medida', 'A la medida', 'Tú escribes las cantidades')
+        + opcion('sin', 'Sin plus', 'Sus tableros se quedan y sus asistentes quedan en pausa'));
+      $('da-tableros').value = una && conPlus(una) ? una.tableros : 5;
+      $('da-asistentes').value = una && conPlus(una) ? una.asistentes : 2;
+      $('da-reiniciar').checked = false;
+      verMedida();
+      abrir($('dialogo-asignar'));
+    }
+
+    const versionElegida = () => $('da-opciones').querySelector(':checked')?.value;
+    const verMedida = () => { $('da-medida').hidden = versionElegida() !== 'medida'; };
+    $('da-opciones').addEventListener('change', verMedida);
+    $('dialogo-asignar').querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = versionElegida();
+      const cupo = v === 'medida' ? { tableros: $('da-tableros').value, asistentes: $('da-asistentes').value }
+        : v === 'sin' ? { tableros: 0, asistentes: 0 } : { plan_id: v };
+      guardar($('dialogo-asignar'), async () => {
+        const r = await pedir('/admin/planes/asignar', 'POST', { emails: destino, reiniciar: $('da-reiniciar').checked, ...cupo });
+        elegidas.clear();
+        return r;
+      });
+    });
+
+    $('cuentas').addEventListener('click', e => {
+      const boton = e.target.closest('.cambiar');
+      if (boton) asignar([boton.dataset.email]);
+    });
+    $('cuentas').addEventListener('change', e => {
+      if (!e.target.matches('.elegir')) return;
+      elegidas[e.target.checked ? 'add' : 'delete'](e.target.value);
+      pintarSeleccion();
+    });
+    $('todas').addEventListener('change', e => {
+      listadas().forEach(c => elegidas[e.target.checked ? 'add' : 'delete'](c.email));
+      pintarCuentas();
+    });
+    $('activar-varias').addEventListener('click', () => asignar([...elegidas]));
+    $('soltar').addEventListener('click', () => { elegidas.clear(); pintarCuentas(); });
+    $('buscar').addEventListener('input', pintarCuentas);
+    $('filtro').addEventListener('change', pintarCuentas);
+    cargar();
+  </script>
+</body>
+</html>

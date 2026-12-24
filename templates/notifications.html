@@ -121,7 +121,7 @@
     let CACHE = { users: [], databases: [] };
 
     async function fetchJSON(path, {method='GET', body=null} = {}){
-      const opts = { method, mode:'cors' };
+      const opts = { method, headers: {}, mode: 'cors' };
       if (body) {
         opts.headers['Content-Type'] = 'application/json';
         opts.body = JSON.stringify(body);

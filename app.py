@@ -28,6 +28,7 @@ sys.stdout.reconfigure(line_buffering=True)
 
 import ia
 import mantenimiento
+import planes
 import rutas_extra
 import seguridad
 import tablero_ia
@@ -246,6 +247,7 @@ def migrate_database():
         "CREATE INDEX IF NOT EXISTS idx_board_chats ON board_chats (board_id, timestamp);",
         "CREATE INDEX IF NOT EXISTS idx_notes_board ON notes (board_id);",
         "CREATE INDEX IF NOT EXISTS idx_user_notif ON user_notifications (user_email, viewed_at);",
+        *planes.MIGRACIONES,
     ]
     conn = None
     try:
@@ -425,16 +427,20 @@ def get_assistants():
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Obtiene todos los asistentes públicos MÁS los privados compartidos con el usuario
-        cursor.execute("""
-            SELECT * FROM assistants a
-            WHERE a.is_public = 1 OR EXISTS (
-                SELECT 1 FROM assistant_sharing s
-                WHERE s.assistant_id = a.id AND s.user_email = %s
-            )
-        """, (email,))
-        
-        assistants = [dict(row) for row in cursor.fetchall()]
+        # Los públicos, los compartidos con el usuario y los que él creó (estos van primero)
+        cursor.execute(f"""
+            SELECT a.*, a.owner_email IS NOT NULL AS propio FROM assistants a
+            WHERE {planes.ACCESO_ASISTENTE} ORDER BY propio DESC, LOWER(a.name)
+        """, {'email': email})
+
+        assistants = []
+        for row in cursor.fetchall():
+            assistant = dict(row)
+            if not assistant['propio']:
+                # Las instrucciones de los asistentes del administrador no salen del servidor.
+                assistant.pop('prompt')
+                assistant.pop('knowledge_base')
+            assistants.append(assistant)
         return jsonify(success=True, assistants=assistants)
         
     except Exception as e:
@@ -1199,6 +1205,10 @@ def serve_admin_telegram_sender():
 def serve_admin_ia_boards():
     return render_template('ia_boards.html')
 
+@app.route('/admin/planes.html')
+def serve_admin_planes():
+    return render_template('planes.html')
+
 @app.route('/admin/settings.html')
 def serve_admin_settings():
     return render_template('settings.html')
@@ -1343,7 +1353,8 @@ def admin_get_assistants():
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM assistants ORDER BY name")
+            # Los que crean los usuarios con su plus son suyos: no se mezclan con los del panel.
+            cur.execute("SELECT * FROM assistants WHERE owner_email IS NULL ORDER BY name")
             assistants_raw = [dict(row) for row in cur.fetchall()]
             
             # Obtener a quién está compartido cada asistente
@@ -1508,11 +1519,10 @@ def ask_chat():
         conn = get_db_connection()
         try:
             with conn.cursor() as cursor:
-                cursor.execute("""
-                    SELECT * FROM assistants a WHERE a.id = %s AND (a.is_public = 1 OR EXISTS (
-                        SELECT 1 FROM assistant_sharing s WHERE s.assistant_id = a.id AND s.user_email = %s
-                    ))
-                """, (assistant_id, session['email']))
+                cursor.execute(
+                    f"SELECT * FROM assistants a WHERE a.id = %(id)s AND {planes.ACCESO_ASISTENTE}",
+                    {'id': assistant_id, 'email': session['email']},
+                )
                 assistant = cursor.fetchone()
                 tablero = None
                 if str(data.get('board_id') or '').isdigit():

@@ -1,0 +1,72 @@
+/* Plus de IA: página del administrador */
+.pagina-planes, .pagina-planes * { box-sizing: border-box; }
+.pagina-planes { margin: 0; font-family: 'Inter', system-ui, sans-serif; }
+.pagina-planes main { max-width: 1280px; margin: 0 auto; padding: 28px; }
+.pagina-planes h2, .pagina-planes h3 { margin: 0; }
+.pagina-planes h3 { font-size: 1.0625rem; font-weight: 600; color: var(--fx-tinta); }
+.pagina-planes [hidden] { display: none !important; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pagina-planes section { margin-top: 32px; }
+.seccion-cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.vacio { padding: 36px 16px; text-align: center; color: var(--text-muted); }
+
+.versiones { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.versiones .vacio { grid-column: 1 / -1; margin: 0; border: 1px dashed #d1d5db; border-radius: 14px; }
+.version { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--fx-linea); border-radius: 14px; background: #fff; color: var(--fx-tinta); text-align: left; cursor: pointer; transition: border-color .15s; }
+.version:hover { border-color: var(--fx-naranja); }
+.version-nombre { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.version-cupos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.version-cupos span { color: var(--text-muted); font-size: .8125rem; line-height: 1.35; }
+.version-cupos b { display: block; color: var(--fx-tinta); font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.version-pie { display: flex; justify-content: space-between; padding-top: 14px; border-top: 1px solid #f1f5f9; color: var(--text-muted); font-size: .8125rem; }
+.version-editar { color: var(--fx-naranja-3); font-weight: 600; }
+
+.filtros { display: flex; gap: 10px; flex-wrap: wrap; }
+.pagina-planes input:not([type="checkbox"], [type="radio"]), .pagina-planes select { height: 40px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 9px; background: #fff; color: var(--fx-tinta); font-size: .9375rem; }
+.filtros input { width: 260px; }
+.seleccion { position: sticky; top: 12px; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; padding: 10px 12px 10px 18px; border: 1px solid #fed7aa; border-radius: 12px; background: var(--fx-naranja-0); color: var(--fx-naranja-4); }
+.seleccion strong { font-weight: 600; }
+.btn-texto { border: 0; background: none; color: var(--fx-naranja-4); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.btn-texto:hover { text-decoration: underline; }
+
+.pagina-planes .table-container-wrapper { position: relative; border: 1px solid var(--fx-linea); background: #fff; }
+.pagina-planes table.cuentas { width: 100%; min-width: 820px; border-collapse: collapse; }
+.cuentas th, .cuentas td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: middle; }
+.cuentas tr:last-child td { border-bottom: 0; }
+.cuentas th:first-child, .cuentas td:first-child { width: 48px; padding-left: 18px; }
+.cuentas td:last-child { padding-right: 18px; text-align: right; white-space: nowrap; }
+.cuentas .vacio { padding: 48px 16px; text-align: center; }
+.cuentas input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; }
+.cuentas .persona strong { font-size: .9375rem; font-weight: 600; }
+.etiqueta { display: inline-block; padding: 4px 10px; border-radius: 6px; background: #f1f5f9; color: #475569; font-size: .8125rem; font-weight: 600; }
+.etiqueta.activa { background: var(--fx-naranja-1); color: var(--fx-naranja-4); }
+.nada { color: var(--text-muted); font-size: .875rem; }
+.medidor { display: grid; gap: 6px; width: 130px; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.medidor i { height: 5px; border-radius: 3px; background: #e5e7eb; overflow: hidden; }
+.medidor u { display: block; height: 100%; border-radius: 3px; background: var(--fx-naranja); }
+.medidor.lleno u { background: var(--fx-rojo); }
+
+.pagina-planes dialog { width: min(500px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 16px; color: var(--fx-tinta); box-shadow: var(--fx-sombra-3); }
+.pagina-planes dialog::backdrop { background: rgba(15, 23, 42, .5); }
+.pagina-planes dialog form { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.pagina-planes dialog h3 { font-size: 1.1875rem; overflow-wrap: anywhere; }
+.pagina-planes dialog p { margin: 0; }
+.pagina-planes dialog p:empty { display: none; }
+.nota { color: var(--text-muted); font-size: .9375rem; }
+.pagina-planes dialog label:not(.opcion, .casilla) { display: grid; gap: 6px; font-size: .875rem; font-weight: 500; }
+.pagina-planes dialog input:not([type="checkbox"], [type="radio"]) { width: 100%; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pagina-planes fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.opcion { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--fx-linea); border-radius: 10px; cursor: pointer; }
+.opcion:hover { border-color: #cbd5e1; }
+.opcion:has(:checked) { border-color: var(--fx-naranja); background: var(--fx-naranja-0); }
+.opcion input { flex: none; width: 17px; height: 17px; margin: 0; }
+.opcion strong { display: block; font-size: .9375rem; font-weight: 600; }
+.opcion small { color: var(--text-muted); font-size: .8125rem; }
+.casilla { display: flex; align-items: center; gap: 10px; font-size: .9375rem; cursor: pointer; }
+.casilla input { flex: none; width: 17px; height: 17px; }
+.acciones { display: flex; gap: 10px; margin-top: 4px; }
+.acciones > span { flex: 1; }
+.pagina-planes .toast { position: fixed; right: 24px; z-index: 10; padding: 12px 18px; background: var(--fx-tinta); color: #fff; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+.pagina-planes .toast.show { opacity: 1; visibility: visible; }
+@media (max-width: 640px) { .pagina-planes input:not([type="checkbox"], [type="radio"]), .pagina-planes select { font-size: 1rem; } .version { gap: 12px; padding: 16px; } .filtros, .filtros input, .filtros select { width: 100%; } .versiones { grid-template-columns: 1fr; } }

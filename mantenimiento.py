@@ -12,7 +12,7 @@ from db import get_db_connection
 SEGUNDOS_ENTRE_SENALES = 10 * 60
 CORREO = "LOWER(TRIM(email))"
 
-# Datos de las personas. Se conservan los asistentes, los mensajes de FOCUX,
+# Datos de las personas. Se conservan los asistentes del panel, los mensajes de FOCUX,
 # los tableros creados con IA desde el panel y la configuración de cada base.
 TABLAS_DE_CUENTAS = (
     "user_notifications", "assistant_sharing", "direct_messages", "conversations", "board_chats",
@@ -57,6 +57,8 @@ def respaldar_cuentas(cur):
             continue
         cur.execute(f"SELECT * FROM {tabla}")
         copia[tabla] = [{k: v for k, v in dict(fila).items() if k != "password"} for fila in cur.fetchall()]
+    cur.execute("SELECT * FROM assistants WHERE owner_email IS NOT NULL")
+    copia["assistants"] = [dict(fila) for fila in cur.fetchall()]
     return json.dumps(copia, ensure_ascii=False, indent=2, default=str)
 
 
@@ -66,6 +68,7 @@ def borrar_todas_las_cuentas(cur):
     cuentas = cur.fetchone()["n"]
     for tabla in TABLAS_DE_CUENTAS:
         cur.execute(f"DELETE FROM {tabla}")
+    cur.execute("DELETE FROM assistants WHERE owner_email IS NOT NULL")
     cur.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_correo_unico ON users ({CORREO})")
     return cuentas
 

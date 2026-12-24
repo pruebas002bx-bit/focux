@@ -73,6 +73,12 @@ def cursor_db():
         conn.close()
 
 
+def avisar_cuentas(emails, evento):
+    """Avisa en vivo a las cuentas que tengan FOCUX abierto."""
+    for email in emails:
+        _socketio.emit(evento, room=email)
+
+
 def ahora():
     return datetime.now(timezone.utc).isoformat()
 
@@ -543,6 +549,7 @@ def eliminar_usuario():
         cur.execute("DELETE FROM boards WHERE owner_email = %s", (email,))
         cur.execute("DELETE FROM collaborators WHERE user_email = %s", (email,))
         cur.execute("DELETE FROM assistant_sharing WHERE user_email = %s", (email,))
+        cur.execute("DELETE FROM assistants WHERE owner_email = %s", (email,))
         cur.execute("DELETE FROM user_notifications WHERE user_email = %s", (email,))
         cur.execute("DELETE FROM conversations WHERE participants_json::jsonb ? %s", (email,))
     return jsonify(success=True, message="Usuario eliminado.")

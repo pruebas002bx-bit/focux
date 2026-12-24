@@ -243,6 +243,26 @@ def sugerir_asistentes(peticion):
     return asistentes
 
 
+def redactar_asistente(peticion):
+    """Escribe un asistente completo a partir de lo que la persona necesita."""
+    datos = _preguntar_json(
+        "Diseña un asistente de IA para lo que pide la persona. El nombre dice su oficio en 2 a 4 palabras. "
+        "La descripción es una frase de máximo 12 palabras. En 'instrucciones' háblale de tú al asistente y dile "
+        "quién es, en qué ayuda, qué datos debe pedir y qué debe evitar, en unas 120 palabras.\n"
+        'Formato: {"nombre": "", "descripcion": "", "instrucciones": ""}',
+        f"Necesito: {_limpio(peticion, 1000)}",
+        1200,
+    )
+    asistente = {
+        "name": _limpio(datos.get("nombre"), 80),
+        "description": _limpio(datos.get("descripcion"), 160),
+        "prompt": _limpio(datos.get("instrucciones"), 3000),
+    }
+    if not asistente["name"] or not asistente["prompt"]:
+        raise ErrorIA("La IA no pudo escribir el asistente. Inténtalo de nuevo.")
+    return asistente
+
+
 def sugerencias_de_escritura(texto):
     datos = _preguntar_json(
         "Reescribe el texto de 3 maneras: una profesional, una concisa y una cercana. Conserva el significado.\n"
