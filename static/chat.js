@@ -1,7 +1,7 @@
 /* Chat entre personas: búsqueda, solicitudes, conversaciones individuales, grupos y el chat del tablero.
    Tablero.html lo inicia y le pasa la conexión y las piezas comunes de herramientas.js.
    Las tablas y los gráficos se dibujan en graficos.js. */
-function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta, pedir, ventana, confirmado, avisar }) {
+function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta, llamadas, pedir, ventana, confirmado, avisar }) {
   const e = escaparHTML;
   const panel = vista.querySelector('#user-directory-container');
   const conversacion = vista.querySelector('#conversation-view-container');
@@ -262,18 +262,20 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
       poner(`<a class="archivo" href="${rutaArchivo(a)}" download="${e(a.nombre)}">${ICONO_ARCHIVO}<span><b>${e(a.nombre)}</b><small>${enMB(a.peso)}</small></span></a>`);
     } else if (a?.tipo === 'tabla') {
       partes.push(fichaTabla(a, acciones));
+    } else if (a?.tipo === 'reunion') {
+      poner(llamadas.ficha(a));
     }
     if (/^https?:\/\/\S+\.(jpe?g|gif|png|webp)$/i.test(texto) && !a) poner(`<a class="foto" href="${e(texto)}" target="_blank" rel="noopener noreferrer"><img src="${e(texto)}" alt="Imagen enviada" loading="lazy" referrerpolicy="no-referrer"></a>`);
     else if (texto) poner(`<span class="texto">${enlazado(texto)}</span>`);
     return partes;
   }
 
-  const enUnaLinea = m => m.texto || ({ imagen: 'Imagen', archivo: m.adjunto?.nombre }[m.adjunto?.tipo]
+  const enUnaLinea = m => m.texto || ({ imagen: 'Imagen', archivo: m.adjunto?.nombre, reunion: m.adjunto?.titulo || 'Videollamada' }[m.adjunto?.tipo]
     ?? `${m.adjunto?.vista === 'tabla' ? 'Tabla' : 'Gráfico'}${m.adjunto?.titulo ? `: ${m.adjunto.titulo}` : ''}`);
   const comoTexto = m => [m.adjunto?.tipo === 'tabla' ? [m.adjunto.columnas, ...m.adjunto.filas].map(f => f.join('\t')).join('\n') : '', m.texto].filter(Boolean).join('\n');
 
   /* Una conversación dentro de `raiz`. `cabecera(chat)` devuelve lo que va arriba de los mensajes. */
-  function crearHilo({ raiz, cabecera = () => '', alPintar = () => {}, alFallar = () => {}, idCampo = '', invitacion, vacioDe }) {
+  function crearHilo({ raiz, cabecera = () => '', alPintar = () => {}, alCambiar = () => {}, alFallar = () => {}, idCampo = '', invitacion, vacioDe }) {
     let chat = null, mensajes = [], fijados = [], hayMas = false;
     let enCamino = null;   // mensajes que llegan mientras se abre la conversación
     let turno = 0, listos = [], enviando = false, ventanaFijados = null;
@@ -298,6 +300,7 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
         <button type="button" class="burbuja-mas" aria-label="Opciones del mensaje">${PUNTOS}</button>`;
       const burbuja = f.querySelector('.burbuja');
       if (m.adjunto?.tipo === 'tabla') { burbuja.classList.add('con-tabla'); f.classList.add('ancha'); }
+      if (m.adjunto?.tipo === 'reunion') burbuja.classList.add('con-tabla');
       if (m.adjunto?.tipo === 'imagen') burbuja.classList.add('imagen');
       burbuja.append(...contenidoDe(m));
       burbuja.insertAdjacentHTML('beforeend', `<time>${m.fijado ? `<span class="marca-fijado" title="Fijado">${ICONO_FIJAR}</span>` : ''}${e(horaCorta(m.fecha))}</time>`);
@@ -313,6 +316,7 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
       }
       caja().replaceChildren(...nuevos);
       if (!mensajes.length) caja().innerHTML = vacio('Empieza la conversación', vacioDe(chat));
+      alCambiar(mensajes);
     }
 
     function repintarSinMover() {
@@ -377,6 +381,7 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
       c.querySelector('.chat-vacio')?.remove();
       c.append(fila(m, mensajes.at(-1)));
       mensajes.push(m);
+      alCambiar(mensajes);
       if (m.mio || cerca) alFinal();
     }
 
@@ -480,6 +485,7 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
       if (chat.conectado) lista.push([m.fijado ? 'Quitar de fijados' : 'Fijar', conAviso(() => mandarFijar(m, !m.fijado))]);
       if (deTabla && m.mio && chat.conectado) lista.push(['Editar', () => editarTabla(m)]);
       if (deTabla) lista.push(['Enviar a otro chat', () => compartir(m.adjunto)]);
+      if (m.adjunto?.notas === 'listo') lista.push(['Ver notas', () => llamadas.verNotas(m.adjunto.reunion)]);
       if (deTabla || m.texto) lista.push([deTabla ? 'Copiar datos' : 'Copiar texto', conAviso(async () => { await navigator.clipboard.writeText(comoTexto(m)); avisar(deTabla ? 'Datos copiados. Puedes pegarlos en Excel.' : 'Texto copiado.'); })]);
       if (m.mio || chat.administra) lista.push(['Borrar', conAviso(() => pedir(`${ruta(chat)}/mensajes/${m.id}`, { method: 'DELETE' })), '¿Borrar para todos?']);
       return lista;
@@ -572,6 +578,9 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
       adjuntar(archivos);
     });
     raiz.addEventListener('click', ev => {
+      const unirse = ev.target.closest('[data-unirse]'), notas = ev.target.closest('[data-ver-notas]');
+      if (unirse) return llamadas.llamar(chat, unirse.dataset.unirse);
+      if (notas) return llamadas.verNotas(notas.dataset.verNotas);
       const mas = ev.target.closest('.burbuja-mas'), soltar = ev.target.closest('[data-soltar]'), clip = ev.target.closest('[data-adjuntar]');
       if (mas) {
         const m = mensajes.find(x => String(x.id) === mas.closest('[data-id]').dataset.id);
@@ -609,6 +618,14 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
 
   // --- Conversación de «Personales» ---
 
+  const botonDeLlamar = `<button type="button" class="chat-llamar" data-llamar aria-label="Videollamada">${llamadas.icono}<span>Videollamada</span></button>`;
+  /* Si hay una llamada en curso, el botón invita a entrar. */
+  const enElBoton = boton => mensajes => {
+    const activa = mensajes.some(m => m.adjunto?.tipo === 'reunion' && m.adjunto.activa), b = boton();
+    b?.classList.toggle('en-curso', activa);
+    if (b) b.querySelector('span').textContent = activa ? 'Unirme a la llamada' : 'Videollamada';
+  };
+
   const hiloPersonal = crearHilo({
     raiz: conversacion,
     invitacion: 'Escribe un mensaje',
@@ -616,16 +633,19 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
     cabecera: c => `<div class="chat-cabecera">
         <button type="button" id="back-to-chats" class="chat-boton" aria-label="Volver a los chats">${trazo('<path d="M15 18l-6-6 6-6"/>')}</button>
         ${foto(c)}<div class="chat-item-texto"><strong>${e(c.nombre)}</strong><span>${e(c.tipo === 'grupo' ? c.personas.map(p => p.yo ? 'Tú' : p.nombre).join(', ') : c.correo)}</span></div>
-        <button type="button" class="chat-texto" data-opciones>${c.tipo === 'grupo' ? 'Ver grupo' : 'Opciones'}</button>
+        ${c.conectado ? botonDeLlamar : ''}<button type="button" class="chat-texto" data-opciones>${c.tipo === 'grupo' ? 'Ver grupo' : 'Opciones'}</button>
       </div>`,
     alPintar(c) {
       actual = c;
       vista.classList.add('conversando');
       pintarLista();
     },
+    alCambiar: enElBoton(() => conversacion.querySelector('[data-llamar]')),
     alFallar: error => avisar(error.message),
   });
+  vistaTablero.parentElement.querySelector('.chat-barra #open-active-users').insertAdjacentHTML('beforebegin', botonDeLlamar);
   const hiloTablero = crearHilo({
+    alCambiar: enElBoton(() => vistaTablero.parentElement.querySelector('[data-llamar]')),
     raiz: vistaTablero,
     idCampo: 'board-chat-input',
     invitacion: 'Escribe al equipo del tablero',
@@ -649,7 +669,12 @@ function iniciarChat({ socket, vista, vistaTablero, tablero, abierto, horaCorta,
 
   conversacion.addEventListener('click', ev => {
     if (ev.target.closest('#back-to-chats')) cerrar();
+    else if (ev.target.closest('[data-llamar]')) llamadas.llamar(actual);
     else if (ev.target.closest('[data-opciones]')) (actual.tipo === 'grupo' ? verGrupo : opcionesDePersona)();
+  });
+
+  vistaTablero.parentElement.addEventListener('click', ev => {
+    if (ev.target.closest('[data-llamar]') && hiloTablero.chat) llamadas.llamar(hiloTablero.chat);
   });
 
   /* Marca como leída la conversación que la persona está viendo. */

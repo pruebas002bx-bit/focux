@@ -518,7 +518,7 @@ def test_dos_tableros_a_la_vez_no_pasan_del_cupo(monkeypatch):
 
 
 def test_asistentes_propios(monkeypatch):
-    monkeypatch.setattr(ia, "conversar", lambda asistente, h, m: asistente["prompt"])
+    monkeypatch.setattr(ia, "conversar", lambda asistente, h, m, **_: asistente["prompt"])
     a = admin()
     (c, email), (otro, otro_email) = nuevo_usuario(), nuevo_usuario()
     asignar(a, email, otro_email, tableros=0, asistentes=1)
@@ -583,3 +583,39 @@ def test_versiones_del_plus():
     assert (plus["plan"], plus["tableros"]["limite"], plus["asistentes"]["limite"]) == (None, 8, 3)
     assert a.post("/admin/planes/asignar", json={"emails": [email], "plan_id": plan["id"]}).status_code == 404
     assert a.post("/admin/planes/asignar", json={"emails": []}).status_code == 400
+
+
+def test_llamada_con_un_asistente(monkeypatch):
+    """La respuesta es para oírla, y la imagen que se muestra solo va a modelos que ven."""
+    c, email = nuevo_usuario()
+    sql("INSERT INTO assistants (id, name, description, avatar_url, prompt, knowledge_base, is_public) VALUES ('a-voz', 'Voz', '', '', 'Eres experto.', '', 1) ON CONFLICT DO NOTHING RETURNING 1")
+    pedidos = []
+
+    class Respuesta:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"choices": [{"message": {"content": "Veo una factura."}}]}
+    monkeypatch.setattr(ia.requests, "post", lambda url, json, **_: pedidos.append(json) or Respuesta)
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    foto = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+    base = {"assistant_id": "a-voz", "message": "¿Qué ves?", "voz": True}
+    assert c.post("/chat/ask", json={**base, "imagen": foto}).json["reply"] == "Veo una factura."
+    assert pedidos[0]["model"] in ia.VEN_IMAGENES
+    assert pedidos[0]["messages"][-1]["content"][1]["image_url"]["url"] == foto
+    assert ia.VISTA in pedidos[0]["messages"][0]["content"] and ia.ESTILO_CHAT not in pedidos[0]["messages"][0]["content"]
+    assert c.post("/chat/ask", json=base).status_code == 200
+    assert pedidos[1]["messages"][-1]["content"] == "¿Qué ves?" and ia.SIN_VISTA in pedidos[1]["messages"][0]["content"]
+    for mala in ("https://interno/foto.jpg", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/jpeg;base64,PHN2Zz4=", ["x"]):
+        assert c.post("/chat/ask", json={**base, "imagen": mala}).status_code == 400
+    assert len(pedidos) == 2
+
+
+def test_voz_a_texto(monkeypatch):
+    c, _ = nuevo_usuario()
+    monkeypatch.setattr(ia, "transcribir", lambda contenido, nombre: f" Hola  desde {nombre}")
+    subir = lambda quien, contenido: quien.post("/chat/voz", data={"audio": (io.BytesIO(contenido), "audio")})
+    assert subir(c, b"\x1aE\xdf\xa3" + b"0" * 9).json["texto"] == "Hola desde audio.webm"
+    assert subir(c, b"nada").status_code == 400
+    assert subir(focux.app.test_client(), b"\x1aE\xdf\xa3").status_code == 401

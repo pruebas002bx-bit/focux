@@ -84,9 +84,14 @@ def get_db_connection():
     url = os.getenv("DATABASE_URL")
     if not url:
         raise RuntimeError("Falta la variable DATABASE_URL en el archivo .env")
-    return psycopg2.connect(
+    conn = psycopg2.connect(
         url,
         connection_factory=ConexionReutilizable,
         cursor_factory=psycopg2.extras.DictCursor,
         connect_timeout=10,
     )
+    # Compilar cada consulta (JIT) sirve en las que leen millones de filas. En las de FOCUX solo suma casi un segundo.
+    with conn.cursor() as cur:
+        cur.execute("SET jit = off")
+    conn.commit()
+    return conn

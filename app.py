@@ -5,6 +5,7 @@
 from gevent import monkey
 monkey.patch_all()
 
+import base64
 import os
 import html
 import json
@@ -34,6 +35,7 @@ import herramientas  # noqa: F401  (agrega sus rutas a rutas_extra)
 import mantenimiento
 import planes
 import programadas
+import reuniones  # agrega sus rutas a rutas_extra
 import rutas_extra
 import seguridad
 import tablero_ia
@@ -282,6 +284,7 @@ def migrate_database():
         );""",
         "CREATE TABLE IF NOT EXISTS envios (clave TEXT PRIMARY KEY, fecha TIMESTAMPTZ NOT NULL DEFAULT now());",
         *chat.MIGRACIONES,
+        *reuniones.MIGRACIONES,
     ]
     conn = None
     try:
@@ -1302,6 +1305,20 @@ def delete_focux_message_admin(message_id):
 # --- Rutas para Generación con IA ---
 
 
+MAX_IMAGEN_MOSTRADA = 3 * 1024 * 1024
+
+
+def imagen_valida(imagen):
+    """Una foto JPEG en formato data:, como la que toma la página de la pantalla compartida."""
+    prefijo = 'data:image/jpeg;base64,'
+    if not isinstance(imagen, str) or not imagen.startswith(prefijo) or len(imagen) > MAX_IMAGEN_MOSTRADA:
+        return False
+    try:
+        return base64.b64decode(imagen[len(prefijo):], validate=True).startswith(b'\xff\xd8\xff')
+    except ValueError:
+        return False
+
+
 @app.route('/chat/ask', methods=['POST'])
 @seguridad.limitar_ia
 def ask_chat():
@@ -1311,6 +1328,11 @@ def ask_chat():
     message = data.get('message')
     if not all([assistant_id, message]):
         return jsonify(success=False, message="Faltan datos para la consulta."), 400
+    # En una llamada la respuesta se lee en voz alta y puede venir con lo que la persona está mostrando.
+    voz = bool(data.get('voz'))
+    imagen = data.get('imagen') if voz else None
+    if imagen and not imagen_valida(imagen):
+        return jsonify(success=False, message="No se pudo leer lo que estás mostrando."), 400
 
     try:
         conn = get_db_connection()
@@ -1337,7 +1359,7 @@ def ask_chat():
         if not assistant:
             return jsonify(success=False, message="Asistente no encontrado."), 404
         if not tablero:
-            return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message), acciones=[])
+            return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message, voz=voz, imagen=imagen), acciones=[])
         datos = tablero['board_data']
         reply, acciones = tablero_ia.conversar(
             assistant, data.get('history'), message,
@@ -1346,7 +1368,7 @@ def ask_chat():
                 'datos': (json.loads(datos) if isinstance(datos, str) else datos) or {},
                 'editable': tablero['permission_level'] == 'editor',
             },
-            data.get('hoy'),
+            data.get('hoy'), voz=voz, imagen=imagen,
         )
         return jsonify(success=True, reply=reply, acciones=acciones)
     except ia.ErrorIA as e:
@@ -2068,6 +2090,7 @@ try:
     migrate_database()
     mantenimiento.mantener_despierto()
     programadas.iniciar(socketio)
+    reuniones.vigilar()
     # ---------------------
 
 except Exception as e:

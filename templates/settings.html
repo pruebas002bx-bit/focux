@@ -141,6 +141,14 @@
             texto: datos.correo
               ? 'Se envían la confirmación de cuenta, el cambio de contraseña y los avisos.'
               : 'Crea una cuenta gratuita en brevo.com y agrega BREVO_API_KEY y CORREO_REMITENTE en Render. Mientras tanto, las cuentas nuevas entran sin confirmar el correo.'
+          }),
+          crearFila({
+            titulo: 'Videollamadas',
+            bien: datos.llamadas.activas,
+            etiqueta: datos.llamadas.activas ? 'Activas' : 'Sin configurar',
+            texto: datos.llamadas.activas
+              ? `Este mes se han usado unos ${datos.llamadas.minutos.toLocaleString('es-CO')} de los ${datos.llamadas.gratis.toLocaleString('es-CO')} minutos gratuitos de LiveKit. Se cuentan los minutos de cada persona.`
+              : 'Crea una cuenta en cloud.livekit.io y agrega LIVEKIT_URL, LIVEKIT_API_KEY y LIVEKIT_API_SECRET en Render.'
           })
         );
         document.getElementById('form-correo').hidden = !datos.correo;

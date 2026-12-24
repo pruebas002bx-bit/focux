@@ -261,7 +261,7 @@ def _resumido(fila):
     fila = dict(fila)
     a = fila.pop("adjunto") or {}
     if not fila["ultimo"] and a.get("tipo"):
-        clase = {"imagen": "Imagen", "archivo": "Archivo"}.get(a["tipo"]) or ("Tabla" if a["vista"] == "tabla" else "Gráfico")
+        clase = {"imagen": "Imagen", "archivo": "Archivo", "reunion": "Videollamada"}.get(a["tipo"]) or ("Tabla" if a["vista"] == "tabla" else "Gráfico")
         detalle = a.get("titulo") or (a.get("nombre") if a["tipo"] == "archivo" else "")
         fila["ultimo"] = f"{clase}: {detalle}" if detalle else clase
     return fila
@@ -471,25 +471,34 @@ def escribir(tipo, chat_id):
         raise Fallo("Escribe un mensaje.")
     if excede_limite(f"chat-enviar:{yo}", 60, 60):
         raise Fallo("Estás enviando mensajes muy rápido. Espera un momento.", 429)
-    fecha = ahora()
     with cursor_db() as cur:
         canal = _canal(cur, tipo, chat_id, escribir=True)
-        if tipo == "persona":
-            cur.execute(
-                "INSERT INTO conversations (id, participants_json, last_ts) VALUES (%s, %s, %s) ON CONFLICT (id) DO UPDATE SET last_ts = EXCLUDED.last_ts",
-                (canal.valor, json.dumps(sorted(e for e, _ in canal.destinos)), fecha))
+        abrir_conversacion(cur, canal)
         if subido:
             adjunto = _guardar_archivo(cur, canal, subido, datos)
-        columnas = {canal.llave: canal.valor, canal.autor: yo, canal.texto: texto, canal.fecha: fecha, "adjunto": json.dumps(adjunto) if adjunto else None}
-        if tipo == "persona":
-            columnas.update(receiver_email=canal.destinos[1][0], is_read=0)
-        elif tipo == "tablero":
-            columnas["user_name"] = _mi_nombre(cur)["nombre"]
-        cur.execute(
-            f"INSERT INTO {canal.tabla} ({', '.join(columnas)}) VALUES ({', '.join(['%s'] * len(columnas))}) RETURNING id", tuple(columnas.values()))
-        fila = _mensaje(cur, canal, cur.fetchone()["id"])
+        fila = publicar(cur, canal, texto, adjunto)
     _difundir(canal, "chat_mensaje", fila)
     return jsonify(success=True, mensaje=_para(fila, yo)), 201
+
+
+def abrir_conversacion(cur, canal):
+    """La conversación entre dos personas se crea con lo primero que se envía."""
+    if canal.tipo == "persona":
+        cur.execute(
+            "INSERT INTO conversations (id, participants_json, last_ts) VALUES (%s, %s, %s) ON CONFLICT (id) DO UPDATE SET last_ts = EXCLUDED.last_ts",
+            (canal.valor, json.dumps(sorted(e for e, _ in canal.destinos)), ahora()))
+
+
+def publicar(cur, canal, texto, adjunto=None):
+    """Guarda un mensaje de quien hace la solicitud. Después de confirmar los cambios hay que difundirlo."""
+    columnas = {canal.llave: canal.valor, canal.autor: session["email"], canal.texto: texto, canal.fecha: ahora(), "adjunto": json.dumps(adjunto) if adjunto else None}
+    if canal.tipo == "persona":
+        columnas.update(receiver_email=canal.destinos[1][0], is_read=0)
+    elif canal.tipo == "tablero":
+        columnas["user_name"] = _mi_nombre(cur)["nombre"]
+    cur.execute(
+        f"INSERT INTO {canal.tabla} ({', '.join(columnas)}) VALUES ({', '.join(['%s'] * len(columnas))}) RETURNING id", tuple(columnas.values()))
+    return _mensaje(cur, canal, cur.fetchone()["id"])
 
 
 @extra.patch(f"{CHAT}/mensajes/<int:mensaje_id>")
@@ -519,6 +528,10 @@ def borrar_mensaje(tipo, chat_id, mensaje_id):
         cur.execute(f"DELETE FROM {canal.tabla} WHERE id = %s", (mensaje_id,))
         if (fila["adjunto"] or {}).get("archivo"):
             cur.execute(f"DELETE FROM chat_archivos WHERE id = %s AND {canal.llave} = %s", (fila["adjunto"]["archivo"], canal.valor))
+        if (fila["adjunto"] or {}).get("reunion"):
+            if fila["adjunto"]["activa"]:
+                raise Fallo("La videollamada sigue en curso. Termínala antes de borrar el mensaje.", 409)
+            cur.execute("DELETE FROM reuniones WHERE id = %s", (fila["adjunto"]["reunion"],))
     for email, su_id in canal.destinos:
         _emitir(email, "chat_borrado", tipo, su_id, mensaje_id=mensaje_id)
     return jsonify(success=True)
@@ -822,6 +835,7 @@ def sacar_de_grupo(cur, grupo_id, email):
 @extra.delete("/chats/grupo/<int:grupo_id>/personas/<int:persona_id>")
 def quitar_del_grupo(grupo_id, persona_id):
     """Salir del grupo o, si lo administro, sacar a otra persona."""
+    import reuniones  # reuniones usa este módulo
     yo = session["email"]
     with cursor_db() as cur:
         mia = _mi_nombre(cur)
@@ -834,6 +848,7 @@ def quitar_del_grupo(grupo_id, persona_id):
         if sacar_de_grupo(cur, grupo_id, otro["email"]):
             nota = _anotar(cur, grupo_id, f"{mia['nombre']} salió del grupo" if salgo else f"{mia['nombre']} sacó a {otro['nombre']}")
         correos = _correos_del_grupo(cur, grupo_id)
+        reuniones.expulsar(cur, grupo_id, [otro["email"]])
     if nota:
         _anunciar(grupo_id, correos, nota)
     _cerrar_grupo(grupo_id, [otro["email"]])
@@ -842,9 +857,11 @@ def quitar_del_grupo(grupo_id, persona_id):
 
 @extra.delete("/chats/grupo/<int:grupo_id>")
 def borrar_grupo(grupo_id):
+    import reuniones  # reuniones usa este módulo
     with cursor_db() as cur:
         _membresia(cur, grupo_id, administrar=True)
         correos = _correos_del_grupo(cur, grupo_id)
+        reuniones.expulsar(cur, grupo_id, correos)
         cur.execute("DELETE FROM chat_grupos WHERE id = %s", (grupo_id,))
     _cerrar_grupo(grupo_id, correos)
     return jsonify(success=True)
@@ -868,3 +885,5 @@ def olvidar(cur, email):
     # Si alguien vuelve a registrarse con el mismo correo, esos mensajes no son suyos.
     cur.execute("UPDATE chat_grupo_mensajes SET email = '' WHERE email = %s", (email,))
     cur.execute("UPDATE chat_archivos SET email = '' WHERE email = %s", (email,))
+    cur.execute("DELETE FROM reunion_personas WHERE email = %s", (email,))
+    cur.execute("UPDATE reunion_frases SET email = '', nombre = 'Cuenta eliminada' WHERE email = %s", (email,))

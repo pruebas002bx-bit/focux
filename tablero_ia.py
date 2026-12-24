@@ -208,7 +208,7 @@ def _campos(a, titulo, actual=None):
     return campos
 
 
-def conversar(asistente, historial, mensaje, tablero, hoy=None):
+def conversar(asistente, historial, mensaje, tablero, hoy=None, voz=False, imagen=None):
     """Devuelve (respuesta, acciones). `tablero` trae nombre, datos y editable."""
     try:
         hoy = date.fromisoformat(str(hoy or ""))
@@ -220,8 +220,9 @@ def conversar(asistente, historial, mensaje, tablero, hoy=None):
         f"Hoy es {DIAS[hoy.weekday()]} {hoy.isoformat()}.\n<tablero>\n{describir(tablero['nombre'], tablero['datos'])}\n</tablero>",
         FORMATO,
     ])
-    mensajes = ia.mensajes_de_chat(asistente, historial, mensaje, extra=extra)
-    texto = ia.preguntar(mensajes, en_json=True, max_tokens=2600, temperatura=0.4)
+    mensajes = ia.mensajes_de_chat(asistente, historial, mensaje, extra=extra, voz=voz, con_imagen=bool(imagen))
+    # Con una imagen queda menos espacio en el límite por minuto del plan gratuito.
+    texto = ia.preguntar(mensajes, en_json=True, max_tokens=1500 if voz else 2600, temperatura=0.4, imagen=imagen)
     try:
         respuesta = json.loads(texto[texto.find("{"):texto.rfind("}") + 1])
         if not isinstance(respuesta, dict):

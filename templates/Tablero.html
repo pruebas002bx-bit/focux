@@ -3170,9 +3170,13 @@
     </style>
 <link rel="stylesheet" href="/static/focux.css">
 <link rel="stylesheet" href="/static/tablero.css">
+<link rel="stylesheet" href="/static/llamada.css">
 <script src="/static/focux.js"></script>
 <script src="/static/herramientas.js"></script>
 <script src="/static/graficos.js"></script>
+<script src="/static/voz.js"></script>
+<script src="/static/llamada.js"></script>
+<script src="/static/llamada-asistente.js"></script>
 <script src="/static/chat.js"></script>
 </head>
 <body class="h-screen flex flex-col bg-gray-100">
@@ -7458,6 +7462,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
+    const ICONO_LLAMAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg>';
+
     function botonAccesoTablero() {
         const activo = iaVeTablero();
         return `<button type="button" class="acceso-tablero" role="switch" aria-checked="${activo}" title="Si está activo, el asistente lee el tablero abierto. Los cambios siempre los apruebas tú."><span>Ve mi tablero</span><i></i></button>`;
@@ -7702,6 +7708,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${avatarAsistenteHTML(assistant)}
           <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(subtituloAsistente(assistant))}</span></div>
           ${botonAccesoTablero()}
+          <button type="button" class="chat-llamar" id="llamar-asistente" title="Hablar en una llamada" aria-label="Hablar en una llamada">${ICONO_LLAMAR}<span>Llamar</span></button>
           ${assistant.propio ? '<button type="button" id="editar-mi-asistente" class="chat-boton" aria-label="Editar este asistente" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>' : ''}
         </div>
         <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="${escaparHTML(assistant.id)}"></div>
@@ -7725,6 +7732,7 @@ document.addEventListener('DOMContentLoaded', () => {
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
       document.getElementById('back-to-assistants-btn').onclick = () => document.getElementById('ai-chat-view').classList.remove('conversando');
+      document.getElementById('llamar-asistente').onclick = () => llamadaConAsistentes.llamar({ asistentes: [assistant], hilo: assistant.id });
 
       document.getElementById('ai-active-chat-form').onsubmit = (e) => {
         e.preventDefault();
@@ -7799,14 +7807,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return bestMatch;
     }
     
-    async function askAssistant(userMessage, assistantsToAsk, messagesContainer) {
-        const chatHistoryKey = isGroupChatActive ? 'group' : assistantsToAsk[0].id;
+    /* `llamada` llega cuando se le habla en una llamada: { imagen, alElegir }. Devuelve las respuestas. */
+    async function askAssistant(userMessage, assistantsToAsk, messagesContainer, llamada = null) {
+        const enReunion = messagesContainer.dataset.hilo === 'group';
+        const chatHistoryKey = enReunion ? 'group' : assistantsToAsk[0].id;
         const currentHistory = chatHistories[chatHistoryKey] || [];
         
         const userMsgObj = { sender: 'user', content: userMessage, assistant_id: null };
         appendAiChatMessage(userMsgObj, messagesContainer);
 
-        const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '...', escribiendo: true, assistant_id: isGroupChatActive ? null : assistantsToAsk[0].id }, messagesContainer, false);
+        const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '...', escribiendo: true, assistant_id: enReunion ? null : assistantsToAsk[0].id }, messagesContainer, false);
         
         const unifiedHistory = currentHistory.map(msg => ({ 
             sender: msg.sender, 
@@ -7814,7 +7824,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
 
         let assistantsToRespond = [];
-        if (isGroupChatActive) {
+        if (enReunion) {
             // 1. Verificar si el usuario se dirigió a un asistente por nombre.
             const mentionedAssistant = assistantsToAsk.find(a => userMessage.toLowerCase().includes(a.name.toLowerCase()));
             
@@ -7834,6 +7844,7 @@ document.addEventListener('DOMContentLoaded', () => {
             assistantsToRespond = assistantsToAsk;
         }
 
+        llamada?.alElegir(assistantsToRespond[0]);
         const tableroConsultado = boardsData.find(b => b && b.id === currentBoardId);
         const responses = await Promise.all(
             assistantsToRespond.map(async (assistant) => {
@@ -7847,7 +7858,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             hoy: fechaLocal(),
                             message: userMessage,
                             user_email: currentUser.email,
-                            history: unifiedHistory
+                            history: unifiedHistory,
+                            ...(llamada && { voz: true, imagen: llamada.imagen })
                         })
                     });
                     const data = await response.json();
@@ -7869,6 +7881,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (propuesta) reemplazarPropuestasPendientes(currentHistory);
             appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id, propuesta }, messagesContainer);
         });
+        return responses;
     }
 
     function startGroupChat() {
@@ -7899,6 +7912,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${assistants.slice(0, 3).map(a => avatarAsistenteHTML(a)).join('')}
           <div class="chat-item-texto"><strong>Reunión</strong><span>${escaparHTML(groupNames)}</span></div>
           ${botonAccesoTablero()}
+          <button type="button" class="chat-llamar" id="llamar-asistente" title="Hablar en una llamada" aria-label="Hablar en una llamada">${ICONO_LLAMAR}<span>Llamar</span></button>
         </div>
         <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="group"></div>
         <form id="ai-active-chat-form" class="chat-form">
@@ -7908,6 +7922,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
         
         document.getElementById('back-to-assistants-btn').onclick = () => document.getElementById('ai-chat-view').classList.remove('conversando');
+        document.getElementById('llamar-asistente').onclick = () => llamadaConAsistentes.llamar({ asistentes: assistants, hilo: 'group' });
 
         const messagesContainer = document.getElementById('ai-active-chat-messages');
         const firstMessage = {
@@ -11432,6 +11447,35 @@ document.addEventListener('DOMContentLoaded', () => {
             : f.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
     }
 
+    // Llamadas de voz con los asistentes: ver static/llamada-asistente.js. Lo que se habla queda en su chat.
+    const llamadaConAsistentes = iniciarLlamadaConAsistentes({
+        responder(texto, { asistentes, hilo, imagen, alElegir }) {
+            const caja = document.createElement('div');
+            caja.dataset.hilo = hilo;
+            return askAssistant(texto, asistentes, caja, { imagen, alElegir });
+        },
+        crearPropuesta,
+        aplicarPropuesta: (propuesta, caja) => resolverPropuesta(propuesta, caja, aplicarPropuesta),
+        alEntrar: () => chatBox.classList.remove('abierto'),
+        alSalir(hilo) {
+            const caja = document.getElementById('ai-active-chat-messages');
+            if (caja?.dataset.hilo === String(hilo)) {
+                caja.replaceChildren();
+                chatHistories[hilo].forEach(m => appendAiChatMessage(m, caja, false));
+            }
+            abrirChat();
+        },
+        ...herramientas.piezas,
+    });
+
+    // Videollamadas de los chats: ver static/llamada.js.
+    const llamadas = iniciarLlamadas({
+        socket,
+        notasATarjetas: herramientas.notasATarjetas,
+        alEntrar: () => chatBox.classList.remove('abierto'),
+        ...herramientas.piezas,
+    });
+
     // Chats entre personas, de grupos y del tablero: ver static/chat.js.
     const chatPersonal = iniciarChat({
         socket,
@@ -11440,6 +11484,7 @@ document.addEventListener('DOMContentLoaded', () => {
         vistaTablero: document.getElementById('hilo-tablero'),
         tablero: () => boardsData.find(b => b && b.id === currentBoardId),
         horaCorta,
+        llamadas,
         ...herramientas.piezas,
     });
 

@@ -176,10 +176,11 @@ def estado_ia():
 
 @extra.get("/admin/ia/estado")
 def estado_ia_admin():
+    import reuniones  # reuniones usa este módulo
     return jsonify(
         success=True, ia=ia.estado(), base=mantenimiento.estado_de_la_base(),
         password_admin_propia=bool(os.getenv("ADMIN_PASSWORD")),
-        telegram=bool(os.getenv("TELEGRAM_BOT_TOKEN")), correo=correo_activo(),
+        telegram=bool(os.getenv("TELEGRAM_BOT_TOKEN")), correo=correo_activo(), llamadas=reuniones.estado(),
     )
 
 

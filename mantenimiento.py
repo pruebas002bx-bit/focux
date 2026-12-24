@@ -15,7 +15,7 @@ CORREO = "LOWER(TRIM(email))"
 # Datos de las personas. Se conservan los asistentes del panel, los mensajes de FOCUX,
 # los tableros creados con IA desde el panel y la configuración de cada base.
 TABLAS_DE_CUENTAS = (
-    "chat_archivos", "chat_miembros", "chat_grupo_mensajes", "chat_grupos", "chat_bloqueos", "chat_contactos",
+    "reunion_frases", "reunion_personas", "reuniones", "chat_archivos", "chat_miembros", "chat_grupo_mensajes", "chat_grupos", "chat_bloqueos", "chat_contactos",
     "papelera", "actividad", "enlaces_correo", "envios",
     "user_notifications", "assistant_sharing", "direct_messages", "conversations", "board_chats",
     "board_references", "document_files", "documents", "notes", "collaborators", "boards", "users",

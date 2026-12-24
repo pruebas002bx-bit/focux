@@ -20,6 +20,7 @@ Necesitas tener instalados Python y Git en el computador.
 | `BREVO_API_KEY` | Opcional. Envía los correos: confirmación de cuenta, cambio de contraseña, recordatorios y avisos. |
 | `CORREO_REMITENTE` | Opcional. El correo que aparece como remitente. Tiene que estar verificado en Brevo. |
 | `URL_PUBLICA` | Opcional. Solo si usas un dominio propio, por ejemplo `https://focux.co`. |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Opcionales. Activan las videollamadas. Van las tres. |
 | `TELEGRAM_BOT_TOKEN` | Opcional. Avisos por Telegram. |
 | `TELEGRAM_TEST_CHAT_ID` | Opcional. Chat para la prueba de Telegram. |
 | `IA_MAX_DIARIO` | Opcional. Usos de IA por usuario al día (40 si no se indica). |
@@ -34,6 +35,21 @@ Necesitas tener instalados Python y Git en el computador.
 6. En el panel de administración, entra a Configuración y envía una prueba.
 
 Sin estas variables todo lo demás funciona, y las cuentas nuevas entran sin confirmar el correo.
+
+## Activar las videollamadas
+
+1. Crea una cuenta en https://cloud.livekit.io y un proyecto con el plan gratuito («Build»).
+2. En el proyecto, entra a «Settings», «API keys», y crea una clave.
+3. Copia en Render, en Environment, estos tres datos: `LIVEKIT_URL` (empieza por `wss://`), `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`.
+4. Espera a que Render reinicie. En el panel de administración, Configuración debe decir «Videollamadas: Activas».
+
+El plan gratuito da 5.000 minutos al mes y cuenta los de cada persona: una hora entre 5 personas gasta 300. También tiene un límite de 50 GB de datos, por eso el video se envía en calidad media. Al agotarse, las llamadas nuevas fallan hasta el mes siguiente.
+
+Las notas de la IA usan `GROQ_API_KEY`. En Chrome, Edge y Safari de computador, el navegador convierte la voz en texto. En los demás, incluidos los celulares, lo hace Groq, que permite unos 100 envíos de audio al día entre todas las cuentas. Focux no guarda el audio.
+
+## Llamadas con los asistentes
+
+No necesitan LiveKit. La voz la pone el navegador, y la IA es la misma del chat: `GROQ_API_KEY`, con `GEMINI_API_KEY` de respaldo. Cada respuesta cuenta como un uso de IA (`IA_MAX_DIARIO`). Cuando la persona muestra algo, la IA recibe una imagen por pregunta; Focux no la guarda.
 
 ## Espacio para archivos del chat
 
@@ -54,6 +70,8 @@ Las imágenes y los archivos se guardan en la base de datos, porque el disco gra
 - `avisos.py`: notificaciones, Telegram y correos. El diseño de los correos está en `templates/correo.html`.
 - `cuenta.py`: recuperar la contraseña, confirmar el correo y elegir los avisos.
 - `chat.py`: buscar personas, solicitudes para conectarse, chats individuales, grupos y chat del tablero, con archivos, tablas y mensajes fijados. Su pantalla está en `static/chat.js`.
+- `reuniones.py`: videollamadas de los chats, permisos para entrar, notas y resumen de la IA. Su pantalla está en `static/llamada.js` y `static/llamada.css`, y `static/voz.js` pasa la voz a texto.
+- `static/llamada-asistente.js`: llamadas de voz con los asistentes, que también ven la pantalla o la cámara.
 - `static/graficos.js`: tablas y gráficos del chat, y la ventana para crearlos.
 - `cambios.py`: lo que pasa al guardar un tablero (papelera, menciones, repeticiones, dependencias y automatizaciones).
 - `programadas.py`: recordatorios de cada mañana, resumen de los lunes y limpieza de la papelera.

@@ -343,7 +343,8 @@ function iniciarHerramientas(focux) {
 
   // --- Notas de reunión ---
 
-  function notasDeReunion() {
+  /* `texto` llega lleno cuando las notas vienen de una videollamada: las tareas se buscan de una vez. */
+  function notasDeReunion(texto = '') {
     const tableroId = focux.tableroId();
     let tareas = null;
     const v = ventana('Convertir notas en tarjetas', '<label>Notas de la reunión<textarea name="notas" rows="9" maxlength="9000" required placeholder="Por ejemplo: Carlos envía la propuesta el viernes. Falta reservar el salón para el 20 de enero."></textarea></label>', {
@@ -362,6 +363,10 @@ function iniciarHerramientas(focux) {
       }).then(contar),
     });
     v.contenido.addEventListener('change', contar);
+    if (texto) {
+      v.$('[name=notas]').value = texto.slice(0, 9000);
+      v.formulario.requestSubmit();
+    }
     function contar() {
       if (!tareas) return;
       const total = v.$$('[name=crear]:checked').length;
@@ -382,6 +387,16 @@ function iniciarHerramientas(focux) {
       });
       contar();
     }
+  }
+
+  /* Devuelve si se pudo abrir: las tarjetas se crean en el tablero que está abierto. */
+  function notasATarjetas(texto) {
+    if (!focux.esEditor()) {
+      avisar('Abre primero un tablero donde puedas crear tarjetas.');
+      return false;
+    }
+    notasDeReunion(texto);
+    return true;
   }
 
   // --- Resumen semanal ---
@@ -558,5 +573,5 @@ function iniciarHerramientas(focux) {
     if (directa) HERRAMIENTAS[directa.dataset.abrirHerramienta][2]();
   });
 
-  return { marcas, terminada, abrirCampos, mencionados, textoDeComentario, avisar, piezas: { pedir, ventana, confirmado, avisar } };
+  return { marcas, terminada, abrirCampos, mencionados, textoDeComentario, avisar, notasATarjetas, piezas: { pedir, ventana, confirmado, avisar } };
 }
