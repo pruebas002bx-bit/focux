@@ -330,7 +330,7 @@ PAGINA_CLAVE = """<!DOCTYPE html><html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Documento protegido · Focux</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/static/focux.css"><body class="fx-centrado"><form method="post" class="fx-tarjeta">
-<span class="fx-marca"><img src="/static/logo.svg" alt="Focux"></span><h1>Documento protegido</h1><p>Escribe la contraseña para abrirlo.</p>
+<span class="fx-marca"><img src="/static/logo-texto.svg" alt="FOCUX"></span><h1>Documento protegido</h1><p>Escribe la contraseña para abrirlo.</p>
 <input type="password" name="clave" aria-label="Contraseña" autofocus required>
 <p class="fx-error" role="alert">@@ERROR@@</p><button class="fx-boton">Abrir documento</button></form></body></html>"""
 

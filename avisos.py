@@ -69,7 +69,7 @@ def url_publica():
 
 
 # Los correos no muestran SVG: llevan el logo en PNG, desde la dirección pública de FOCUX.
-LOGO = "/static/logo-correo.png"
+LOGO = "/static/logo-texto-correo.png"
 _plantillas = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")), autoescape=True)
 
 

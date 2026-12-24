@@ -3193,7 +3193,7 @@
             
             <div class="flex items-center gap-4 flex-shrink-0">
                 <img id="institution-logo-img" 
-                     src="/static/logo.svg" 
+                     src="/static/logo-texto.svg" 
                      alt="" 
                      class="h-12 w-auto">
             </div>
@@ -5317,7 +5317,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Cargar dinámicamente el logo de la institución
     const institutionLogoImg = document.getElementById('institution-logo-img');
     if (institutionLogoImg) {
-        const defaultLogo = "/static/logo.svg";
+        const defaultLogo = "/static/logo-texto.svg";
         
         // La URL del logo ahora viene desde el login y se guarda en localStorage
         const dbLogoUrl = currentUser.logo_url; 

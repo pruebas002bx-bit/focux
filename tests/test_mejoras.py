@@ -394,7 +394,8 @@ def test_logo_e_icono_se_ven_sin_ingresar():
     c = focux.app.test_client()
     icono = c.get("/favicon.ico")
     assert icono.status_code == 200 and icono.data[:4] == b"\x00\x00\x01\x00"
-    for archivo in ("logo.svg", "favicon.svg", "icono-180.png", "logo-correo.png"):
+    for archivo in ("logo.svg", "favicon.svg", "icono-180.png", "logo-texto.svg", "logo-texto-claro.svg", "logo-texto-correo.png"):
         assert c.get(f"/static/{archivo}").status_code == 200, archivo
-    assert avisos.url_publica() + "/static/logo-correo.png" in avisos.html_del_correo("Hola", "Texto")
+    assert avisos.url_publica() + "/static/logo-texto-correo.png" in avisos.html_del_correo("Hola", "Texto")
+    assert "/static/logo-texto.svg" in c.get("/").get_data(as_text=True)
     assert "postimg" not in c.get("/").get_data(as_text=True)

@@ -6,6 +6,9 @@
 #desktop-header-content { gap: 16px; }
 #desktop-header-content > div:nth-child(2) { gap: 10px; justify-content: flex-start; }
 #institution-logo-img { height: 42px; max-width: 120px; object-fit: contain; }
+#institution-logo-img[src$="logo-texto.svg"] { height: 40px; max-width: none; }
+/* Sin espacio para la palabra, queda solo el símbolo (la parte izquierda del mismo archivo) */
+@media (max-width: 1279px) { #institution-logo-img[src$="logo-texto.svg"] { width: 45px; object-fit: cover; object-position: left; } }
 #auto-save-indicator { order: 5; flex: none; font-size: .8125rem; }
 #desktop-header-content .board-dropdown-button { min-width: 0; height: 40px; gap: 8px; border: 1px solid #d1d5db; border-radius: 9px; background: #fff; color: var(--fx-tinta); font-weight: 600; box-shadow: none; }
 #desktop-header-content .board-dropdown-button:hover { border-color: var(--fx-naranja); background: var(--fx-naranja-0); }
