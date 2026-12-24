@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as focux  # noqa: E402
 import ia  # noqa: E402
+import tablero_ia  # noqa: E402
 import seguridad  # noqa: E402
 
 
@@ -366,3 +367,70 @@ def test_asistentes_responden_corto_aunque_su_prompt_sea_viejo(monkeypatch):
     assert sistema["content"].startswith("Responde siempre con tablas largas.")
     assert sistema["content"].endswith(ia.ESTILO_CHAT) and "Dato clave" in sistema["content"]
     assert resto == [{"role": "assistant", "content": "Hola"}, {"role": "user", "content": "¿Qué es?"}]
+
+
+def tablero_de_prueba():
+    c, email = nuevo_usuario()
+    bid = c.post("/boards", json={"email": email, "name": "Proyectos"}).json["board_id"]
+    datos = {
+        "columns": [{"id": "a", "title": "Ideas"}, {"id": "b", "title": "Hecho"}],
+        "cards": [
+            {"id": "t-1", "columnId": "a", "title": "Comprar sensores", "description": "<p>Tres <b>DHT22</b></p>", "order": 0},
+            {"id": "t-2", "columnId": "b", "title": "Probar placa", "order": 0, "isCompleted": True},
+        ],
+    }
+    assert c.put(f"/boards/{bid}", json={"email": email, "boardData": datos}).status_code == 200
+    a = admin()
+    a.post("/admin/assistants", json=[{"id": f"x-{bid}", "name": "Guía", "prompt": "Ayuda", "is_public": True}])
+    return c, email, bid
+
+
+def test_asistente_lee_el_tablero_y_propone_cambios(monkeypatch):
+    c, email, bid = tablero_de_prueba()
+    enviado = {}
+    acciones = [
+        {"tipo": "crear_columna", "titulo": "Arduino"},
+        {"tipo": "crear_tarjeta", "columna": "Arduino", "titulo": "Riego", "descripcion": "<script>x</script>", "inicio": "2027-01-09", "fin": "mal"},
+        {"tipo": "mover_tarjeta", "tarjeta": "T1", "columna": "C2"},
+        {"tipo": "mover_tarjeta", "tarjeta": "T1", "columna": "C1"},      # ya está ahí
+        {"tipo": "completar_tarjeta", "tarjeta": "T2"},                   # ya está completada
+        {"tipo": "borrar_tarjeta", "tarjeta": "T2"},
+        {"tipo": "editar_tarjeta", "tarjeta": "T2", "titulo": "Otra"},    # se acaba de borrar
+        {"tipo": "borrar_tablero"}, "basura", {"tipo": "mover_tarjeta", "tarjeta": "T99", "columna": "C1"},
+    ]
+
+    def preguntar(mensajes, **k):
+        enviado["sistema"] = mensajes[0]["content"]
+        return json.dumps({"respuesta": "Te propongo esto.", "acciones": acciones})
+
+    monkeypatch.setattr(ia, "preguntar", preguntar)
+    peticion = {"assistant_id": f"x-{bid}", "message": "organiza", "board_id": bid, "hoy": "2027-01-08"}
+    r = c.post("/chat/ask", json=peticion)
+    assert r.status_code == 200, r.json
+    assert "C1 columna «Ideas» (1 tarjetas)" in enviado["sistema"] and "T1 «Comprar sensores» | Tres DHT22" in enviado["sistema"]
+    assert "viernes 2027-01-08" in enviado["sistema"]
+    assert [a["tipo"] for a in r.json["acciones"]] == ["crear_columna", "crear_tarjeta", "mover_tarjeta", "borrar_tarjeta"]
+    columna, tarjeta, movida, borrada = r.json["acciones"]
+    assert tarjeta["columna"] == columna["columna"] and tarjeta["inicio"] == tarjeta["fin"] == "2027-01-09"
+    assert "<script>" not in tarjeta["descripcion"]
+    assert (movida["tarjeta"], movida["columna"], borrada["tarjeta"]) == ("t-1", "b", "t-2")
+    # Proponer no cambia nada por sí solo.
+    tablero = next(b for b in c.get(f"/boards?email={email}").json["boards"] if b["id"] == bid)
+    assert len(tablero["data"]["cards"]) == 2 and len(tablero["data"]["columns"]) == 2
+
+    # Quien no es del tablero no lo ve; quien solo puede verlo no recibe cambios.
+    otro, correo = nuevo_usuario()
+    assert otro.post("/chat/ask", json=peticion).status_code == 403
+    conn = focux.get_db_connection()
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO collaborators (board_id, user_email, permission_level) VALUES (%s, %s, 'viewer')", (bid, correo))
+    conn.commit()
+    conn.close()
+    r = otro.post("/chat/ask", json=peticion)
+    assert r.status_code == 200 and r.json["acciones"] == [] and "solo puede ver" in enviado["sistema"]
+
+
+def test_tablero_grande_cabe_en_el_limite_de_la_ia():
+    datos = {"columns": [{"id": "a", "title": "A"}],
+             "cards": [{"id": f"t{i}", "columnId": "a", "title": f"Tarjeta {i} " + "x" * 90, "description": "y" * 500, "order": i} for i in range(100)]}
+    assert len(tablero_ia.describir("Grande", datos)) <= tablero_ia.MAX_TABLERO + 100

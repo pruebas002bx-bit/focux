@@ -30,6 +30,7 @@ import ia
 import mantenimiento
 import rutas_extra
 import seguridad
+import tablero_ia
 from avisos import crear_notificaciones, enviar_telegram
 from db import get_db_connection
 
@@ -293,7 +294,7 @@ def en_sala(board_id):
     return bool(board_id and actual and str(actual.get('board_id')) == str(board_id))
 
 
-SOLO_EDITORES = {'card_moved', 'card_created', 'columns_reordered', 'column_created', 'column_deleted', 'column_updated'}
+SOLO_EDITORES = {'card_moved', 'card_created', 'board_changes', 'columns_reordered', 'column_created', 'column_deleted', 'column_updated'}
 
 
 def retransmitir(evento, data, desde=None):
@@ -1513,12 +1514,34 @@ def ask_chat():
                     ))
                 """, (assistant_id, session['email']))
                 assistant = cursor.fetchone()
+                tablero = None
+                if str(data.get('board_id') or '').isdigit():
+                    cursor.execute("""
+                        SELECT b.name, b.board_data, c.permission_level FROM boards b
+                        JOIN collaborators c ON c.board_id = b.id AND c.user_email = %s
+                        WHERE b.id = %s
+                    """, (session['email'], int(data['board_id'])))
+                    tablero = cursor.fetchone()
+                    if not tablero:
+                        return jsonify(success=False, message="No tienes acceso a ese tablero."), 403
         finally:
             # Se libera antes de llamar a la IA, que puede tardar varios segundos.
             conn.close()
         if not assistant:
             return jsonify(success=False, message="Asistente no encontrado."), 404
-        return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message))
+        if not tablero:
+            return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message), acciones=[])
+        datos = tablero['board_data']
+        reply, acciones = tablero_ia.conversar(
+            assistant, data.get('history'), message,
+            {
+                'nombre': tablero['name'],
+                'datos': (json.loads(datos) if isinstance(datos, str) else datos) or {},
+                'editable': tablero['permission_level'] == 'editor',
+            },
+            data.get('hoy'),
+        )
+        return jsonify(success=True, reply=reply, acciones=acciones)
     except ia.ErrorIA as e:
         return jsonify(success=False, message=str(e)), 503
     except Exception:
@@ -1657,6 +1680,12 @@ def get_connected_users_details():
 def handle_card_moved(data):
     """Retransmite el movimiento de una tarjeta."""
     retransmitir('card_moved', data)
+
+
+@socketio.on('board_changes')
+def handle_board_changes(data):
+    """Retransmite juntos los cambios que alguien aplicó con un asistente."""
+    retransmitir('board_changes', data)
 
 
 @socketio.on('card_created')

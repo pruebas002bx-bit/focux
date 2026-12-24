@@ -293,16 +293,27 @@ ESTILO_CHAT = """Cómo respondes en este chat (tiene prioridad sobre cualquier o
 - Si el tema es amplio, da lo esencial y ofrece en una frase corta ampliar una parte concreta."""
 
 
-def conversar(asistente, historial, mensaje):
+def mensajes_de_chat(asistente, historial, mensaje, extra=""):
+    """Arma la conversación. `extra` son instrucciones de la aplicación, como el tablero abierto."""
     sistema = asistente["prompt"] or "Eres un asistente servicial."
     if asistente["knowledge_base"]:
-        sistema += f"\n\nInformación de referencia:\n{asistente['knowledge_base'][:MAX_CONTEXTO]}"
+        # Con el tablero incluido queda menos espacio dentro del límite gratuito.
+        limite = MAX_CONTEXTO // 2 if extra else MAX_CONTEXTO
+        sistema += f"\n\nInformación de referencia:\n{asistente['knowledge_base'][:limite]}"
     sistema += f"\n\n{ESTILO_CHAT}"
+    if extra:
+        sistema += f"\n\n{extra}"
     mensajes = [{"role": "system", "content": sistema}]
+    recientes, largo = [], 600 if extra else 2000
     for m in (historial or [])[-12:]:
-        contenido = _limpio(m.get("content"), 2000)
+        contenido = _limpio(m.get("content"), largo)
         if contenido:
-            mensajes.append({"role": "user" if m.get("sender") == "user" else "assistant", "content": contenido})
-    if not (len(mensajes) > 1 and mensajes[-1] == {"role": "user", "content": _limpio(mensaje, 2000)}):
-        mensajes.append({"role": "user", "content": _limpio(mensaje, 4000)})
-    return preguntar(mensajes, max_tokens=1500)
+            recientes.append({"role": "user" if m.get("sender") == "user" else "assistant", "content": contenido})
+    # La página ya incluye la pregunta actual al final del historial.
+    if recientes and recientes[-1] == {"role": "user", "content": _limpio(mensaje, largo)}:
+        recientes.pop()
+    return mensajes + recientes + [{"role": "user", "content": _limpio(mensaje, 4000)}]
+
+
+def conversar(asistente, historial, mensaje):
+    return preguntar(mensajes_de_chat(asistente, historial, mensaje), max_tokens=1500)

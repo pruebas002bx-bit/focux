@@ -7328,6 +7328,241 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => aiGroupChatModal.classList.add('hidden'), 200);
     }
     
+    // --- Acceso de los asistentes al tablero ---
+
+    const iaVeTablero = () => localStorage.getItem('focux_ia_ve_tablero') !== 'no';
+
+    function fechaLocal() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function botonAccesoTablero() {
+        const activo = iaVeTablero();
+        return `<button type="button" class="acceso-tablero" role="switch" aria-checked="${activo}" title="Si está activo, el asistente lee el tablero abierto. Los cambios siempre los apruebas tú."><span>Ve mi tablero</span><i></i></button>`;
+    }
+
+    document.getElementById('ai-chat-view').addEventListener('click', (e) => {
+        const boton = e.target.closest('.acceso-tablero');
+        if (!boton) return;
+        const activo = !iaVeTablero();
+        localStorage.setItem('focux_ia_ve_tablero', activo ? 'si' : 'no');
+        boton.setAttribute('aria-checked', String(activo));
+    });
+
+    const VERBOS_PROPUESTA = {
+        crear_tarjeta: 'Crear', editar_tarjeta: 'Editar', mover_tarjeta: 'Mover', completar_tarjeta: 'Completar',
+        reabrir_tarjeta: 'Reabrir', borrar_tarjeta: 'Borrar', crear_columna: 'Nueva columna', renombrar_columna: 'Renombrar columna',
+    };
+
+    const ESTADOS_PROPUESTA = {
+        aplicada: 'Cambios aplicados', descartada: 'Propuesta descartada', deshecha: 'Cambios deshechos', reemplazada: 'Reemplazada por una propuesta más reciente',
+    };
+
+    function detalleDePropuesta(a) {
+        const corta = f => new Date(f + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        const esNueva = a.tipo === 'crear_tarjeta';
+        const nombre = a.nombre || a.antes || a.titulo;
+        const lineas = [];
+        if (a.tipo === 'mover_tarjeta') lineas.push(`De ${a.de} a ${a.en}`);
+        if (esNueva) lineas.push(`En ${a.en}`);
+        if (!esNueva && a.titulo && a.titulo !== nombre) lineas.push(`Nuevo nombre: ${a.titulo}`);
+        if (a.texto) lineas.push(esNueva ? a.texto : `Nueva descripción: ${a.texto}`);
+        const datos = [];
+        if (a.inicio) datos.push(a.inicio === a.fin ? corta(a.inicio) : `${corta(a.inicio)} a ${corta(a.fin)}`);
+        if (a.etiquetas) datos.push(`Etiquetas: ${a.etiquetas.join(', ')}`);
+        if (datos.length) lineas.push(datos.join(' · '));
+        const puntos = a.lista || a.agregar || [];
+        if (puntos.length) lineas.push(`Lista de tareas: ${puntos.join('; ')}`);
+        return { nombre, lineas };
+    }
+
+    // Le recuerda a la IA qué propuso y qué decidió la persona.
+    function notaDePropuesta(propuesta) {
+        if (!propuesta) return '';
+        const resumen = propuesta.acciones.slice(0, 8).map(a => `${VERBOS_PROPUESTA[a.tipo]} «${detalleDePropuesta(a).nombre}»`).join(', ');
+        return `\n[Propuesta ${propuesta.estado}: ${resumen}]`;
+    }
+
+    function reemplazarPropuestasPendientes(historial) {
+        historial.filter(m => m.propuesta?.estado === 'pendiente').forEach(m => {
+            m.propuesta.estado = 'reemplazada';
+            m.propuesta.repintar?.();
+        });
+    }
+
+    function crearPropuesta(propuesta) {
+        const caja = document.createElement('section');
+        caja.className = 'propuesta';
+        propuesta.repintar = (aviso = '') => {
+            const pendiente = propuesta.estado === 'pendiente';
+            caja.dataset.estado = propuesta.estado;
+            caja.innerHTML = `
+                <header>Cambios propuestos en «${escaparHTML(propuesta.boardName)}»</header>
+                <ul>${propuesta.acciones.map((a, i) => {
+                    const { nombre, lineas } = detalleDePropuesta(a);
+                    return `<li class="${a.omitida ? 'omitida' : ''}"><label>
+                        <input type="checkbox" data-indice="${i}" ${a.omitida ? '' : 'checked'} ${pendiente ? '' : 'disabled'}>
+                        <span><b class="verbo ${a.tipo === 'borrar_tarjeta' ? 'borrar' : ''}">${VERBOS_PROPUESTA[a.tipo]}</b> <strong>${escaparHTML(nombre)}</strong>
+                        ${lineas.map(l => `<small>${escaparHTML(l)}</small>`).join('')}</span></label></li>`;
+                }).join('')}</ul>
+                <footer>
+                    ${pendiente ? '<button type="button" class="aplicar"></button><button type="button" class="descartar">Descartar</button>' : `<span>${ESTADOS_PROPUESTA[propuesta.estado]}</span>`}
+                    ${propuesta.estado === 'aplicada' ? '<button type="button" class="deshacer">Deshacer</button>' : ''}
+                    <p role="status">${escaparHTML(aviso)}</p>
+                </footer>`;
+            const aplicar = caja.querySelector('.aplicar');
+            const contar = () => {
+                const n = propuesta.acciones.filter(a => !a.omitida).length;
+                aplicar.textContent = n === 1 ? 'Aplicar 1 cambio' : `Aplicar ${n} cambios`;
+                aplicar.disabled = n === 0;
+            };
+            if (aplicar) {
+                contar();
+                aplicar.onclick = () => resolverPropuesta(propuesta, caja, aplicarPropuesta);
+                caja.querySelector('.descartar').onclick = () => { propuesta.estado = 'descartada'; propuesta.repintar(); };
+                caja.querySelector('ul').onchange = (e) => {
+                    propuesta.acciones[e.target.dataset.indice].omitida = !e.target.checked;
+                    e.target.closest('li').classList.toggle('omitida', !e.target.checked);
+                    contar();
+                };
+            }
+            const deshacer = caja.querySelector('.deshacer');
+            if (deshacer) deshacer.onclick = () => resolverPropuesta(propuesta, caja, deshacerPropuesta);
+        };
+        propuesta.repintar();
+        return caja;
+    }
+
+    async function resolverPropuesta(propuesta, caja, accion) {
+        if (currentBoardId !== propuesta.boardId) return propuesta.repintar(`Abre el tablero «${propuesta.boardName}» para hacer este cambio.`);
+        if (currentUserPermissionLevel !== 'editor') return propuesta.repintar('Necesitas permiso de editor en este tablero.');
+        caja.querySelectorAll('button, input').forEach(x => { x.disabled = true; });
+        propuesta.repintar(await accion(propuesta));
+    }
+
+    // Guarda y, solo si el servidor lo aceptó, avisa a las demás personas del tablero.
+    async function guardarCambiosDeIA(respaldo, avisos) {
+        const boardId = currentBoardId;
+        initializeBoard();
+        if (!calendarContainer.classList.contains('hidden')) renderCalendar();
+        if (!eisenhowerContainer.classList.contains('hidden')) renderEisenhowerMatrix();
+        if (!ganttContainer.classList.contains('hidden')) renderGanttChart();
+        if (await saveBoardData()) {
+            // Un solo aviso con todo: por separado podrían llegar en otro orden.
+            socket.emit('board_changes', { board_id: boardId, cambios: avisos });
+            return true;
+        }
+        if (currentBoardId === boardId) {
+            columnsConfig = respaldo.columnas;
+            cardDataStore.clear();
+            respaldo.tarjetas.forEach(t => cardDataStore.set(t.id, t));
+            initializeBoard();
+        }
+        return false;
+    }
+
+    const copiaDelTablero = () => structuredClone({ columnas: columnsConfig, tarjetas: [...cardDataStore.values()] });
+
+    // La portada puede pesar mucho y no cambia: no se reenvía.
+    const sinPortada = ({ attachment, ...tarjeta }) => tarjeta;
+
+    async function aplicarPropuesta(propuesta) {
+        const respaldo = copiaDelTablero();
+        const antes = new Map();      // tarjeta -> cómo estaba (null si es nueva)
+        const nuevasColumnas = {};    // marca del servidor -> identificador real
+        const renombradas = new Map();
+        const avisos = [];
+        let saltadas = 0;
+        const idNuevo = prefijo => `${prefijo}-${Date.now()}${Math.random().toString(36).slice(2, 9)}`;
+        const puntos = textos => (textos || []).map(text => ({ id: idNuevo('item'), text, completed: false }));
+        const columnaReal = id => columnsConfig.find(c => c.id === (nuevasColumnas[id] || id));
+        const alFinal = columnId => 1 + Math.max(-1, ...[...cardDataStore.values()].filter(t => t.columnId === columnId).map(t => t.order || 0));
+
+        for (const a of propuesta.acciones.filter(x => !x.omitida)) {
+            const tarjeta = a.tarjeta && cardDataStore.get(a.tarjeta);
+            const columna = a.columna && columnaReal(a.columna);
+            const falta = (a.tarjeta && !tarjeta) || (a.columna && a.tipo !== 'crear_columna' && !columna);
+            if (falta) { saltadas++; continue; }
+            if (tarjeta && !antes.has(tarjeta.id)) antes.set(tarjeta.id, structuredClone(tarjeta));
+
+            if (a.tipo === 'crear_columna') {
+                const nueva = { id: idNuevo('column'), title: a.titulo, color: Object.keys(COLUMN_COLORS)[columnsConfig.length % Object.keys(COLUMN_COLORS).length] };
+                nuevasColumnas[a.columna] = nueva.id;
+                columnsConfig.push(nueva);
+                avisos.push(['column_created', { new_column: nueva }]);
+            } else if (a.tipo === 'renombrar_columna') {
+                renombradas.set(columna.id, columna.title);
+                columna.title = a.titulo;
+                avisos.push(['column_updated', { updated_column: columna }]);
+            } else if (a.tipo === 'crear_tarjeta') {
+                const nueva = {
+                    id: idNuevo('card'), title: a.titulo, description: a.descripcion || '', columnId: columna.id, order: alFinal(columna.id),
+                    color: 'bg-white', tags: (a.etiquetas || []).map(text => ({ text })), checklist: puntos(a.lista), comments: [], assignedTo: [],
+                    startDate: a.inicio || null, endDate: a.fin || null, allDay: true, startTime: '', endTime: '', isCompleted: false,
+                };
+                antes.set(nueva.id, null);
+                cardDataStore.set(nueva.id, nueva);
+                logActivity(nueva.id, '✨', 'creó esta tarjeta con ayuda de un asistente.');
+                avisos.push(['card_created', { card: nueva }]);
+            } else if (a.tipo === 'borrar_tarjeta') {
+                cardDataStore.delete(tarjeta.id);
+                avisos.push(['card_deleted', { card_id: tarjeta.id }]);
+            } else {
+                if (a.tipo === 'mover_tarjeta') Object.assign(tarjeta, { order: alFinal(columna.id), columnId: columna.id });
+                if (a.tipo === 'completar_tarjeta') tarjeta.isCompleted = true;
+                if (a.tipo === 'reabrir_tarjeta') tarjeta.isCompleted = false;
+                if (a.tipo === 'editar_tarjeta') {
+                    if (a.titulo) tarjeta.title = a.titulo;
+                    if (a.descripcion) tarjeta.description = a.descripcion;
+                    if (a.etiquetas) tarjeta.tags = a.etiquetas.map(text => ({ text }));
+                    if (a.inicio) Object.assign(tarjeta, { startDate: a.inicio, endDate: a.fin });
+                    if (a.agregar) tarjeta.checklist = [...(tarjeta.checklist || []), ...puntos(a.agregar)];
+                }
+                logActivity(tarjeta.id, '✨', 'cambió esta tarjeta con ayuda de un asistente.');
+                avisos.push(['card_updated', { card: sinPortada(tarjeta) }]);
+            }
+        }
+
+        if (!avisos.length) return 'Esas tarjetas o columnas ya no están en el tablero.';
+        if (!await guardarCambiosDeIA(respaldo, avisos)) return 'No se pudo guardar. El tablero quedó como estaba; inténtalo de nuevo.';
+        propuesta.antes = { tarjetas: antes, columnas: Object.values(nuevasColumnas), renombradas };
+        propuesta.estado = 'aplicada';
+        return saltadas ? `${saltadas} no se ${saltadas === 1 ? 'aplicó' : 'aplicaron'} porque la tarjeta o la columna ya no está.` : '';
+    }
+
+    async function deshacerPropuesta(propuesta) {
+        const respaldo = copiaDelTablero();
+        const { tarjetas, columnas, renombradas } = propuesta.antes;
+        const avisos = [];
+        tarjetas.forEach((previa, id) => {
+            if (!previa) {
+                if (cardDataStore.delete(id)) avisos.push(['card_deleted', { card_id: id }]);
+                return;
+            }
+            const existe = cardDataStore.has(id);
+            const tarjeta = structuredClone(previa);
+            if (!columnsConfig.some(c => c.id === tarjeta.columnId)) tarjeta.columnId = columnsConfig[0].id;
+            cardDataStore.set(id, tarjeta);
+            avisos.push([existe ? 'card_updated' : 'card_created', { card: existe ? sinPortada(tarjeta) : tarjeta }]);
+        });
+        renombradas.forEach((titulo, id) => {
+            const columna = columnsConfig.find(c => c.id === id);
+            if (!columna) return;
+            columna.title = titulo;
+            avisos.push(['column_updated', { updated_column: columna }]);
+        });
+        columnas.forEach(id => {
+            // Si alguien ya puso otras tarjetas ahí, la columna se conserva.
+            if ([...cardDataStore.values()].some(t => t.columnId === id)) return;
+            columnsConfig = columnsConfig.filter(c => c.id !== id);
+            avisos.push(['column_deleted', { column_id: id }]);
+        });
+        if (!await guardarCambiosDeIA(respaldo, avisos)) return 'No se pudo deshacer. Inténtalo de nuevo.';
+        propuesta.estado = 'deshecha';
+        return '';
+    }
+
     function marcarAsistente(id) {
         document.getElementById('ai-chat-view').classList.add('conversando');
         document.querySelectorAll('#ai-assistant-list .assistant-list-item').forEach(x => x.classList.toggle('activo', x.dataset.assistantId === String(id)));
@@ -7345,6 +7580,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
           ${avatarAsistenteHTML(assistant)}
           <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(subtituloAsistente(assistant))}</span></div>
+          ${botonAccesoTablero()}
         </div>
         <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="${escaparHTML(assistant.id)}"></div>
         <form id="ai-active-chat-form" class="chat-form">
@@ -7357,7 +7593,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!chatHistories[assistant.id]) {
         chatHistories[assistant.id] = [{ 
             sender: 'ai', 
-            content: 'Hola, ¿en qué te ayudo?',
+            content: iaVeTablero() ? 'Hola, ¿en qué te ayudo? Puedo ver el tablero que tienes abierto y proponerte cambios; tú decides si se aplican.' : 'Hola, ¿en qué te ayudo?',
             assistant_id: assistant.id 
         }];
       }
@@ -7402,6 +7638,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${isUserMessage || !esReunion ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
                 <div class="burbuja texto-ia">${cuerpo}</div>
             </div>`;
+        if (message.propuesta) el.querySelector('.burbuja-grupo').appendChild(crearPropuesta(message.propuesta));
         container.appendChild(el);
         // Una respuesta larga se empieza a leer por arriba.
         container.scrollTop = isUserMessage || message.escribiendo ? container.scrollHeight : el.offsetTop - container.offsetTop - 60;
@@ -7448,7 +7685,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const unifiedHistory = currentHistory.map(msg => ({ 
             sender: msg.sender, 
-            content: msg.content 
+            content: msg.content + notaDePropuesta(msg.propuesta)
         }));
 
         let assistantsToRespond = [];
@@ -7472,6 +7709,7 @@ document.addEventListener('DOMContentLoaded', () => {
             assistantsToRespond = assistantsToAsk;
         }
 
+        const tableroConsultado = boardsData.find(b => b && b.id === currentBoardId);
         const responses = await Promise.all(
             assistantsToRespond.map(async (assistant) => {
                 try {
@@ -7480,6 +7718,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json', },
                         body: JSON.stringify({
                             assistant_id: assistant.id,
+                            board_id: iaVeTablero() ? tableroConsultado?.id : null,
+                            hoy: fechaLocal(),
                             message: userMessage,
                             user_email: currentUser.email,
                             history: unifiedHistory
@@ -7487,7 +7727,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     const data = await response.json();
                     const reply = data.success ? (data.reply || '') : (data.message || 'No pude responder. Inténtalo de nuevo en un momento.');
-                    return { assistant, reply };
+                    const propuesta = data.acciones?.length
+                        ? { boardId: tableroConsultado.id, boardName: tableroConsultado.name, acciones: data.acciones, estado: 'pendiente' }
+                        : null;
+                    return { assistant, reply, propuesta };
                 } catch (e) {
                     console.error(e);
                     return { assistant, reply: 'Error de conexión.' };
@@ -7497,8 +7740,9 @@ document.addEventListener('DOMContentLoaded', () => {
         
         typingIndicator.remove();
 
-        responses.forEach(({ assistant, reply }) => {
-            appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id }, messagesContainer);
+        responses.forEach(({ assistant, reply, propuesta }) => {
+            if (propuesta) reemplazarPropuestasPendientes(currentHistory);
+            appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id, propuesta }, messagesContainer);
         });
     }
 
@@ -7529,6 +7773,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
           ${assistants.slice(0, 3).map(a => avatarAsistenteHTML(a)).join('')}
           <div class="chat-item-texto"><strong>Reunión</strong><span>${escaparHTML(groupNames)}</span></div>
+          ${botonAccesoTablero()}
         </div>
         <div id="ai-active-chat-messages" class="chat-mensajes" data-hilo="group"></div>
         <form id="ai-active-chat-form" class="chat-form">
@@ -7737,8 +7982,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             if (data.success) {
-                console.log('✅ Guardado exitoso. Emitiendo evento de actualización.');
                 setAutoSaveStatus('saved');
+                return true;
             } else {
                 console.error('Error saving board:', data.message);
                 setAutoSaveStatus('error');
@@ -8722,7 +8967,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const myInfo = {
         email: currentUser.email,
-        name: `${currentUser.firstName} ${currentUser.lastName}`,
+        name: `${currentUser.first_name} ${currentUser.last_name}`,
         muted: false,
         handRaised: false
       };
@@ -13443,7 +13688,7 @@ document.addEventListener('DOMContentLoaded', () => {
             task.comments = [];
         }
         
-        const userFullName = `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim();
+        const userFullName = `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim();
 
         // Añade el comentario del sistema al array de comentarios de la tarjeta
         task.comments.push({
@@ -13645,7 +13890,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 id: 'comment-' + Date.now(),
                 text: text,
                 timestamp: Date.now(),
-                user: `${currentUser.firstName} ${currentUser.lastName}`,
+                user: `${currentUser.first_name} ${currentUser.last_name}`,
                 user_email: currentUser.email, // Guardar email para el color del avatar
                 isSystem: false // Marcar como comentario de usuario
             });
@@ -14567,6 +14812,22 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleAutoSave(); // Se guarda el cambio
     }
 
+
+    // Cambios que otra persona aplicó con un asistente
+    socket.on('board_changes', (data) => {
+        if (data.board_id !== currentBoardId) return;
+        const aplicar = {
+            column_created: ({ new_column: c }) => { if (!columnsConfig.some(x => x.id === c.id)) columnsConfig.push(c); },
+            column_updated: ({ updated_column: c }) => { columnsConfig = columnsConfig.map(x => x.id === c.id ? c : x); },
+            column_deleted: ({ column_id: id }) => { columnsConfig = columnsConfig.filter(x => x.id !== id); },
+            card_created: ({ card }) => cardDataStore.set(card.id, card),
+            card_updated: ({ card }) => cardDataStore.set(card.id, { ...cardDataStore.get(card.id), ...card }),
+            card_deleted: ({ card_id: id }) => cardDataStore.delete(id),
+        };
+        data.cambios.forEach(([tipo, datos]) => aplicar[tipo]?.(datos));
+        initializeBoard();
+        updateUIForPermissions(currentUserPermissionLevel);
+    });
 
     socket.on('card_created', (data) => {
         if (data.board_id !== currentBoardId) return;

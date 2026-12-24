@@ -26,6 +26,7 @@ Necesitas tener instalados Python y Git en el computador.
 - `app.py`: páginas, tableros, usuarios y chat en tiempo real.
 - `rutas_extra.py`: documentos, notificaciones, Telegram y administración.
 - `ia.py`: modelos de IA y textos que se les envían.
+- `tablero_ia.py`: lo que los asistentes leen del tablero y los cambios que pueden proponer.
 - `seguridad.py`: sesiones, contraseñas y límites de uso.
 - `db.py`: conexiones a la base de datos.
 - `avisos.py`: notificaciones.

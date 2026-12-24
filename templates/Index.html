@@ -6,6 +6,7 @@
     <title>Focux | Tableros de proyecto con inteligencia artificial</title>
     <meta name="description" content="Focux convierte la descripción de tu proyecto en un tablero con tareas, fechas y notas, y reúne a tu equipo en un solo lugar.">
     
+    <meta name="theme-color" content="#9a3412">
     <link rel="stylesheet" href="/static/tailwind.css">
     <link rel="stylesheet" href="/static/fuentes.css">
     <script src="/static/vendor/lucide.min.js"></script>
@@ -19,15 +20,12 @@
 
     <header class="p-cabecera">
         <div class="p-ancho p-cabecera-fila">
-            <a href="/" class="p-marca">
-                <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" width="36" height="36">
-                <span>Focux</span>
-            </a>
+            <a href="/" class="p-marca" aria-label="Focux, inicio"><span class="p-logo" aria-hidden="true">F<img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onload="this.parentNode.classList.add('listo')" onerror="this.remove()"></span><span>Focux</span></a>
 
             <nav class="p-menu" aria-label="Secciones">
-                <a href="#ia">Inteligencia artificial</a>
-                <a href="#funciones">Funciones</a>
-                <a href="#equipo">Trabajo en equipo</a>
+                <a href="#vistas">Vistas</a>
+                <a href="#asistentes">Asistentes de IA</a>
+                <a href="#equipo">Equipo</a>
                 <a href="#plan">Plan</a>
             </nav>
 
@@ -49,100 +47,122 @@
 
     <main id="contenido">
         <section class="p-inicio">
-            <div class="p-ancho p-inicio-rejilla">
-                <div>
-                    <h1>Escribe tu proyecto. <span>Focux lo convierte en un tablero.</span></h1>
-                    <p class="p-entrada">Describe lo que quieres lograr y la inteligencia artificial prepara las columnas, las tareas, las fechas y las notas. Tu equipo empieza a trabajar el mismo día.</p>
+            <div class="p-ancho">
+                <div class="p-inicio-texto">
+                    <h1>Di qué quieres lograr. Focux arma el tablero.</h1>
+                    <p>Un asistente de IA propone las columnas, las tareas y las fechas. Tú decides qué se queda y tu equipo empieza a trabajar.</p>
                     <div class="p-acciones">
-                        <button id="register-btn-hero" class="p-boton p-boton-principal p-boton-grande">Crear mi cuenta</button>
-                        <a href="#funciones" class="p-boton p-boton-borde p-boton-grande">Ver las funciones</a>
+                        <button id="register-btn-hero" class="p-boton p-boton-claro p-boton-grande">Crear mi cuenta</button>
+                        <a href="#vistas" class="p-boton p-boton-vidrio p-boton-grande">Ver el producto</a>
                     </div>
                 </div>
 
-                <div class="p-muestra" aria-hidden="true">
-                    <div class="p-muestra-barra">
-                        <strong>Lanzamiento de la tienda</strong>
-                        <span class="p-muestra-gente"><i>LM</i><i>JR</i><i>AP</i></span>
+                <div class="demo">
+                    <div class="demo-pedido">
+                        <i data-lucide="sparkles"></i>
+                        <p id="demo-frase"></p>
                     </div>
-                    <div class="p-muestra-columnas">
-                        <div>
-                            <h4>Por hacer <b>3</b></h4>
-                            <article><em class="t-naranja">Marketing</em><p>Definir calendario de publicaciones</p><small>14 ene</small></article>
-                            <article><em class="t-tinta">Legal</em><p>Redactar términos de venta</p><small>16 ene</small></article>
-                            <article><em class="t-naranja">Marketing</em><p>Preparar correo de apertura</p><small>20 ene</small></article>
-                        </div>
-                        <div>
-                            <h4>En proceso <b>2</b></h4>
-                            <article class="activa"><em class="t-roja">Prioridad</em><p>Configurar la pasarela de pagos</p><span class="avance"><u style="width:60%"></u></span><small>3 de 5 pasos</small></article>
-                            <article><em class="t-tinta">Diseño</em><p>Fotografías del catálogo</p><small>12 ene</small></article>
-                        </div>
-                        <div>
-                            <h4>Hecho <b>2</b></h4>
-                            <article class="hecha"><em class="t-tinta">Diseño</em><p>Elegir la identidad visual</p></article>
-                            <article class="hecha"><em class="t-tinta">Legal</em><p>Registrar el dominio</p></article>
-                        </div>
+                    <div class="demo-tablero" id="demo-tablero" aria-live="off"></div>
+                    <div class="demo-ejemplos" role="group" aria-label="Ejemplos de proyectos">
+                        <span>Prueba un ejemplo</span>
+                        <button type="button" data-ejemplo="tienda" aria-pressed="true">Abrir una tienda</button>
+                        <button type="button" data-ejemplo="mudanza" aria-pressed="false">Mudar la oficina</button>
+                        <button type="button" data-ejemplo="curso" aria-pressed="false">Lanzar un curso</button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section id="ia" class="p-seccion">
+        <section id="vistas" class="p-seccion">
+            <div class="p-ancho">
+                <div class="p-titular">
+                    <h2>Un proyecto, cinco formas de verlo</h2>
+                    <p id="vista-texto">Arrastra las tarjetas de una etapa a otra. Cada una guarda responsables, fechas, etiquetas y su lista de pasos.</p>
+                </div>
+                <div class="p-pestanas" role="tablist" aria-label="Vistas de Focux">
+                    <button type="button" role="tab" id="vista-tablero" aria-controls="vista-panel" aria-selected="true" data-texto="Arrastra las tarjetas de una etapa a otra. Cada una guarda responsables, fechas, etiquetas y su lista de pasos." data-alt="Tablero de Focux con cuatro columnas y nueve tarjetas">Tablero</button>
+                    <button type="button" role="tab" id="vista-calendario" aria-controls="vista-panel" aria-selected="false" tabindex="-1" data-texto="Mira qué se entrega cada día y detecta las semanas cargadas antes de que lleguen." data-alt="Calendario de Focux con las tareas de diciembre">Calendario</button>
+                    <button type="button" role="tab" id="vista-gantt" aria-controls="vista-panel" aria-selected="false" tabindex="-1" data-texto="Sigue cada tarea y sus pasos en una línea de tiempo que puedes exportar a PDF." data-alt="Diagrama de Gantt de Focux">Gantt</button>
+                    <button type="button" role="tab" id="vista-eisenhower" aria-controls="vista-panel" aria-selected="false" tabindex="-1" data-texto="Separa lo urgente de lo importante con la matriz de Eisenhower." data-alt="Matriz de Eisenhower de Focux">Prioridades</button>
+                    <button type="button" role="tab" id="vista-panorama" aria-controls="vista-panel" aria-selected="false" tabindex="-1" data-texto="Avance, carga por etapa y próximos vencimientos de todos tus tableros." data-alt="Panorama de Focux con tareas totales, completadas y vencidas">Panorama</button>
+                </div>
+                <div class="p-pantalla" role="tabpanel" id="vista-panel" aria-labelledby="vista-tablero">
+                    <img id="vista-imagen" src="/static/portada/tablero.webp" width="2040" height="1200" alt="Tablero de Focux con cuatro columnas y nueve tarjetas" loading="lazy" decoding="async">
+                </div>
+            </div>
+        </section>
+
+        <section id="asistentes" class="p-seccion p-seccion-tinta">
             <div class="p-ancho p-dos">
                 <div>
-                    <h2>De una frase a un plan de trabajo</h2>
-                    <p class="p-texto">La IA funciona en la nube, así que está disponible para todos los usuarios sin instalar nada.</p>
-                    <ul class="p-lista">
-                        <li><i data-lucide="columns-3"></i><div><h3>Tableros completos</h3><p>Alrededor de veinte tareas repartidas en cuatro o cinco columnas, con descripción, pasos y fechas.</p></div></li>
-                        <li><i data-lucide="pen-line"></i><div><h3>Ayuda para escribir</h3><p>Corrige la ortografía, mejora la redacción y sugiere cómo continuar un texto.</p></div></li>
-                        <li><i data-lucide="message-square-text"></i><div><h3>Asistentes propios</h3><p>Define cómo responde cada asistente y qué información debe conocer.</p></div></li>
-                    </ul>
+                    <h2>La IA propone. Tú apruebas.</h2>
+                    <p class="p-texto">Los asistentes leen el tablero que tienes abierto y responden con lo que hay en él. Si les pides un cambio, primero ves la lista completa.</p>
+                    <dl class="p-puntos">
+                        <div><dt>Pídelo con tus palabras</dt><dd>Crear tarjetas, moverlas, cambiar fechas o dejar listo un plan completo.</dd></div>
+                        <div><dt>Quita lo que no quieras</dt><dd>Marca solo los cambios que te sirven antes de aplicarlos.</dd></div>
+                        <div><dt>Deshaz con un clic</dt><dd>Si no te convence, el tablero vuelve a como estaba.</dd></div>
+                    </dl>
                 </div>
 
-                <div class="p-ejemplo">
-                    <span>Lo que escribes</span>
-                    <blockquote>Necesito lanzar una tienda en línea de ropa sostenible en tres meses.</blockquote>
-                    <span>Lo que recibes</span>
-                    <ul>
-                        <li><i data-lucide="check"></i>Columnas según las etapas del proyecto</li>
-                        <li><i data-lucide="check"></i>Tareas con fecha de inicio y de entrega</li>
-                        <li><i data-lucide="check"></i>Listas de pasos dentro de cada tarea</li>
-                        <li><i data-lucide="check"></i>Cuatro notas con recomendaciones</li>
-                    </ul>
+                <div class="p-chat" aria-hidden="true">
+                    <p class="p-chat-mia">Organízame la apertura de la tienda para enero</p>
+                    <div class="p-chat-ia">
+                        <span class="p-chat-icono"><i data-lucide="square-kanban"></i></span>
+                        <div>
+                            <p class="p-chat-suya">Te propongo empezar por los pagos, que son lo que más tarda.</p>
+                            <div class="p-propuesta">
+                                <strong>Cambios propuestos en «Apertura de la tienda»</strong>
+                                <ul>
+                                    <li class="si"><b>Crear</b> Probar una compra completa<small>En proceso · 7 ene a 9 ene</small></li>
+                                    <li class="si"><b>Mover</b> Fotografías del catálogo<small>De Por hacer a En proceso</small></li>
+                                    <li class="si"><b>Editar</b> Correo de apertura<small>Nueva fecha: 18 ene</small></li>
+                                    <li><b>Crear</b> Imprimir volantes<small>Por hacer</small></li>
+                                </ul>
+                                <span class="p-propuesta-pie"><em>Aplicar 3 cambios</em><u>Descartar</u></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="funciones" class="p-seccion p-seccion-gris">
+        <section id="equipo" class="p-seccion">
             <div class="p-ancho">
-                <h2>El mismo proyecto, visto como lo necesites</h2>
-                <p class="p-texto">Cambia de vista sin volver a cargar la información.</p>
-                <div class="p-vistas">
-                    <article class="p-vista-grande"><i data-lucide="square-kanban"></i><h3>Tablero Kanban</h3><p>Columnas y tarjetas que se arrastran, con etiquetas, responsables, listas de pasos, comentarios y archivos adjuntos. Los cambios aparecen al instante para todos.</p></article>
-                    <article><i data-lucide="chart-gantt"></i><h3>Diagrama de Gantt</h3><p>La línea de tiempo de las tareas.</p></article>
-                    <article><i data-lucide="grid-2x2"></i><h3>Matriz de Eisenhower</h3><p>Qué es urgente y qué es importante.</p></article>
-                    <article><i data-lucide="calendar-days"></i><h3>Calendario</h3><p>Las entregas ordenadas por fecha.</p></article>
-                    <article><i data-lucide="sticky-note"></i><h3>Notas</h3><p>Ideas y acuerdos junto al tablero.</p></article>
-                    <article><i data-lucide="chart-column"></i><h3>Panel de métricas</h3><p>Avance, carga y tareas vencidas.</p></article>
+                <div class="p-titular">
+                    <h2>Tu equipo, en la misma página</h2>
+                    <p>Lo que una persona mueve, las demás lo ven al instante.</p>
+                </div>
+                <div class="p-mosaico">
+                    <article class="m-chat">
+                        <div class="m-escena" aria-hidden="true">
+                            <p><span class="fx-avatar" data-tono="1">CR</span><span>Ya quedó la pasarela, ¿alguien la prueba?</span></p>
+                            <p class="mia"><span>Yo la pruebo esta tarde.</span></p>
+                            <p><span class="fx-avatar" data-tono="4">MD</span><span>Perfecto, muevo la tarjeta a revisión.</span></p>
+                        </div>
+                        <h3>Chat junto al trabajo</h3>
+                        <p>Conversación en cada tablero compartido y mensajes directos entre personas.</p>
+                    </article>
+                    <article class="m-permisos">
+                        <div class="m-escena" aria-hidden="true">
+                            <p><span class="fx-avatar" data-tono="0">LG</span><b>Laura Gómez</b><em>Editor</em></p>
+                            <p><span class="fx-avatar" data-tono="5">SP</span><b>Sofía Peña</b><em>Editor</em></p>
+                            <p><span class="fx-avatar" data-tono="3">AL</span><b>Andrés López</b><em class="lector">Lector</em></p>
+                        </div>
+                        <h3>Cada quien con su permiso</h3>
+                        <p>Decide quién edita y quién solo consulta cada tablero.</p>
+                    </article>
+                    <article><i data-lucide="send"></i><h3>Avisos por Telegram</h3><p>Conecta tu cuenta y recibe las novedades en el teléfono.</p></article>
+                    <article><i data-lucide="file-lock-2"></i><h3>Documentos protegidos</h3><p>Guarda archivos PDF con portada y contraseña.</p></article>
+                    <article><i data-lucide="sticky-note"></i><h3>Notas del proyecto</h3><p>Ideas y acuerdos a la mano, al lado del tablero.</p></article>
                 </div>
             </div>
         </section>
 
-        <section id="equipo" class="p-seccion p-seccion-oscura">
-            <div class="p-ancho">
-                <h2>Todo el equipo en el mismo lugar</h2>
-                <div class="p-tres">
-                    <div><i data-lucide="messages-square"></i><h3>Chat en tiempo real</h3><p>Conversación dentro de cada tablero y mensajes directos entre usuarios.</p></div>
-                    <div><i data-lucide="send"></i><h3>Avisos por Telegram</h3><p>Conecta tu cuenta y recibe las notificaciones en el teléfono.</p></div>
-                    <div><i data-lucide="file-lock-2"></i><h3>Documentos protegidos</h3><p>Sube archivos PDF, ponles portada y protégelos con contraseña.</p></div>
-                </div>
-            </div>
-        </section>
-
-        <section id="plan" class="p-seccion">
+        <section id="plan" class="p-seccion p-seccion-arena">
             <div class="p-ancho p-plan">
                 <div>
                     <h2>Focux Enterprise</h2>
-                    <p class="p-texto">Un solo plan con todas las funciones. El precio se calcula según el tamaño y las necesidades de tu organización.</p>
+                    <p class="p-texto">Todas las funciones en un solo plan. El precio depende del tamaño y las necesidades de tu organización.</p>
                     <div class="p-acciones">
                         <a class="p-boton p-boton-principal p-boton-grande" href="mailto:support@focux.io?subject=Cotizaci%C3%B3n%20de%20Focux%20Enterprise">Solicitar cotización</a>
                         <button id="register-btn-enterprise" class="p-boton p-boton-borde p-boton-grande">Crear una cuenta</button>
@@ -150,22 +170,32 @@
                 </div>
                 <ul class="p-incluye">
                     <li><i data-lucide="check"></i>Tableros con permisos de editor o lector</li>
-                    <li><i data-lucide="check"></i>Generación de proyectos con IA</li>
-                    <li><i data-lucide="check"></i>Asistentes personalizados</li>
-                    <li><i data-lucide="check"></i>Gantt, calendario y Eisenhower</li>
-                    <li><i data-lucide="check"></i>Chat y mensajes directos</li>
+                    <li><i data-lucide="check"></i>Asistentes que leen el tablero y proponen cambios</li>
+                    <li><i data-lucide="check"></i>Asistentes personalizados para tu organización</li>
+                    <li><i data-lucide="check"></i>Calendario, Gantt y matriz de Eisenhower</li>
+                    <li><i data-lucide="check"></i>Chat de equipo y mensajes directos</li>
                     <li><i data-lucide="check"></i>Avisos dentro de Focux y por Telegram</li>
                     <li><i data-lucide="check"></i>Documentos con contraseña</li>
-                    <li><i data-lucide="check"></i>Espacios separados con logo y fondo</li>
-                    <li><i data-lucide="check"></i>Panel de administración</li>
-                    <li><i data-lucide="check"></i>Respaldo descargable de la información</li>
+                    <li><i data-lucide="check"></i>Panel de administración y respaldo descargable</li>
                 </ul>
+            </div>
+        </section>
+
+        <section class="p-seccion p-preguntas">
+            <div class="p-ancho p-dos">
+                <h2>Preguntas frecuentes</h2>
+                <div>
+                    <details><summary>¿Tengo que instalar algo?</summary><p>No. Focux funciona en el navegador del computador y del celular, y la IA trabaja en la nube.</p></details>
+                    <details><summary>¿La IA puede cambiar mi tablero sin avisar?</summary><p>No. Solo propone cambios. Nada se modifica hasta que presionas Aplicar, y después puedes deshacerlo.</p></details>
+                    <details><summary>¿Puedo impedir que los asistentes vean mi tablero?</summary><p>Sí. En el chat hay un interruptor llamado «Ve mi tablero». Si lo apagas, responden sin leerlo.</p></details>
+                    <details><summary>¿Puedo invitar a alguien solo para que mire?</summary><p>Sí. Al compartir un tablero eliges si la persona puede editarlo o solo consultarlo.</p></details>
+                </div>
             </div>
         </section>
 
         <section class="p-cierre">
             <div class="p-ancho">
-                <h2>Empieza con tu próximo proyecto</h2>
+                <h2>Tu próximo proyecto ya puede empezar</h2>
                 <button id="register-btn-final" class="p-boton p-boton-claro p-boton-grande">Crear mi cuenta</button>
             </div>
         </section>
@@ -173,8 +203,8 @@
 
     <footer class="p-pie">
         <div class="p-ancho p-pie-fila">
-            <span class="p-marca"><img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" width="28" height="28"><span>Focux</span></span>
-            <a href="mailto:support@focux.io">support@focux.io</a>
+            <span class="p-marca"><span class="p-logo" aria-hidden="true">F<img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onload="this.parentNode.classList.add('listo')" onerror="this.remove()"></span><span>Focux</span></span>
+            <nav aria-label="Pie de página"><a href="#vistas">Vistas</a><a href="#asistentes">Asistentes de IA</a><a href="#equipo">Equipo</a><a href="#plan">Plan</a><a href="mailto:support@focux.io">support@focux.io</a></nav>
             <small>&copy; <span id="anio">2026</span> Focux. Todos los derechos reservados.</small>
         </div>
     </footer>
@@ -183,7 +213,7 @@
         <div class="modal-overlay absolute inset-0"></div>
         <div class="modal-content bg-white rounded-2xl p-8 z-10 w-full max-w-md shadow-2xl">
             <div class="text-center mb-6">
-                <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" class="h-12 w-auto mx-auto mb-4">
+                <span class="p-logo" aria-hidden="true">F<img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onload="this.parentNode.classList.add('listo')" onerror="this.remove()"></span>
                 <h2 class="text-2xl font-bold">Bienvenido de vuelta</h2>
                 <p class="text-gray-600">Ingresa a tus tableros</p>
             </div>
@@ -217,7 +247,7 @@
         <div class="modal-overlay absolute inset-0"></div>
         <div class="modal-content bg-white rounded-2xl p-8 z-10 w-full max-w-md shadow-2xl">
             <div class="text-center mb-6">
-                <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" class="h-12 w-auto mx-auto mb-4">
+                <span class="p-logo" aria-hidden="true">F<img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onload="this.parentNode.classList.add('listo')" onerror="this.remove()"></span>
                 <h2 class="text-2xl font-bold">Únete a Focux</h2>
                 <p class="text-gray-600">Crea tu cuenta para empezar</p>
             </div>
@@ -282,7 +312,7 @@
         <div class="modal-overlay absolute inset-0"></div>
         <div class="modal-content bg-white rounded-2xl p-8 z-10 w-full max-w-md shadow-2xl">
             <div class="text-center mb-6">
-                <img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" class="h-12 w-auto mx-auto mb-4">
+                <span class="p-logo" aria-hidden="true">F<img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onload="this.parentNode.classList.add('listo')" onerror="this.remove()"></span>
                 <h2 class="text-2xl font-bold">Acceso de Administrador</h2>
                 <p class="text-gray-600">Ingresa la contraseña para continuar</p>
             </div>
@@ -304,6 +334,101 @@
 
         lucide.createIcons();
         document.getElementById('anio').textContent = new Date().getFullYear();
+
+        // Demostración: la frase se escribe y el tablero se arma
+        const EJEMPLOS = {
+            tienda: {
+                frase: 'Quiero abrir una tienda en línea de ropa sostenible en tres meses',
+                columnas: [
+                    ['Planear', '#94a3b8', [['Elegir los primeros productos', 'Producto', '5 ene'], ['Definir precios y envíos', 'Finanzas', '9 ene']]],
+                    ['Construir', '#facc15', [['Configurar los pagos', 'Tecnología', '16 ene', 60], ['Fotografiar el catálogo', 'Diseño', '20 ene', 30]]],
+                    ['Difundir', '#818cf8', [['Preparar el correo de apertura', 'Mercadeo', '2 feb'], ['Invitar a los primeros clientes', 'Ventas', '6 feb']]],
+                    ['Listo', '#4ade80', [['Registrar el dominio', 'Tecnología', '', 100]]],
+                ],
+            },
+            mudanza: {
+                frase: 'Tenemos que mudar la oficina a finales de marzo sin parar de trabajar',
+                columnas: [
+                    ['Antes', '#94a3b8', [['Hacer inventario de equipos', 'Operación', '2 mar'], ['Avisar a proveedores', 'Administración', '6 mar']]],
+                    ['Preparar', '#facc15', [['Instalar internet en la sede nueva', 'Tecnología', '13 mar', 50], ['Contratar el trasteo', 'Compras', '16 mar', 75]]],
+                    ['El día', '#818cf8', [['Mover servidores en la noche', 'Tecnología', '27 mar'], ['Señalizar los puestos', 'Operación', '28 mar']]],
+                    ['Listo', '#4ade80', [['Firmar el arriendo', 'Legal', '', 100]]],
+                ],
+            },
+            curso: {
+                frase: 'Voy a lanzar un curso virtual de fotografía para principiantes',
+                columnas: [
+                    ['Contenido', '#94a3b8', [['Escribir el temario', 'Contenido', '8 ene'], ['Preparar los ejercicios', 'Contenido', '15 ene']]],
+                    ['Grabación', '#facc15', [['Grabar las lecciones 1 a 4', 'Video', '22 ene', 40], ['Editar y subtitular', 'Video', '29 ene']]],
+                    ['Inscripciones', '#818cf8', [['Crear la página del curso', 'Diseño', '3 feb'], ['Abrir cupos de prueba', 'Ventas', '7 feb']]],
+                    ['Listo', '#4ade80', [['Elegir la plataforma', 'Tecnología', '', 100]]],
+                ],
+            },
+        };
+
+        const demoTablero = document.getElementById('demo-tablero');
+        const demoFrase = document.getElementById('demo-frase');
+        const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let turnoDemo = 0;
+
+        async function mostrarEjemplo(clave) {
+            const turno = ++turnoDemo;
+            const { frase, columnas } = EJEMPLOS[clave];
+            let orden = 0;
+            document.querySelectorAll('[data-ejemplo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ejemplo === clave)));
+            demoTablero.classList.remove('armado');
+            demoTablero.innerHTML = columnas.map(([titulo, color, tarjetas]) => `
+                <div class="demo-columna">
+                    <h4><i style="background:${color}"></i>${titulo}<b>${tarjetas.length}</b></h4>
+                    ${tarjetas.map(([nombre, etiqueta, fecha, avance]) => `
+                        <article style="--n:${orden++}" class="${avance === 100 ? 'hecha' : ''}">
+                            <em>${etiqueta}</em><p>${nombre}</p>
+                            ${avance && avance < 100 ? `<span class="avance"><u style="width:${avance}%"></u></span>` : ''}
+                            ${fecha ? `<small>${fecha}</small>` : ''}
+                        </article>`).join('')}
+                </div>`).join('');
+            if (!sinMovimiento) {
+                demoFrase.classList.add('escribiendo');
+                for (let i = 1; i <= frase.length; i += 2) {
+                    demoFrase.textContent = frase.slice(0, i);
+                    await new Promise(r => setTimeout(r, 26));
+                    if (turno !== turnoDemo) return;
+                }
+                demoFrase.classList.remove('escribiendo');
+            }
+            demoFrase.textContent = frase;
+            demoTablero.classList.add('armado');
+        }
+
+        document.querySelectorAll('[data-ejemplo]').forEach(b => b.addEventListener('click', () => mostrarEjemplo(b.dataset.ejemplo)));
+        mostrarEjemplo('tienda');
+
+        // Vistas del producto
+        const pestanas = [...document.querySelectorAll('.p-pestanas [role="tab"]')];
+        const imagenVista = document.getElementById('vista-imagen');
+
+        function elegirVista(pestana) {
+            pestanas.forEach(p => {
+                p.setAttribute('aria-selected', String(p === pestana));
+                p.tabIndex = p === pestana ? 0 : -1;
+            });
+            pestana.scrollIntoView({ block: 'nearest', inline: 'center' });
+            document.getElementById('vista-panel').setAttribute('aria-labelledby', pestana.id);
+            document.getElementById('vista-texto').textContent = pestana.dataset.texto;
+            imagenVista.alt = pestana.dataset.alt;
+            imagenVista.src = `/static/portada/${pestana.id.replace('vista-', '')}.webp`;
+        }
+
+        pestanas.forEach((pestana, i) => {
+            pestana.addEventListener('click', () => elegirVista(pestana));
+            pestana.addEventListener('keydown', (e) => {
+                const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                if (!paso) return;
+                const siguiente = pestanas[(i + paso + pestanas.length) % pestanas.length];
+                elegirVista(siguiente);
+                siguiente.focus();
+            });
+        });
 
         const loginModal = document.getElementById('login-modal');
         const registerModal = document.getElementById('register-modal');
