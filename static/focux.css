@@ -27,11 +27,17 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Página suelta: documento protegido con contraseña */
 .fx-centrado { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; background: var(--fx-fondo); color: var(--fx-tinta); font-family: 'Inter', system-ui, sans-serif; }
-.fx-tarjeta { width: min(400px, 100%); padding: 32px; background: #fff; border: 1px solid var(--fx-linea); border-radius: 16px; box-shadow: var(--fx-sombra-2); }
+.fx-tarjeta { box-sizing: border-box; width: min(440px, 100%); padding: 32px; background: #fff; border: 1px solid var(--fx-linea); border-radius: 16px; box-shadow: var(--fx-sombra-2); }
 .fx-tarjeta h1 { margin: 0 0 8px; font-size: 1.375rem; }
 .fx-tarjeta input { width: 100%; box-sizing: border-box; margin: 12px 0; padding: 11px 13px; border: 1px solid #d1d5db; border-radius: 9px; font-size: 1rem; }
 .fx-boton { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--fx-naranja-3); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .fx-boton:hover { background: var(--fx-naranja-4); }
+a.fx-boton { display: block; box-sizing: border-box; margin-top: 20px; text-align: center; text-decoration: none; }
+.fx-tarjeta label { display: block; margin-top: 8px; font-size: .9375rem; font-weight: 500; }
+.fx-tarjeta label input { margin: 6px 0 8px; }
+.fx-tarjeta p { overflow-wrap: anywhere; line-height: 1.5; }
+.fx-marca { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: inherit; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+.fx-marca img { width: 40px; height: 40px; object-fit: contain; }
 .fx-error { color: #b91c1c; font-weight: 500; }
 
 /* ---------- Avatares con iniciales ---------- */

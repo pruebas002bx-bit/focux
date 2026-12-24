@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Focux</title>
+  <link rel="stylesheet" href="/static/fuentes.css">
+  <link rel="stylesheet" href="/static/focux.css">
+</head>
+<body class="fx-centrado">
+  <main class="fx-tarjeta">
+    <a class="fx-marca" href="/"><img src="https://i.postimg.cc/Qt6r571n/Adobe-Express-file.png" alt="" onerror="this.remove()">Focux</a>
+  {% if modo == 'clave' %}
+    <h1>Elige una contraseña nueva</h1>
+    <p>Es para la cuenta {{ email }}.</p>
+    <form id="clave">
+      <label>Contraseña nueva<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+      <label>Escríbela otra vez<input type="password" name="otra" minlength="8" required autocomplete="new-password"></label>
+      <p class="fx-error" role="alert"></p>
+      <button class="fx-boton">Guardar contraseña</button>
+    </form>
+    <script>
+      const formulario = document.getElementById('clave'), aviso = formulario.querySelector('.fx-error');
+      formulario.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { password, otra } = Object.fromEntries(new FormData(formulario));
+        if (password !== otra) { aviso.textContent = 'Las contraseñas no coinciden.'; return; }
+        const boton = formulario.querySelector('button');
+        boton.disabled = true;
+        aviso.textContent = '';
+        try {
+          const r = await fetch('/cuenta/restablecer', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password, t: new URLSearchParams(location.search).get('t') })
+          });
+          const d = await r.json();
+          if (!d.success) throw new Error(d.message);
+          location.href = '/?clave=lista';
+        } catch (error) {
+          aviso.textContent = error instanceof TypeError ? 'Sin conexión. Inténtalo de nuevo.' : error.message;
+          boton.disabled = false;
+        }
+      });
+    </script>
+  {% elif modo == 'confirmado' %}
+    <h1>Tu correo quedó confirmado</h1>
+    <p>Ya puedes entrar a Focux con tu correo y tu contraseña.</p>
+    <a class="fx-boton" href="/?ingresar=1">Ingresar</a>
+  {% else %}
+    <h1>Este enlace ya no sirve</h1>
+    <p>Venció o ya se usó. Vuelve a Focux y pide uno nuevo.</p>
+    <a class="fx-boton" href="/?ingresar=1">Volver a Focux</a>
+  {% endif %}
+  </main>
+</body>
+</html>

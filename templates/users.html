@@ -555,6 +555,7 @@
                   <button class="dropdown-item" data-action="add-expiry" data-months="3">3 Meses</button>
                   <button class="dropdown-item" data-action="add-expiry" data-months="12">1 Año</button>
                   <div class="dropdown-divider"></div>
+                  <button class="dropdown-item" data-action="password-link">Enlace para cambiar contraseña</button>
                   <button class="dropdown-item danger" data-action="delete-user">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right:4px;"><path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
                     Eliminar Usuario
@@ -600,6 +601,18 @@
             newDate = addMonths(baseDate, months);
             const success = await setExpiry(email, newDate);
             if (success) { toast('Expiración actualizada.'); await loadData(); paintUsers(); }
+
+        } else if (action === 'password-link') {
+            try {
+                const { enlace } = await fetchJSON('/admin/user/enlace-clave', { method: 'POST', body: { email } });
+                showModal('Enlace para cambiar la contraseña', `
+                    <p style="margin:0 0 12px">Envíaselo solo a <strong>${escaparHTML(email)}</strong>. Sirve durante 24 horas y una sola vez.</p>
+                    <input readonly value="${escaparHTML(enlace)}" aria-label="Enlace" onfocus="this.select()" style="width:100%;margin-bottom:12px;padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;font-size:.9375rem">
+                    <button class="btn primary" id="copiar-enlace">Copiar enlace</button>`);
+                document.getElementById('copiar-enlace').onclick = () => navigator.clipboard.writeText(enlace).then(() => toast('Enlace copiado.'), () => toast('No se pudo copiar. Selecciónalo y cópialo.'));
+            } catch(e) {
+                toast(`No se pudo crear el enlace: ${e.message}`);
+            }
 
         } else if (action === 'delete-user') {
             const confirmation = prompt(`ACCIÓN DESTRUCTIVA:\nPara eliminar permanentemente al usuario '${email}' y todos sus datos, escribe su email completo a continuación:`);

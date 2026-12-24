@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ tablero or 'Enlace no disponible' }} | Focux</title>
+  <link rel="stylesheet" href="/static/fuentes.css">
+  <link rel="stylesheet" href="/static/focux.css">
+  <link rel="stylesheet" href="/static/publico.css">
+</head>
+{% if not tablero %}
+<body class="fx-centrado">
+  <main class="fx-tarjeta">
+    <h1>Este enlace ya no está disponible</h1>
+    <p>Quien lo compartió lo desactivó o lo cambió. Pídele uno nuevo.</p>
+  </main>
+</body>
+{% else %}
+<body class="publico">
+  <header>
+    <div>
+      <h1>{{ tablero }}</h1>
+      <p>{{ hechas }} de {{ total }} {{ 'tarea terminada' if total == 1 else 'tareas terminadas' }}{% if actualizado %} · Actualizado el {{ actualizado }}{% endif %}</p>
+    </div>
+    <div class="avance" role="img" aria-label="Avance: {{ avance }}%"><i><u style="width:{{ avance }}%"></u></i><b>{{ avance }}%</b></div>
+  </header>
+  <main tabindex="0" aria-label="Columnas del tablero">
+    {% for columna in columnas %}
+    <section>
+      <h2>{{ columna.titulo }} <span>{{ columna.tarjetas|length }}</span></h2>
+      {% for t in columna.tarjetas %}
+      <article{% if t.hecha %} class="hecha"{% endif %}>
+        {% if t.etiquetas %}<p class="etiquetas">{% for e in t.etiquetas %}<span>{{ e }}</span>{% endfor %}</p>{% endif %}
+        <h3>{{ t.titulo }}</h3>
+        {% if t.texto %}<p class="texto">{{ t.texto }}</p>{% endif %}
+        {% if t.puntos or t.vence or t.hecha %}
+        <p class="pie">
+          {% if t.hecha %}<span class="lista">Terminada</span>{% elif t.vence %}<span{% if t.atrasada %} class="atrasada"{% endif %}>{{ 'Venció' if t.atrasada else 'Vence' }} el {{ t.vence }}</span>{% endif %}
+          {% if t.puntos %}<span>{{ t.listos }} de {{ t.puntos }} pasos</span>{% endif %}
+        </p>
+        {% endif %}
+      </article>
+      {% else %}
+      <p class="vacia">Sin tareas</p>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </main>
+  <footer>Vista de solo lectura hecha con <a href="/">Focux</a></footer>
+</body>
+{% endif %}
+</html>

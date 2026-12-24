@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>{{ titulo }}</title>
+  <style>
+    @media (max-width: 600px) {
+      .hoja { padding: 0 !important; }
+      .cuadro { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+      .interior { padding-left: 24px !important; padding-right: 24px !important; }
+      .boton a { display: block !important; }
+      .boton table { width: 100% !important; }
+    }
+  </style>
+</head>
+{# Tablas y estilos en línea: es lo único que Gmail y Outlook muestran igual. #}
+<body style="margin:0;padding:0;background:#f4f5f7;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{{ parrafos[0][:140] }}{{ '&#8199;&#847; '|safe * 60 }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7">
+<tr><td class="hoja" align="center" style="padding:32px 12px">
+  <table role="presentation" class="cuadro" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;font-family:Inter,'Segoe UI',Arial,Helvetica,sans-serif;color:#1f2937">
+    <tr><td class="interior" style="padding:26px 40px 22px;border-bottom:1px solid #e5e7eb">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding-right:12px"><a href="{{ sitio }}" style="text-decoration:none"><img src="{{ logo }}" width="44" height="44" alt="" style="display:block;border:0;width:44px;height:44px;object-fit:contain"></a></td>
+        <td style="font-size:22px;line-height:28px;font-weight:700"><a href="{{ sitio }}" style="color:#1f2937;text-decoration:none">Focux</a></td>
+      </tr></table>
+    </td></tr>
+    <tr><td class="interior" style="padding:34px 40px 8px">
+      <h1 style="margin:0 0 18px;font-size:24px;line-height:32px;font-weight:700;color:#1f2937">{{ titulo }}</h1>
+      {% for p in parrafos %}
+      <p style="margin:0 0 16px;font-size:16px;line-height:25px;color:#374151">{% for linea in p.split('\n') %}{{ linea }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+      {% endfor %}
+    </td></tr>
+    {% if boton %}
+    <tr><td class="interior boton" style="padding:10px 40px 14px">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="#c2410c" style="border-radius:9px"><a href="{{ boton[1] }}" style="display:inline-block;padding:14px 28px;font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">{{ boton[0] }}</a></td>
+      </tr></table>
+    </td></tr>
+    {% endif %}
+    {% if nota %}
+    <tr><td class="interior" style="padding:12px 40px 6px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding:14px 16px;border-radius:9px;background:#fff7ed;font-size:14px;line-height:21px;color:#7c2d12">{{ nota }}</td>
+      </tr></table>
+    </td></tr>
+    {% endif %}
+    {% if boton and mostrar_enlace %}
+    <tr><td class="interior" style="padding:14px 40px 0;font-size:13px;line-height:20px;color:#64748b">
+      Si el botón no abre, copia esta dirección en tu navegador:<br>
+      <a href="{{ boton[1] }}" style="color:#c2410c;word-break:break-all">{{ boton[1] }}</a>
+    </td></tr>
+    {% endif %}
+    <tr><td style="height:32px;line-height:32px;font-size:0">&nbsp;</td></tr>
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:Inter,'Segoe UI',Arial,Helvetica,sans-serif">
+    <tr><td class="interior" style="padding:20px 40px 28px;font-size:13px;line-height:20px;color:#64748b">
+      {{ motivo }}<br>&copy; {{ anio }} Focux
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

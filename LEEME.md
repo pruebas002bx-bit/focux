@@ -17,9 +17,23 @@ Necesitas tener instalados Python y Git en el computador.
 | `GEMINI_API_KEY` | Opcional. Respaldo cuando se agota el límite de Groq. |
 | `ADMIN_PASSWORD` | Contraseña del panel de administración. |
 | `SECRET_KEY` | Recomendada. Un texto largo y aleatorio que firma las sesiones. |
+| `BREVO_API_KEY` | Opcional. Envía los correos: confirmación de cuenta, cambio de contraseña, recordatorios y avisos. |
+| `CORREO_REMITENTE` | Opcional. El correo que aparece como remitente. Tiene que estar verificado en Brevo. |
+| `URL_PUBLICA` | Opcional. Solo si usas un dominio propio, por ejemplo `https://focux.co`. |
 | `TELEGRAM_BOT_TOKEN` | Opcional. Avisos por Telegram. |
 | `TELEGRAM_TEST_CHAT_ID` | Opcional. Chat para la prueba de Telegram. |
 | `IA_MAX_DIARIO` | Opcional. Usos de IA por usuario al día (40 si no se indica). |
+
+## Activar los correos
+
+1. Crea una cuenta gratuita en https://www.brevo.com (300 correos al día).
+2. En «Senders» agrega y verifica el correo que será el remitente.
+3. En «SMTP & API» crea una clave de API. Es `BREVO_API_KEY`.
+4. En «Security», «Authorized IPs», desactiva el bloqueo de direcciones desconocidas para las claves de API: las de Render cambian.
+5. Agrega `BREVO_API_KEY` y `CORREO_REMITENTE` en Render y espera a que reinicie.
+6. En el panel de administración, entra a Configuración y envía una prueba.
+
+Sin estas variables todo lo demás funciona, y las cuentas nuevas entran sin confirmar el correo.
 
 ## Archivos
 
@@ -30,7 +44,14 @@ Necesitas tener instalados Python y Git en el computador.
 - `planes.py`: plus de IA, con las versiones y los cupos de tableros y asistentes de cada cuenta.
 - `seguridad.py`: sesiones, contraseñas y límites de uso.
 - `db.py`: conexiones a la base de datos.
-- `avisos.py`: notificaciones.
+- `avisos.py`: notificaciones, Telegram y correos. El diseño de los correos está en `templates/correo.html`.
+- `cuenta.py`: recuperar la contraseña, confirmar el correo y elegir los avisos.
+- `cambios.py`: lo que pasa al guardar un tablero (papelera, menciones, repeticiones, dependencias y automatizaciones).
+- `programadas.py`: recordatorios de cada mañana, resumen de los lunes y limpieza de la papelera.
+- `herramientas.py`: Mi trabajo, papelera, calendario, importación, enlace de solo lectura y ayudas de IA.
+- `importar.py`: lectura de archivos de Trello, Excel y CSV.
+- `resumen.py`: datos y texto del resumen semanal.
+- `static/herramientas.js`: las ventanas de esas funciones en el tablero.
 - `mantenimiento.py`: estado de la base, limpieza de cuentas y señal de actividad.
 - `static/focux.css`: colores de la marca. `portada.css`, `tablero.css`, `admin.css` y `planes.css` ajustan cada zona.
 

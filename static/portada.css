@@ -202,3 +202,10 @@ html { scroll-behavior: smooth; }
     .p-incluye { padding: 8px 20px; }
     .portada .modal .modal-content { padding: 26px 22px; }
 }
+
+/* Recuperar la contraseña */
+#login-form[hidden], #recuperar-form[hidden] { display: none; }
+#login-status:empty, #recuperar-status:empty { display: none; }
+.p-olvido { text-align: center; }
+.p-olvido button { color: var(--fx-naranja-3); font-size: .9375rem; font-weight: 600; }
+.p-olvido button:hover { text-decoration: underline; }

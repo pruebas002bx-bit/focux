@@ -10,11 +10,15 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from xml.etree import ElementTree
 
+import gevent
 from flask import Blueprint, Response, jsonify, request, session
 
+import cambios
 import ia
 import mantenimiento
-from avisos import crear_notificaciones, enviar_telegram
+from avisos import (
+    avisar_cambio_de_clave, correo_activo, crear_notificaciones, entregar_avisos, enviar_correo, enviar_telegram,
+)
 from db import get_db_connection
 from seguridad import (
     cifrar, esta_cifrada, excede_limite, limitar_ia, normalizar, password_admin_correcta, password_correcta,
@@ -77,6 +81,23 @@ def avisar_cuentas(emails, evento):
     """Avisa en vivo a las cuentas que tengan FOCUX abierto."""
     for email in emails:
         _socketio.emit(evento, room=email)
+
+
+def enviar_consecuencias(board_id, resultado):
+    """Después de guardar: avisa en vivo a todos y envía en segundo plano los avisos y correos."""
+    if resultado.para_otros:
+        _socketio.emit(
+            "board_changes", {"board_id": board_id, "autor": resultado.autor, "cambios": resultado.para_otros}, room=str(board_id))
+    if resultado.avisos:
+        gevent.spawn(entregar_avisos, _socketio, resultado.avisos)
+    for para, titulo, texto in resultado.correos:
+        if not excede_limite(f"correo-tablero:{board_id}", cambios.MAX_CORREOS_POR_TABLERO, 86400):
+            gevent.spawn(enviar_correo, para, titulo, texto, responder_a=resultado.autor)
+
+
+def en_segundo_plano(avisos):
+    if avisos:
+        gevent.spawn(entregar_avisos, _socketio, avisos)
 
 
 def ahora():
@@ -144,6 +165,7 @@ def cambiar_password():
         if not fila or not password_correcta(fila["password"], datos.get("current_password")):
             raise Fallo("La contraseña actual no es correcta.", 403)
         cur.execute("UPDATE users SET password = %s WHERE email = %s", (cifrar(nueva), session["email"]))
+    gevent.spawn(avisar_cambio_de_clave, session["email"])
     return jsonify(success=True, message="Contraseña actualizada.")
 
 
@@ -157,7 +179,7 @@ def estado_ia_admin():
     return jsonify(
         success=True, ia=ia.estado(), base=mantenimiento.estado_de_la_base(),
         password_admin_propia=bool(os.getenv("ADMIN_PASSWORD")),
-        telegram=bool(os.getenv("TELEGRAM_BOT_TOKEN")),
+        telegram=bool(os.getenv("TELEGRAM_BOT_TOKEN")), correo=correo_activo(),
     )
 
 
@@ -181,10 +203,8 @@ def guardar_al_salir(board_id):
         raise Fallo("Tablero no válido.")
     with cursor_db() as cur:
         exigir_acceso(cur, board_id, editar=True)
-        cur.execute(
-            "UPDATE boards SET board_data = %s, updated_date = %s WHERE id = %s",
-            (json.dumps(datos), ahora(), board_id),
-        )
+        resultado = cambios.guardar_tablero(cur, board_id, session["email"], datos)
+    enviar_consecuencias(board_id, resultado)
     return jsonify(success=True)
 
 
@@ -222,7 +242,7 @@ def compartir_desde_excel(board_id):
     if not emails:
         raise Fallo("No se encontraron correos en el archivo.")
     with cursor_db() as cur:
-        cur.execute("SELECT owner_email FROM boards WHERE id = %s", (board_id,))
+        cur.execute("SELECT owner_email FROM boards WHERE id = %s AND borrado_en IS NULL", (board_id,))
         fila = cur.fetchone()
         if not fila or fila["owner_email"] != session["email"]:
             raise Fallo("Solo el propietario puede compartir.", 403)

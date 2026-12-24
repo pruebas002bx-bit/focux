@@ -16,7 +16,10 @@ ADMIN_HASH_ANTERIOR = "scrypt:32768:8:1$deyiXoe6o23fAPr8$ba4f54081fd3b322867ef2d
 RUTAS_PUBLICAS = {
     "/", "/index.html", "/Index.html", "/Tablero.html", "/health", "/login", "/register", "/logout",
     "/focux_messages", "/admin/available-databases", "/admin/login",
+    "/cuenta/recuperar", "/cuenta/restablecer", "/cuenta/confirmar", "/cuenta/reenviar",
 }
+# Llevan una clave secreta en la dirección.
+PREFIJOS_PUBLICOS = ("/static/", "/ver/", "/calendario/")
 RUTAS_ADMIN = {"/telegram/stats", "/telegram/test-message", "/telegram/notify-advanced"}
 MAX_IA_DIARIO = int(os.getenv("IA_MAX_DIARIO", "40"))
 CAMPOS_IDENTIDAD = ("email", "me", "user_email", "sharer_email", "owner_email", "remover_by_email")
@@ -101,7 +104,7 @@ def _identidades_reclamadas():
 
 def _verificar_acceso():
     ruta = request.path
-    if request.method == "OPTIONS" or ruta in RUTAS_PUBLICAS or ruta.startswith("/static/"):
+    if request.method == "OPTIONS" or ruta in RUTAS_PUBLICAS or ruta.startswith(PREFIJOS_PUBLICOS):
         return None
 
     if ruta.startswith("/admin/") or ruta in RUTAS_ADMIN:

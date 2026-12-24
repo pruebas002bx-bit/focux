@@ -9,11 +9,10 @@ import re
 from datetime import date
 
 import ia
+from cambios import MAX_COLUMNAS, MAX_TARJETAS
 
 MAX_TABLERO = 5000   # caracteres del tablero que se envían; el plan gratuito limita el tamaño
 MAX_ACCIONES = 20
-MAX_COLUMNAS = 10    # límites con los que se guarda un tablero
-MAX_TARJETAS = 100
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 LECTURA = """Tienes acceso al tablero de FOCUX que la persona tiene abierto. Lo ves actualizado en cada mensaje, aunque antes hayas dicho que no.
@@ -94,6 +93,8 @@ def describir(nombre, datos):
                     partes.append("completada")
                 if t.get("startDate"):
                     partes.append(f"{t['startDate']} a {t.get('endDate') or t['startDate']}")
+                if t.get("prioridad"):
+                    partes.append(f"prioridad {_texto(t['prioridad'], 10)}")
                 if _etiquetas(t):
                     partes.append("etiquetas: " + ", ".join(_etiquetas(t)))
                 puntos = [p for p in t.get("checklist") or [] if isinstance(p, dict)]

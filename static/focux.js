@@ -22,6 +22,20 @@ function escaparHTML(texto) {
   return String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/* HTML escrito por otras personas: deja solo formato sencillo y enlaces. */
+function limpiarHTML(html, permitidas = ['DIV', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'DEL', 'H1', 'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'CODE', 'A', 'SPAN']) {
+  const limpiar = nodo => [...nodo.childNodes].map(n => {
+    if (n.nodeType === Node.TEXT_NODE) return escaparHTML(n.data);
+    if (n.nodeType !== Node.ELEMENT_NODE || ['SCRIPT', 'STYLE', 'TEMPLATE'].includes(n.nodeName)) return '';
+    const dentro = limpiar(n), etiqueta = n.nodeName;
+    if (!permitidas.includes(etiqueta)) return dentro;
+    if (etiqueta === 'BR') return '<br>';
+    if (etiqueta === 'A') return /^(https?:|mailto:)/i.test(n.getAttribute('href') || '') ? `<a href="${escaparHTML(n.getAttribute('href'))}" target="_blank" rel="noopener noreferrer">${dentro}</a>` : dentro;
+    return `<${etiqueta.toLowerCase()}>${dentro}</${etiqueta.toLowerCase()}>`;
+  }).join('');
+  return limpiar(new DOMParser().parseFromString(String(html ?? ''), 'text/html').body);
+}
+
 function inicialesDe(nombre) {
   const partes = String(nombre || '').trim().split('@')[0].split(/[\s._-]+/).filter(Boolean);
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();

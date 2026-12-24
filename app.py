@@ -27,11 +27,16 @@ load_dotenv()
 sys.stdout.reconfigure(line_buffering=True)
 
 import ia
+import cambios
+import cuenta
+import herramientas  # noqa: F401  (agrega sus rutas a rutas_extra)
 import mantenimiento
 import planes
+import programadas
 import rutas_extra
 import seguridad
 import tablero_ia
+import avisos
 from avisos import crear_notificaciones, enviar_telegram
 from db import get_db_connection
 
@@ -248,6 +253,28 @@ def migrate_database():
         "CREATE INDEX IF NOT EXISTS idx_notes_board ON notes (board_id);",
         "CREATE INDEX IF NOT EXISTS idx_user_notif ON user_notifications (user_email, viewed_at);",
         *planes.MIGRACIONES,
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS avisos JSONB;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS correo_pendiente BOOLEAN NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS calendario_clave TEXT;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS enlace_publico TEXT;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS borrado_en TIMESTAMPTZ;",
+        "ALTER TABLE boards ADD COLUMN IF NOT EXISTS colaboradores_previos JSONB;",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_boards_enlace ON boards (enlace_publico);",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_calendario ON users (calendario_clave);",
+        """CREATE TABLE IF NOT EXISTS papelera (
+            id SERIAL PRIMARY KEY, board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+            card JSONB NOT NULL, titulo TEXT, borrado_por TEXT, borrado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+        );""",
+        "CREATE INDEX IF NOT EXISTS idx_papelera_board ON papelera (board_id);",
+        """CREATE TABLE IF NOT EXISTS actividad (
+            id SERIAL PRIMARY KEY, board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+            card_id TEXT, titulo TEXT, tipo TEXT, autor TEXT, fecha TIMESTAMPTZ NOT NULL DEFAULT now()
+        );""",
+        "CREATE INDEX IF NOT EXISTS idx_actividad_board ON actividad (board_id, fecha);",
+        """CREATE TABLE IF NOT EXISTS enlaces_correo (
+            huella TEXT PRIMARY KEY, email TEXT NOT NULL, tipo TEXT NOT NULL, vence TIMESTAMPTZ NOT NULL
+        );""",
+        "CREATE TABLE IF NOT EXISTS envios (clave TEXT PRIMARY KEY, fecha TIMESTAMPTZ NOT NULL DEFAULT now());",
     ]
     conn = None
     try:
@@ -401,7 +428,8 @@ def register():
         cursor.execute("INSERT INTO collaborators (board_id, user_email, permission_level) VALUES (%s, %s, %s)", (board_id, email, 'editor'))
         
         conn.commit()
-        return jsonify(success=True, message="Registro exitoso"), 201
+        confirmar = cuenta.pedir_confirmacion(email, first_name)
+        return jsonify(success=True, message="Registro exitoso", confirmar=confirmar), 201
     except psycopg2.errors.UniqueViolation as e:
         conn.rollback()
         if 'email' in str(e) or 'correo' in str(e):
@@ -476,6 +504,9 @@ def login():
         if user['access_expires_on'] and user['access_expires_on'][:10] < hoy:
             return jsonify(success=False, message="Tu acceso venció. Contacta al administrador para renovarlo."), 403
 
+        if user['correo_pendiente'] and avisos.correo_activo():
+            return jsonify(success=False, confirmar=True, message="Confirma tu correo para entrar. Te enviamos un enlace."), 403
+
         cursor.execute("UPDATE users SET last_login = %s WHERE id = %s", (datetime.now(timezone.utc).isoformat(), user['id']))
         if not seguridad.esta_cifrada(user['password']):
             # Las contraseñas antiguas se cifran la primera vez que su dueño ingresa.
@@ -485,7 +516,7 @@ def login():
         session['email'] = email
         session.permanent = True
         first_login = not user['last_login']
-        safe_user = {k: v for k, v in dict(user).items() if k != 'password'}
+        safe_user = {k: v for k, v in dict(user).items() if k not in ('password', 'calendario_clave')}
         return jsonify(success=True, message="Login exitoso", user=safe_user, first_login=first_login)
     except Exception as e:
         print(f"🚨 ERROR en /login: {e}")
@@ -518,7 +549,7 @@ def share_board(board_id):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT owner_email FROM boards WHERE id = %s", (board_id,))
+        cursor.execute("SELECT owner_email FROM boards WHERE id = %s AND borrado_en IS NULL", (board_id,))
         board = cursor.fetchone()
         if not board or board['owner_email'] != sharer_email:
             return jsonify(success=False, message="Solo el propietario puede compartir."), 403
@@ -562,7 +593,7 @@ def update_collaborator_permission(board_id):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT owner_email FROM boards WHERE id = %s", (board_id,))
+        cursor.execute("SELECT owner_email FROM boards WHERE id = %s AND borrado_en IS NULL", (board_id,))
         board = cursor.fetchone()
         if not board or board['owner_email'] != owner_email:
             return jsonify(success=False, message="Solo el propietario puede cambiar permisos."), 403
@@ -607,7 +638,7 @@ def remove_collaborator(board_id):
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        cursor.execute("SELECT owner_email FROM boards WHERE id = %s", (board_id,))
+        cursor.execute("SELECT owner_email FROM boards WHERE id = %s AND borrado_en IS NULL", (board_id,))
         board = cursor.fetchone()
         if not board or board['owner_email'] != remover_by_email:
             return jsonify(success=False, message="Solo el propietario puede quitar acceso."), 403
@@ -1015,8 +1046,8 @@ def get_boards():
             else:
                 board['data'] = {"columns": [], "cards": []} # Fallback si es None
 
-            if 'board_data' in board:
-                del board['board_data']
+            for campo in ('board_data', 'enlace_publico', 'colaboradores_previos', 'borrado_en'):
+                board.pop(campo, None)
 
         return jsonify(success=True, boards=user_boards)
         
@@ -1044,7 +1075,7 @@ def create_board():
         cursor = conn.cursor()
         
         # --- VERIFICACIÓN DE NOMBRE DUPLICADO ---
-        cursor.execute("SELECT 1 FROM boards WHERE owner_email = %s AND LOWER(name) = LOWER(%s)", (email, board_name))
+        cursor.execute("SELECT 1 FROM boards WHERE owner_email = %s AND borrado_en IS NULL AND LOWER(name) = LOWER(%s)", (email, board_name))
         if cursor.fetchone():
             return jsonify(success=False, message="DUPLICATE_NAME"), 409
         # ----------------------------------------
@@ -1230,7 +1261,7 @@ def get_user_details_from_db():
                     u.manager_id as source_db,
                     COUNT(b.id) as boards_count
                 FROM users u
-                LEFT JOIN boards b ON u.email = b.owner_email
+                LEFT JOIN boards b ON u.email = b.owner_email AND b.borrado_en IS NULL
                 GROUP BY u.id
                 ORDER BY u.registration_date DESC
             """)
@@ -1272,7 +1303,7 @@ def get_dashboard_data():
                                 THEN jsonb_array_length(b.board_data->'cards') ELSE 0 END AS cards_count,
                            (SELECT COUNT(*) FROM collaborators c
                             WHERE c.board_id = b.id AND c.user_email <> b.owner_email) AS shared_count
-                    FROM boards b
+                    FROM boards b WHERE b.borrado_en IS NULL
                     ORDER BY b.created_date DESC
                 """)
                 boards = [dict(row) for row in cur.fetchall()]
@@ -1991,6 +2022,10 @@ def delete_card(board_id, card_id):
 
         board_data = board['board_data']
         
+        for card in board_data.get('cards', []):
+            if card.get('id') == card_id:
+                cambios.a_la_papelera(cursor, board_id, card, email)
+
         # 3. Filtrar la tarjeta para eliminarla de la lista
         initial_card_count = len(board_data.get('cards', []))
         board_data['cards'] = [card for card in board_data.get('cards', []) if card.get('id') != card_id]
@@ -2032,7 +2067,7 @@ def delete_board(board_id):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT owner_email FROM boards WHERE id = %s", (board_id,))
+        cursor.execute("SELECT owner_email FROM boards WHERE id = %s AND borrado_en IS NULL", (board_id,))
         board = cursor.fetchone()
 
         if not board:
@@ -2041,9 +2076,17 @@ def delete_board(board_id):
         if board['owner_email'] != email:
             return jsonify(success=False, message="Solo el propietario puede eliminar el tablero."), 403
 
-        cursor.execute("DELETE FROM boards WHERE id = %s", (board_id,))
+        # Va a la papelera: sin colaboradores nadie lo ve, y se guardan para poder recuperarlo.
+        cursor.execute("""
+            UPDATE boards SET borrado_en = now(), enlace_publico = NULL, colaboradores_previos = (
+                SELECT json_agg(json_build_object('email', user_email, 'permiso', permission_level))
+                FROM collaborators WHERE board_id = %s
+            ) WHERE id = %s
+        """, (board_id, board_id))
+        cursor.execute("DELETE FROM collaborators WHERE board_id = %s", (board_id,))
         conn.commit()
-        
+        socketio.emit('board_deleted', {'board_id': board_id}, room=str(board_id))
+
         return jsonify(success=True, message="Tablero eliminado")
     except Exception as e:
         if conn: conn.rollback()
@@ -2168,8 +2211,8 @@ def get_single_board(board_id):
         # Formateo final para el frontend
         board_to_send['shared_with'] = board_to_send.get('shared_with') or []
         board_to_send['data'] = board_to_send.get('board_data') or {}
-        if 'board_data' in board_to_send:
-            del board_to_send['board_data']
+        for campo in ('board_data', 'enlace_publico', 'colaboradores_previos', 'borrado_en'):
+            board_to_send.pop(campo, None)
         
         return jsonify(success=True, board=board_to_send)
         
@@ -2187,7 +2230,7 @@ def update_board(board_id):
     email = data.get('email', '').lower().strip()
     board_data = data.get('boardData')
     
-    if not email or board_data is None:
+    if not email or not isinstance(board_data, dict):
         return jsonify(success=False, message="Email y boardData son requeridos"), 400
 
     conn = None
@@ -2200,12 +2243,9 @@ def update_board(board_id):
         if not permission or permission['permission_level'] != 'editor':
             return jsonify(success=False, message="Permiso de editor requerido."), 403
 
-        now = datetime.now(timezone.utc).isoformat()
-        cursor.execute(
-            "UPDATE boards SET board_data = %s, updated_date = %s WHERE id = %s",
-            (json.dumps(board_data), now, board_id)
-        )
+        resultado = cambios.guardar_tablero(cursor, board_id, email, board_data)
         conn.commit()
+        rutas_extra.enviar_consecuencias(board_id, resultado)
         
         # --- INICIO DE LA CORRECCIÓN CLAVE ---
         # Después de guardar, enviamos una notificación a todos en la "sala" del tablero.
@@ -2213,12 +2253,11 @@ def update_board(board_id):
         # ignorar la actualización si la hizo el mismo usuario, evitando parpadeos.
         socketio.emit('board_was_updated', {
             'board_id': board_id, 
-            'boardData': board_data,
             'email': email
         }, room=str(board_id))
         # --- FIN DE LA CORRECCIÓN CLAVE ---
         
-        return jsonify(success=True, message="Tablero actualizado")
+        return jsonify(success=True, message="Tablero actualizado", cambios=resultado.eventos)
 
     except Exception as e:
         if conn: conn.rollback()
@@ -2350,6 +2389,7 @@ try:
     print("🔄 Ejecutando migraciones de base de datos...")
     migrate_database()
     mantenimiento.mantener_despierto()
+    programadas.iniciar(socketio)
     # ---------------------
 
 except Exception as e:

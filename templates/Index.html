@@ -232,10 +232,22 @@
                     <label for="login-manager-id" class="block text-sm font-medium text-gray-700">Base de Datos</label>
                     <select id="login-manager-id" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"></select>
                 </div>
-                <p id="login-status" class="text-sm text-center font-medium h-4"></p>
+                <p id="login-status" class="text-sm text-center font-medium" role="status"></p>
                 <button type="submit" class="w-full cta-button bg-orange-600 text-white font-bold py-3 px-6 rounded-lg shadow-md">
                     Ingresar
                 </button>
+                <p class="p-olvido"><button type="button" id="olvide-clave">¿Olvidaste tu contraseña?</button></p>
+            </form>
+
+            <form id="recuperar-form" class="space-y-4" hidden>
+                <p class="text-gray-600">Escribe el correo de tu cuenta y te enviamos un enlace para elegir una contraseña nueva.</p>
+                <div>
+                    <label for="recuperar-correo" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="recuperar-correo" required autocomplete="email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                </div>
+                <p id="recuperar-status" class="text-sm text-center font-medium" role="status"></p>
+                <button type="submit" class="w-full cta-button bg-orange-600 text-white font-bold py-3 px-6 rounded-lg shadow-md">Enviar enlace</button>
+                <p class="p-olvido"><button type="button" id="volver-a-ingresar">Volver a ingresar</button></p>
             </form>
 
 
@@ -565,6 +577,57 @@
         });
 
 
+        // Recuperar la contraseña y confirmar el correo
+        const loginForm = document.getElementById('login-form');
+        const recuperarForm = document.getElementById('recuperar-form');
+        const loginStatus = document.getElementById('login-status');
+        const decir = (el, texto, bien) => { el.textContent = texto; el.className = `text-sm text-center font-medium ${bien ? 'text-green-600' : 'text-red-600'}`; };
+
+        async function enviarCuenta(ruta, datos) {
+            try {
+                const r = await fetch(`${API_BASE_URL}${ruta}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+                return await r.json();
+            } catch {
+                return { success: false, message: 'El servidor no respondió. Inténtalo en un minuto.' };
+            }
+        }
+
+        function verRecuperar(si) {
+            loginForm.hidden = si;
+            recuperarForm.hidden = !si;
+            decir(document.getElementById('recuperar-status'), '');
+            if (si) document.getElementById('recuperar-correo').value = document.getElementById('login-email').value;
+            document.getElementById(si ? 'recuperar-correo' : 'login-email').focus();
+        }
+        document.getElementById('olvide-clave').addEventListener('click', () => verRecuperar(true));
+        document.getElementById('volver-a-ingresar').addEventListener('click', () => verRecuperar(false));
+
+        recuperarForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const boton = recuperarForm.querySelector('[type="submit"]');
+            boton.disabled = true;
+            const r = await enviarCuenta('/cuenta/recuperar', { correo: document.getElementById('recuperar-correo').value });
+            decir(document.getElementById('recuperar-status'), r.message, r.success);
+            boton.disabled = false;
+        });
+
+        function pedirConfirmacion(correo) {
+            decir(loginStatus, 'Te enviamos un correo para confirmar tu cuenta. Ábrelo y toca el botón para poder entrar. ', true);
+            const otra = document.createElement('button');
+            Object.assign(otra, { type: 'button', className: 'underline', textContent: 'Enviarlo de nuevo' });
+            otra.addEventListener('click', async () => {
+                otra.disabled = true;
+                const r = await enviarCuenta('/cuenta/reenviar', { correo });
+                decir(loginStatus, r.message, r.success);
+            });
+            loginStatus.append(otra);
+        }
+
+        if (new URLSearchParams(location.search).get('clave') === 'lista') {
+            showModal(loginModal);
+            decir(loginStatus, 'Tu contraseña cambió. Ya puedes ingresar.', true);
+        }
+
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const statusEl = document.getElementById('login-status');
@@ -589,9 +652,10 @@
                     statusEl.className = 'text-sm text-center font-medium h-4 text-green-600';
                     localStorage.setItem('user', JSON.stringify(data.user));
                     window.location.href = data.first_login ? '/Tablero.html?firstLogin=true' : '/Tablero.html';
+                } else if (data.confirmar) {
+                    pedirConfirmacion(payload.email);
                 } else {
-                    statusEl.textContent = `Error: ${data.message}`;
-                    statusEl.className = 'text-sm text-center font-medium h-4 text-red-600';
+                    decir(statusEl, data.message);
                 }
             } catch (error) {
                 statusEl.textContent = 'Error de conexión.';
@@ -653,7 +717,7 @@
                 
                 if (data.success) {
                     progressBar.style.width = '100%';
-                    progressText.textContent = '¡Bienvenido a Focux!';
+                    progressText.textContent = data.confirmar ? 'Revisa tu correo para confirmar la cuenta' : '¡Bienvenido a Focux!';
                     statusEl.className = 'text-sm text-center font-medium h-4 text-green-600';
                     
                     setTimeout(() => {
@@ -661,6 +725,7 @@
                         // Guardamos el email para auto-rellenarlo en el login
                         localStorage.setItem('registeredEmail', payload.email); 
                         showModal(loginModal);
+                        if (data.confirmar) pedirConfirmacion(payload.email);
                     }, 1500);
                 } else {
                     const fallo = new Error(data.message);

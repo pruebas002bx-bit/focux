@@ -3168,6 +3168,7 @@
 <link rel="stylesheet" href="/static/focux.css">
 <link rel="stylesheet" href="/static/tablero.css">
 <script src="/static/focux.js"></script>
+<script src="/static/herramientas.js"></script>
 </head>
 <body class="h-screen flex flex-col bg-gray-100">
 
@@ -4724,6 +4725,16 @@
                         <div id="card-color-swatches-container" class="grid grid-cols-8 gap-2"></div>
                     </div>
 
+                    <div id="campos-extra">
+                        <div class="par">
+                            <div><label for="card-prioridad">Prioridad</label>
+                                <select id="card-prioridad"><option value="">Sin prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
+                            <div><label for="card-repetir">Se repite</label>
+                                <select id="card-repetir"><option value="">No se repite</option><option value="diaria">Cada día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Cada mes</option></select></div>
+                        </div>
+                        <div><span class="campo-titulo">Depende de</span><div data-depende></div></div>
+                    </div>
+
                     <div class="grid grid-cols-1 gap-4">
                         <div>
                             <div class="grid grid-cols-2 gap-4">
@@ -4743,6 +4754,8 @@
                                     Todo el día
                                 </label>
                             </div>
+
+                            <button type="button" id="card-a-google">Agregar a Google Calendar</button>
 
                             <div id="card-time-inputs" class="hidden grid grid-cols-2 gap-4 mt-3">
                                 <div>
@@ -4809,8 +4822,8 @@
                     <hr>
                     <div class="space-y-4">
                         <h4 class="text-md font-semibold text-gray-800">Actividad y Comentarios</h4>
-                        <div class="flex gap-2">
-                             <textarea id="new-comment-input" placeholder="Escribe un comentario..." rows="2" class="flex-grow px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-red-500 text-sm"></textarea>
+                        <div class="flex gap-2 caja-comentario">
+                             <textarea id="new-comment-input" placeholder="Escribe un comentario. Usa @ para mencionar a alguien." rows="2" class="flex-grow px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-orange-600 focus:border-red-500 text-sm"></textarea>
                         </div>
                         <div class="text-right">
                            <button type="button" id="add-comment-btn" class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-600 text-sm font-medium">Guardar Comentario</button>
@@ -5522,7 +5535,11 @@ document.addEventListener('DOMContentLoaded', () => {
             //    Esto le dice al servidor a dónde enviar los mensajes directos para este usuario.
             socket.emit('subscribe_to_personal_channel', { email: currentUser.email });
             // Tras una reconexión hay que volver a entrar a la sala del tablero abierto.
-            if (currentBoardId) socket.emit('join_board', { board_id: currentBoardId, email: currentUser.email });
+            if (currentBoardId) {
+                socket.emit('join_board', { board_id: currentBoardId, email: currentUser.email });
+                // Mientras no hubo conexión pudieron cambiar cosas.
+                if (!guardadoPendiente && addCardContent.classList.contains('translate-x-full')) loadBoardData(currentBoardId);
+            }
 
             // 2. Pide la lista de conversaciones de chat personal existentes.
             //    El servidor responderá con un evento 'global_chat_conversations' para poblar la lista.
@@ -5972,6 +5989,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+
+    // Funciones de static/herramientas.js: leen y cambian el tablero solo por aquí.
+    const herramientas = iniciarHerramientas({
+        usuario: () => currentUser,
+        tableroId: () => currentBoardId,
+        tablero: () => boardsData.find(b => b && b.id === currentBoardId),
+        tarjetas: () => cardDataStore,
+        columnas: () => columnsConfig,
+        opciones: () => boardOptions,
+        esEditor: () => Boolean(currentBoardId) && currentUserPermissionLevel === 'editor',
+        esDueno: () => boardsData.find(b => b && b.id === currentBoardId)?.owner_email?.toLowerCase() === currentUser.email.toLowerCase(),
+        guardar: () => saveBoardData(),
+        repintar: () => renderAllCards(),
+        abrirTablero: id => loadBoardData(id),
+        recargarTableros: () => recargarTableros(),
+        abrirTarjeta: id => cardDataStore.has(id) ? openCardDrawer(id) : herramientas.avisar('Esa tarjeta ya no está en el tablero.'),
+        crearTarjetas: tareas => crearTarjetasDeNotas(tareas),
+    });
+
+    // Vuelve a pedir la lista sin sacar a la persona del tablero que tiene abierto.
+    async function recargarTableros() {
+        const abierto = currentBoardId;
+        await loadUserBoards();
+        if (abierto && abierto !== currentBoardId && boardsData.some(b => b.id === abierto)) await loadBoardData(abierto);
+    }
+
+    async function crearTarjetasDeNotas(tareas) {
+        const respaldo = copiaDelTablero();
+        const base = Date.now();
+        const nuevas = tareas.map((t, i) => ({
+            id: `card-${base}${i}${Math.random().toString(36).slice(2, 8)}`, title: t.titulo,
+            description: t.descripcion ? `<div>${escaparHTML(t.descripcion)}</div>` : '', columnId: t.columna, order: base + i, color: 'bg-white',
+            tags: [], checklist: [], comments: [], assignedTo: t.persona ? [t.persona] : [], startDate: t.fecha || null, endDate: t.fecha || null,
+            allDay: true, startTime: '', endTime: '', isCompleted: false, prioridad: t.prioridad || null,
+        }));
+        nuevas.forEach(t => {
+            cardDataStore.set(t.id, t);
+            logActivity(t.id, '📝', 'creó esta tarjeta desde las notas de una reunión.');
+        });
+        if (!await guardarCambiosDeIA(respaldo, nuevas.map(card => ['card_created', { card }]))) return false;
+        nuevas.filter(t => t.assignedTo.length).forEach(t => socket.emit('card_assigned', {
+            board_id: currentBoardId, card_id: t.id, card_title: t.title, assignees: t.assignedTo,
+            assigner_name: `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim(),
+        }));
+        return true;
+    }
 
     // DOM REFERENCES (keeping all existing ones from original code)
     const boardContainer = document.getElementById('kanban-board-container');
@@ -6508,6 +6571,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <p>Ponle un nombre, elige una plantilla y empieza a organizar tus tareas.</p>
                 <button type="button">Crear tablero</button>
                 <button type="button" class="bienvenida-ia" data-plus-tablero hidden>Crear con IA</button>
+                <p class="enlaces"><button type="button" data-abrir-herramienta="importar">Importar de Trello o Excel</button><button type="button" data-abrir-herramienta="papelera">Papelera</button></p>
             </div>`;
         board.querySelector('button').addEventListener('click', showCreateBoardModal);
         pintarPlus();
@@ -8118,7 +8182,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     function sendBeaconSave() {
-        if (!currentBoardId) return;
+        if (!currentBoardId || currentUserPermissionLevel !== 'editor') return;
+        // Con el editor abierto puede haber texto que todavía no se ha guardado.
+        if (!addCardContent.classList.contains('translate-x-full') && addCardForm.elements.title.value) saveCardDataFromModal();
+        if (!guardadoPendiente) return;
 
         const boardData = cleanBoardDataForSaving();
         const payload = JSON.stringify({
@@ -8188,61 +8255,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    async function saveBoardData() {
-        if (!currentBoardId || isLoading) {
-            console.log("No se puede guardar: no hay tablero o está cargando.");
-            return;
-        }
+    // Los guardados salen uno por uno: así ninguno pisa a otro más nuevo ni termina en el tablero equivocado.
+    const porGuardar = new Map();   // tablero -> última versión que falta enviar
+    let colaDeGuardado = Promise.resolve(true);
+    let guardadoPendiente = false;
 
-        try {
-            setAutoSaveStatus('saving');
-
-            // --- INICIO DE LA CORRECCIÓN CLAVE ---
-            // La línea original era: boardsData.find(b => b.id === currentBoardId);
-            // Si un elemento 'b' en boardsData es inválido (undefined), 'b.id' falla.
-            // La corrección 'b && b.id' asegura que solo intentemos leer el 'id'
-            // de objetos de tablero que realmente existen, ignorando los corruptos.
-            const currentBoard = boardsData.find(b => b && b.id === currentBoardId);
-            // --- FIN DE LA CORRECCIÓN CLAVE ---
-
-            if (!currentBoard) {
-                console.error("No se encontró el tablero actual para guardar. Forzando recarga de datos.");
-                // Como medida de seguridad, si el tablero no se encuentra, intentamos recargar todo.
-                await loadUserBoards(); 
-                setAutoSaveStatus('error');
-                return;
-            }
-
-            const boardData = cleanBoardDataForSaving();
-
-            const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email: currentUser.email,
-                    boardData: boardData,
-                    boardName: currentBoard.name
-                })
-            });
-
-            const data = await response.json();
-
-            if (data.success) {
-                setAutoSaveStatus('saved');
-                return true;
-            } else {
-                console.error('Error saving board:', data.message);
-                setAutoSaveStatus('error');
-            }
-        } catch (error) {
-            console.error('Error saving board:', error);
-            setAutoSaveStatus('error');
-        }
+    function saveBoardData() {
+        if (!currentBoardId || isLoading || currentUserPermissionLevel !== 'editor') return Promise.resolve(false);
+        const boardId = currentBoardId;
+        porGuardar.set(boardId, JSON.stringify({ email: currentUser.email, boardData: cleanBoardDataForSaving() }));
+        guardadoPendiente = true;
+        setAutoSaveStatus('saving');
+        colaDeGuardado = colaDeGuardado.then(anterior => enviarGuardado(boardId, anterior));
+        return colaDeGuardado;
     }
 
-
+    async function enviarGuardado(boardId, anterior) {
+        const cuerpo = porGuardar.get(boardId);
+        if (!cuerpo) return anterior;   // ya salió en el envío anterior
+        porGuardar.delete(boardId);
+        try {
+            const response = await fetch(`${API_BASE_URL}/boards/${boardId}`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: cuerpo
+            });
+            const data = await response.json();
+            if (!data.success) throw new Error(data.message);
+            guardadoPendiente = porGuardar.size > 0;
+            if (boardId === currentBoardId) aplicarCambios(data.cambios);
+            setAutoSaveStatus(guardadoPendiente ? 'saving' : 'saved');
+            return true;
+        } catch (error) {
+            console.error('No se pudo guardar el tablero:', error);
+            setAutoSaveStatus('error');
+            return false;
+        }
+    }
 
 
     async function deleteBoard(boardId) {
@@ -8270,6 +8317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
 
     async function loadBoardData(boardId) {
+        await colaDeGuardado;
         isLoading = true;
         board.innerHTML = '';
         showMainLoader();
@@ -8288,10 +8336,11 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Llama a la nueva función centralizada para renderizar el tablero
             processAndRenderBoard(result.board);
+            updateBoardSelector();
 
         } catch (error) {
             console.error("Error cargando datos del tablero:", error);
-            board.innerHTML = `<div class="p-8 text-center text-xl text-red-400 backdrop-blur-sm bg-black/20 rounded-lg">Error al cargar el tablero: ${error.message}</div>`;
+            board.innerHTML = `<div class="p-8 text-center text-xl text-red-400 backdrop-blur-sm bg-black/20 rounded-lg">Error al cargar el tablero: ${escaparHTML(error.message)}</div>`;
             hideMainLoader();
             isLoading = false;
         }
@@ -8844,6 +8893,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     function cleanBoardDataForSaving() {
+        // De los comentarios se conservan todos los de las personas y los registros automáticos más recientes.
+        const comentarios = (lista = []) => {
+            const registros = new Set(lista.filter(c => c.isSystem).slice(-40));
+            return lista.filter(c => !c.isSystem || registros.has(c)).slice(-200);
+        };
         const activeCards = Array.from(cardDataStore.values()).filter(card => {
             if (!card.TimeBoxing) return true;
             if (card.TimeBoxing.completed) return false;
@@ -8856,8 +8910,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const boardData = {
-            columns: columnsConfig.slice(0, 10),
-            cards: activeCards.slice(0, 100),
+            columns: columnsConfig.slice(0, 20),
+            cards: activeCards.slice(0, 500),
             boardOptions: boardOptions,
             tagsConfig: TAGS_CONFIG
         };
@@ -8865,7 +8919,7 @@ document.addEventListener('DOMContentLoaded', () => {
         boardData.cards = boardData.cards.map(card => ({
             id: card.id,
             title: card.title?.substring(0, 200) || '',
-            description: card.description?.substring(0, 2000) || '',
+            description: card.description?.substring(0, 20000) || '',
             columnId: card.columnId,
             order: card.order,
             color: card.color,
@@ -8876,11 +8930,14 @@ document.addEventListener('DOMContentLoaded', () => {
             allDay: card.allDay,
             tags: (card.tags || []).slice(0, 10),
             checklist: (card.checklist || []).slice(0, 20),
-            comments: (card.comments || []).slice(0, 10),
+            comments: comentarios(card.comments),
             attachment: card.attachment,
             TimeBoxing: card.TimeBoxing,
             assignedTo: card.assignedTo || [],
             isCompleted: card.isCompleted || false,
+            prioridad: card.prioridad || null,
+            repetir: card.repetir || null,
+            bloqueadaPor: (card.bloqueadaPor || []).filter(id => cardDataStore.has(id)),
         }));
 
         return boardData;
@@ -9003,12 +9060,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         e.stopPropagation();
                         showConfirmDelete('board', boardData.id, boardData.name);
                     } else if (!e.target.closest('.board-category-tag')) {
-                        const selectedBoard = boardsData.find(b => b.id === boardData.id);
-                        if (selectedBoard) {
-                            processAndRenderBoard(selectedBoard);
-                            updateBoardSelector();
-                            boardDropdownMenu.classList.add('hidden');
-                        }
+                        boardDropdownMenu.classList.add('hidden');
+                        loadBoardData(boardData.id);
                     }
                 });
                 // --- FIN DE LA CORRECCIÓN CLAVE ---
@@ -9876,7 +9929,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `<span class="${colorClass}">${escaparHTML(tagText)}</span>`;
         }).join('')}</div>` : '';
 
-        const pie = [];
+        const pie = herramientas.marcas(task);
         if (task.startDate && !task.isCompleted) {
             const inicio = new Date(task.startDate + 'T00:00:00');
             const fin = task.endDate ? new Date(task.endDate + 'T00:00:00') : inicio;
@@ -10147,9 +10200,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const tablero = boardsData.find(b => b && b.id === currentBoardId);
         if (!franja || !tablero) return;
         const tarjetas = [...cardDataStore.values()];
-        const hechas = tarjetas.filter(t => t.isCompleted).length;
+        const hechas = tarjetas.filter(herramientas.terminada).length;
         const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-        const vencidas = tarjetas.filter(t => !t.isCompleted && t.startDate && new Date((t.endDate || t.startDate) + 'T00:00:00') < hoy).length;
+        const vencidas = tarjetas.filter(t => !herramientas.terminada(t) && t.startDate && new Date((t.endDate || t.startDate) + 'T00:00:00') < hoy).length;
         const avance = tarjetas.length ? Math.round(hechas / tarjetas.length * 100) : 0;
         const personas = (Array.isArray(tablero.shared_with) ? tablero.shared_with : []).filter(p => p && p.user_email);
         franja.innerHTML = `
@@ -10159,10 +10212,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${vencidas ? `<span class="resumen-vencidas"><b>${vencidas}</b> ${vencidas === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
                 <span class="resumen-avance"><i><u style="width:${avance}%"></u></i><b>${avance}%</b> completado</span>
             </div>
+            <div class="resumen-acciones">
             <div class="resumen-personas">
-                ${personas.slice(0, 4).map(p => avatarHTML(p.user_name || p.user_email)).join('')}
+                ${personas.slice(0, 4).map(p => avatarHTML(`${p.first_name || ''} ${p.last_name || ''}`.trim() || p.user_email)).join('')}
                 ${personas.length > 4 ? `<span class="fx-avatar resto">+${personas.length - 4}</span>` : ''}
+            </div>
+                <button type="button" data-mi-trabajo>Mi trabajo</button>
                 ${currentUserPermissionLevel === 'editor' ? '<button type="button" id="resumen-compartir">Compartir</button>' : ''}
+                <button type="button" data-mas-herramientas aria-haspopup="menu">Más<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             </div>`;
         franja.querySelector('#resumen-compartir')?.addEventListener('click', openShareModal);
     }
@@ -10611,7 +10668,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const date = new Date(dateStr + 'T00:00:00');
         dayViewTitle.textContent = date.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-        const tasksForDay = Array.from(cardDataStore.values()).filter(t => t.dueDate === dateStr);
+        const tasksForDay = Array.from(cardDataStore.values()).filter(t => (t.startDate || t.endDate) && (t.startDate || t.endDate) <= dateStr && dateStr <= (t.endDate || t.startDate));
         console.log(`[Modal Día] Tareas encontradas para este día:`, tasksForDay);
 
         const allDayTasks = tasksForDay.filter(t => t.allDay !== false);
@@ -11250,25 +11307,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Poblar título
         const titleContainer = document.getElementById('view-card-title-container');
-        titleContainer.innerHTML = `<h2 class="text-2xl font-bold text-gray-800">${task.title}</h2>`;
+        titleContainer.innerHTML = `<h2 class="text-2xl font-bold text-gray-800">${escaparHTML(task.title)}</h2>`;
 
         // Poblar adjunto
         const attachmentContainer = document.getElementById('view-card-attachment-container');
-        attachmentContainer.innerHTML = task.attachment ? `<img src="${task.attachment}" class="w-full rounded-lg shadow-md">` : '';
+        attachmentContainer.innerHTML = task.attachment ? `<img src="${escaparHTML(task.attachment)}" alt="" class="w-full rounded-lg shadow-md">` : '';
 
         // Poblar descripción
         const descriptionContainer = document.getElementById('view-card-description-container');
-        descriptionContainer.innerHTML = `<h4 class="text-sm font-semibold text-gray-600 mb-2">Descripción</h4><div class="prose prose-sm max-w-none trix-preview">${task.description || '<p class="text-gray-400">Sin descripción.</p>'}</div>`;
+        descriptionContainer.innerHTML = `<h4 class="text-sm font-semibold text-gray-600 mb-2">Descripción</h4><div class="prose prose-sm max-w-none trix-preview">${limpiarHTML(task.description) || '<p class="text-gray-400">Sin descripción.</p>'}</div>`;
 
         // Poblar fecha de vencimiento
         const dueDateContainer = document.getElementById('view-card-due-date-container');
-        dueDateContainer.innerHTML = `<h4 class="text-sm font-semibold text-gray-600 mb-2">Fecha de Vencimiento</h4><p>${task.dueDate ? new Date(task.dueDate + 'T00:00:00').toLocaleDateString("es-ES") : 'No establecida'}</p>`;
+        dueDateContainer.innerHTML = `<h4 class="text-sm font-semibold text-gray-600 mb-2">Fecha de Vencimiento</h4><p>${task.endDate || task.startDate ? new Date((task.endDate || task.startDate) + 'T00:00:00').toLocaleDateString("es-ES") : 'No establecida'}</p>`;
         
         // Poblar asignados
         const assigneesContainer = document.getElementById('view-card-assignees-container');
         let assigneesHtml = '<h4 class="text-sm font-semibold text-gray-600 mb-2">Asignado a</h4>';
         if (task.assignedTo && task.assignedTo.length > 0) {
-            assigneesHtml += `<div class="flex items-center space-x-2">${task.assignedTo.map(email => `<div class="assigned-avatar ${getUserColor(email).bg} ${getUserColor(email).text}" title="${email}">${email.substring(0, 2).toUpperCase()}</div>`).join('')}</div>`;
+            assigneesHtml += `<div class="flex items-center space-x-2">${task.assignedTo.map(email => `<div class="assigned-avatar ${getUserColor(email).bg} ${getUserColor(email).text}" title="${escaparHTML(email)}">${escaparHTML(email.substring(0, 2).toUpperCase())}</div>`).join('')}</div>`;
         } else {
             assigneesHtml += '<p class="text-gray-400">Nadie asignado.</p>';
         }
@@ -11278,7 +11335,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tagsContainer = document.getElementById('view-card-tags-container');
         let tagsHtml = '<h4 class="text-sm font-semibold text-gray-600 mb-2">Etiquetas</h4>';
         if (task.tags && task.tags.length > 0) {
-            tagsHtml += `<div class="flex flex-wrap gap-2">${task.tags.map(tag => `<span class="px-2 py-0.5 text-xs font-medium rounded-full ${TAGS_CONFIG[tag.text]?.color || 'bg-gray-200'}">${tag.text}</span>`).join('')}</div>`;
+            tagsHtml += `<div class="flex flex-wrap gap-2">${task.tags.map(tag => `<span class="px-2 py-0.5 text-xs font-medium rounded-full ${TAGS_CONFIG[tag.text]?.color || 'bg-gray-200'}">${escaparHTML(tag.text)}</span>`).join('')}</div>`;
         } else {
             tagsHtml += '<p class="text-gray-400">Sin etiquetas.</p>';
         }
@@ -11290,7 +11347,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (task.checklist && task.checklist.length > 0) {
             checklistHtml += '<ul class="space-y-2">';
             task.checklist.forEach(item => {
-                checklistHtml += `<li class="flex items-center"><input type="checkbox" class="h-4 w-4 rounded border-gray-300" ${item.completed ? 'checked' : ''} disabled><span class="ml-2 text-sm ${item.completed ? 'line-through text-gray-500' : ''}">${item.text}</span></li>`;
+                checklistHtml += `<li class="flex items-center"><input type="checkbox" class="h-4 w-4 rounded border-gray-300" ${item.completed ? 'checked' : ''} disabled><span class="ml-2 text-sm ${item.completed ? 'line-through text-gray-500' : ''}">${escaparHTML(item.text)}</span></li>`;
             });
             checklistHtml += '</ul>';
         } else {
@@ -11304,7 +11361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (task.comments && task.comments.length > 0) {
             commentsHtml += '<ul class="space-y-3">';
             task.comments.sort((a,b) => b.timestamp - a.timestamp).forEach(comment => {
-                commentsHtml += `<li class="p-3 bg-gray-50 rounded-md"><p class="text-sm text-gray-800">${comment.text}</p><p class="text-xs text-gray-400 mt-1">${new Date(comment.timestamp).toLocaleString()}</p></li>`;
+                commentsHtml += `<li class="p-3 bg-gray-50 rounded-md"><p class="text-sm text-gray-800">${comment.isSystem ? limpiarHTML(comment.text, ['STRONG', 'EM']) : herramientas.textoDeComentario(comment.text)}</p><p class="text-xs text-gray-400 mt-1">${new Date(comment.timestamp).toLocaleString()}</p></li>`;
             });
             commentsHtml += '</ul>';
         } else {
@@ -12711,6 +12768,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderAssigneesInDrawer(task); // Llama a la nueva función para mostrar los asignados.
             // =====> FIN DE LA CORRECCIÓN <=====
 
+            herramientas.abrirCampos(task);
             renderChecklist(task);
             renderComments(task);
             initializeTimeBoxingInModal(task);
@@ -13747,11 +13805,11 @@ document.addEventListener('DOMContentLoaded', () => {
         
         let message = '';
         if (type === 'card') {
-            message = '¿Está seguro que desea eliminar la tarjeta?';
+            message = '¿Eliminar esta tarjeta? Podrás recuperarla desde la papelera durante 30 días.';
         } else if (type === 'column') {
-            message = '¿Está seguro que desea eliminar la columna?';
+            message = columnsConfig.length > 1 ? '¿Eliminar esta columna? Sus tarjetas pasan a la primera columna.' : '¿Eliminar esta columna? Es la única: sus tarjetas irán a la papelera.';
         } else if (type === 'board') {
-            message = `¿Está seguro que desea eliminar el tablero "${name}"?`;
+            message = `¿Eliminar el tablero «${name}»? Podrás recuperarlo desde la papelera durante 30 días.`;
         }
         
         // Restaurar el estado original del modal (texto visible, botones visibles, sin loader)
@@ -13847,6 +13905,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     cardDataStore.delete(deleteTargetId);
                     updateColumnHeaders();
                     
+                    closeDrawer(addCardOverlay, addCardContent);
                     setTimeout(hideConfirmDelete, 200);
                 } else {
                     throw new Error(result.message);
@@ -13855,10 +13914,13 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (deleteTargetType === 'column') {
                 // Lógica de columnas (sin cambios mayores, solo la animación)
                 const columnIdToDelete = deleteTargetId;
-                const firstColumnId = columnsConfig[0].id;
+                const firstColumnId = columnsConfig.find(c => c.id !== columnIdToDelete)?.id;
 
                 cardDataStore.forEach(task => {
-                    if (task.columnId === columnIdToDelete) task.columnId = firstColumnId;
+                    if (task.columnId !== columnIdToDelete) return;
+                    // Si era la única columna, sus tarjetas pasan a la papelera al guardar.
+                    if (firstColumnId) task.columnId = firstColumnId;
+                    else cardDataStore.delete(task.id);
                 });
                 columnsConfig = columnsConfig.filter(c => c.id !== columnIdToDelete);
                 
@@ -13975,9 +14037,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Estilo para un registro de actividad del sistema
                 li.className = 'flex items-start gap-3 py-1.5';
                 li.innerHTML = `
-                    <div class="flex-shrink-0 w-5 h-5 flex items-center justify-center text-gray-500 mt-0.5" title="Actividad del sistema">${comment.icon || '🔹'}</div>
+                    <div class="flex-shrink-0 w-5 h-5 flex items-center justify-center text-gray-500 mt-0.5" title="Actividad del sistema">${escaparHTML(comment.icon || '🔹')}</div>
                     <div class="flex-grow text-xs text-gray-600">
-                        <p>${comment.text}</p>
+                        <p>${limpiarHTML(comment.text, ['STRONG', 'EM'])}</p>
                         <p class="text-gray-400">${dateStr}</p>
                     </div>
                 `;
@@ -13989,10 +14051,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 li.className = 'flex items-start gap-3 p-3 bg-gray-50 rounded-lg';
                 li.innerHTML = `
-                    <div class="flex-shrink-0 assigned-avatar ${userColor.bg} ${userColor.text}" title="${userFullName}">${userInitials}</div>
+                    <div class="flex-shrink-0 assigned-avatar ${userColor.bg} ${userColor.text}" title="${escaparHTML(userFullName)}">${escaparHTML(userInitials)}</div>
                     <div class="flex-grow">
-                        <p class="font-semibold text-sm text-gray-800">${userFullName}</p>
-                        <p class="text-sm text-gray-700 whitespace-pre-wrap">${comment.text}</p>
+                        <p class="font-semibold text-sm text-gray-800">${escaparHTML(userFullName)}</p>
+                        <p class="text-sm text-gray-700 whitespace-pre-wrap">${herramientas.textoDeComentario(comment.text)}</p>
                         <p class="text-xs text-gray-400 mt-1 text-right">${dateStr}</p>
                     </div>
                 `;
@@ -14145,6 +14207,7 @@ document.addEventListener('DOMContentLoaded', () => {
             task.comments.push({
                 id: 'comment-' + Date.now(),
                 text: text,
+                menciones: herramientas.mencionados(text),
                 timestamp: Date.now(),
                 user: `${currentUser.first_name} ${currentUser.last_name}`,
                 user_email: currentUser.email, // Guardar email para el color del avatar
@@ -15062,19 +15125,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Cambios que otra persona aplicó con un asistente
     socket.on('board_changes', (data) => {
-        if (data.board_id !== currentBoardId) return;
+        // Los cambios propios ya llegaron en la respuesta del guardado.
+        if (data.board_id !== currentBoardId || data.autor === currentUser.email) return;
+        aplicarCambios(data.cambios);
+    });
+
+    function aplicarCambios(cambios) {
+        if (!cambios?.length) return;
         const aplicar = {
             column_created: ({ new_column: c }) => { if (!columnsConfig.some(x => x.id === c.id)) columnsConfig.push(c); },
             column_updated: ({ updated_column: c }) => { columnsConfig = columnsConfig.map(x => x.id === c.id ? c : x); },
             column_deleted: ({ column_id: id }) => { columnsConfig = columnsConfig.filter(x => x.id !== id); },
-            card_created: ({ card }) => cardDataStore.set(card.id, card),
-            card_updated: ({ card }) => cardDataStore.set(card.id, { ...cardDataStore.get(card.id), ...card }),
             card_deleted: ({ card_id: id }) => cardDataStore.delete(id),
+            rules_updated: ({ automatizaciones }) => { boardOptions.automatizaciones = automatizaciones; },
         };
-        data.cambios.forEach(([tipo, datos]) => aplicar[tipo]?.(datos));
-        initializeBoard();
-        updateUIForPermissions(currentUserPermissionLevel);
-    });
+        // Se cambia el mismo objeto: el editor abierto lo está usando.
+        const poner = card => cardDataStore.has(card.id) ? Object.assign(cardDataStore.get(card.id), card) : cardDataStore.set(card.id, card);
+        aplicar.card_created = ({ card }) => poner(card);
+        aplicar.card_updated = ({ card }) => { if (cardDataStore.has(card.id)) poner(card); };
+        cambios.forEach(([tipo, datos]) => aplicar[tipo]?.(datos));
+        if (currentCardId && cambios.some(([, d]) => d.card?.id === currentCardId && d.card.comments)) renderComments(cardDataStore.get(currentCardId));
+        const pintar = () => { initializeBoard(); updateUIForPermissions(currentUserPermissionLevel); };
+        // Volver a dibujar durante un arrastre lo cancelaría.
+        if (draggedCard) document.addEventListener('dragend', () => setTimeout(pintar), { once: true });
+        else pintar();
+    }
 
     socket.on('card_created', (data) => {
         if (data.board_id !== currentBoardId) return;
@@ -15708,158 +15783,6 @@ function showMoveSuccessModal() {
 
 
 
-    confirmDeleteOk.addEventListener('click', async () => {
-        // 1. UI: Ocultar botones originales
-        const btnContainer = confirmDeleteModal.querySelector('.flex.justify-end');
-        if (btnContainer) btnContainer.classList.add('hidden');
-
-        // 2. Inyectar Diseño Moderno y Profesional
-        // Usamos una estructura limpia, con textos de estado y barra animada por JS
-        const loaderHTML = `
-            <div id="delete-process-container" class="mt-2 w-full animate__animated animate__fadeIn">
-                <div class="flex justify-between items-end mb-2">
-                    <span id="dynamic-status-text" class="text-sm font-semibold text-gray-700 tracking-tight">Iniciando solicitud...</span>
-                    <span id="progress-percentage" class="text-xs font-bold text-orange-600">0%</span>
-                </div>
-                <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden shadow-inner border border-gray-200">
-                    <div id="dynamic-progress-bar" class="bg-gradient-to-r from-orange-500 to-red-500 h-1.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
-                </div>
-                <p class="text-[10px] text-gray-400 mt-2 text-right font-mono">ID: ${deleteTargetId}</p>
-            </div>
-        `;
-        confirmDeleteMessage.innerHTML = loaderHTML; // Reemplazamos el texto simple por el componente completo
-
-        // 3. Lógica de animación de progreso simulado (UX Profesional)
-        const progressBar = document.getElementById('dynamic-progress-bar');
-        const percentageText = document.getElementById('progress-percentage');
-        const statusText = document.getElementById('dynamic-status-text');
-        
-        const phases = [
-            "Verificando permisos...",
-            "Conectando con base de datos...",
-            "Purgando registros...",
-            "Sincronizando cambios..."
-        ];
-
-        let progress = 0;
-        const progressInterval = setInterval(() => {
-            // Aumenta rápido al principio, lento al final, nunca llega a 100% hasta que termine el fetch
-            if (progress < 90) {
-                progress += Math.random() * 15;
-                if (progress > 90) progress = 90;
-                
-                progressBar.style.width = `${progress}%`;
-                percentageText.textContent = `${Math.round(progress)}%`;
-                
-                // Cambiar textos según el avance
-                const phaseIndex = Math.floor((progress / 100) * phases.length);
-                if (phases[phaseIndex]) statusText.textContent = phases[phaseIndex];
-            }
-        }, 200);
-
-        try {
-            if (deleteTargetType === 'card') {
-                const response = await fetch(`${API_BASE_URL}/boards/${currentBoardId}/cards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE'
-                });
-                const result = await response.json();
-                
-                if (result.success) {
-                    // FINALIZACIÓN EXITOSA
-                    clearInterval(progressInterval);
-                    progressBar.style.width = '100%';
-                    percentageText.textContent = '100%';
-                    statusText.textContent = "¡Eliminado!";
-                    
-                    // --- ELIMINACIÓN VISUAL INSTANTÁNEA ---
-                    const cardEl = document.getElementById(deleteTargetId);
-                    if (cardEl) {
-                        cardEl.style.display = 'none'; // Desaparecer visualmente YA
-                        cardEl.remove(); // Eliminar del DOM
-                    }
-                    
-                    // Lógica de datos
-                    cardDataStore.delete(deleteTargetId);
-                    updateColumnHeaders();
-                    
-                    // Cerrar modal muy rápido
-                    setTimeout(hideConfirmDelete, 150); 
-                } else {
-                    throw new Error(result.message);
-                }
-
-            } else if (deleteTargetType === 'column') {
-                const columnIdToDelete = deleteTargetId;
-                const firstColumnId = columnsConfig[0].id;
-
-                cardDataStore.forEach(task => {
-                    if (task.columnId === columnIdToDelete) task.columnId = firstColumnId;
-                });
-                
-                columnsConfig = columnsConfig.filter(c => c.id !== columnIdToDelete);
-                
-                socket.emit('column_deleted', {
-                    board_id: currentBoardId,
-                    column_id: columnIdToDelete
-                });
-                
-                // Simular delay de red para que se vea la barra un momento
-                await new Promise(r => setTimeout(r, 600)); 
-                
-                initializeBoard();
-                scheduleAutoSave();
-                
-                clearInterval(progressInterval);
-                hideConfirmDelete();
-
-            } else if (deleteTargetType === 'board') {
-                // Prevenir errores de auto-guardado mientras se borra
-                if (currentBoardId === deleteTargetId) {
-                    currentBoardId = null;
-                }
-
-                const response = await fetch(`${API_BASE_URL}/boards/${deleteTargetId}?email=${encodeURIComponent(currentUser.email)}`, {
-                    method: 'DELETE'
-                });
-                
-                const data = await response.json();
-
-                clearInterval(progressInterval);
-                progressBar.style.width = '100%';
-                percentageText.textContent = '100%';
-
-                // CORRECCIÓN DEL ERROR "Tablero no encontrado":
-                // Si es éxito (success: true) O si el mensaje dice que no se encontró (404/mensaje),
-                // consideramos que el objetivo se cumplió (el tablero ya no existe).
-                const isNotFound = data.message && data.message.toLowerCase().includes('encontrado');
-                
-                if (data.success || isNotFound) {
-                    statusText.textContent = "Redirigiendo...";
-                    await loadUserBoards(); // Recargar la lista de tableros
-                    setTimeout(hideConfirmDelete, 200);
-                } else {
-                    // Solo mostrar alerta si es un error real del servidor distinto a 404
-                    statusText.textContent = "Error";
-                    statusText.classList.add("text-red-600");
-                    alert('Error del sistema: ' + data.message);
-                    hideConfirmDelete();
-                }
-            }
-        } catch (error) {
-            console.error('Error crítico:', error);
-            clearInterval(progressInterval);
-            
-            // Filtro para no mostrar alerta si estamos borrando tarjeta y falló la red pero la UI ya se actualizó
-            if (deleteTargetType === 'board') {
-                 // Si falló el tablero, restauramos el ID para que no quede la app rota
-                 if (currentBoardId === null) currentBoardId = deleteTargetId;
-                 alert('No se pudo conectar con el servidor.');
-            } else {
-                 alert('Ocurrió un error de conexión.');
-            }
-            hideConfirmDelete();
-        }
-    });
     
     // Board options
     boardOptionsBtn.addEventListener('click', openBoardOptionsModal);
@@ -16796,9 +16719,8 @@ function showMoveSuccessModal() {
             
             // Configurar guardado automático periódico
             setInterval(() => {
-                if (autoSaveTimeout === null) {
-                    saveBoardData();
-                }
+                // Solo si algo quedó sin guardar: guardar de más podría pisar cambios de otras personas.
+                if (guardadoPendiente) saveBoardData();
             }, 30000);
 
         }).catch(error => {

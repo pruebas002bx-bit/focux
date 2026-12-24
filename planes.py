@@ -191,7 +191,7 @@ def mi_plus():
 
 
 def _nombre_libre(cur, nombre):
-    cur.execute("SELECT LOWER(name) AS n FROM boards WHERE owner_email = %s", (session["email"],))
+    cur.execute("SELECT LOWER(name) AS n FROM boards WHERE owner_email = %s AND borrado_en IS NULL", (session["email"],))
     usados = {f["n"] for f in cur.fetchall()}
     libre, numero = nombre, 2
     while libre.lower() in usados:

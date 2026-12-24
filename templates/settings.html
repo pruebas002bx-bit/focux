@@ -21,6 +21,12 @@
     .estado { grid-row: span 2; padding: 5px 11px; border-radius: 7px; font-size: .8125rem; font-weight: 600; background: #f3f4f6; color: #4b5563; white-space: nowrap; }
     .estado.bien { background: #dcfce7; color: #166534; }
     .estado.falta { background: #ffedd5; color: #9a3412; }
+    .prueba { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; }
+    .prueba[hidden] { display: none; }
+    .prueba label { flex: 1 1 260px; max-width: 380px; font-size: .875rem; font-weight: 600; }
+    .prueba input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 9px; font-size: .9375rem; }
+    .prueba output { flex-basis: 100%; font-weight: 500; }
+    .prueba .mal { color: #b91c1c; } .prueba .bien { color: #166534; }
     .peligro { margin-top: 32px; padding: 24px; background: #fff; border: 1px solid #fecaca; border-radius: 14px; }
     .peligro h2 { font-size: 1.0625rem; font-weight: 650; }
     .peligro p { margin: 6px 0 16px; color: #4b5563; max-width: 66ch; }
@@ -45,6 +51,14 @@
     <div id="servicios" aria-live="polite">
       <div class="fila"><h2>Consultando el servidor</h2><span class="estado">Un momento</span><p>&nbsp;</p></div>
     </div>
+
+    <form id="form-correo" class="prueba" hidden>
+      <label>Enviar un correo de prueba a
+        <input type="email" name="para" required placeholder="nombre@correo.com">
+      </label>
+      <button class="btn" type="submit">Enviar prueba</button>
+      <output id="resultado-correo"></output>
+    </form>
 
     <section class="peligro">
       <h2>Borrar todas las cuentas</h2>
@@ -116,8 +130,17 @@
             texto: datos.telegram
               ? 'El bot puede enviar avisos a los usuarios que conectaron su cuenta.'
               : 'Agrega TELEGRAM_BOT_TOKEN en Render para enviar avisos por Telegram.'
+          }),
+          crearFila({
+            titulo: 'Correos',
+            bien: datos.correo,
+            etiqueta: datos.correo ? 'Activos' : 'Sin configurar',
+            texto: datos.correo
+              ? 'Se envían la confirmación de cuenta, el cambio de contraseña y los avisos.'
+              : 'Crea una cuenta gratuita en brevo.com y agrega BREVO_API_KEY y CORREO_REMITENTE en Render. Mientras tanto, las cuentas nuevas entran sin confirmar el correo.'
           })
         );
+        document.getElementById('form-correo').hidden = !datos.correo;
       } catch (error) {
         contenedor.replaceChildren(crearFila({
           titulo: 'Sin conexión', bien: false, etiqueta: 'Error',
@@ -125,6 +148,27 @@
         }));
       }
     }
+
+    document.getElementById('form-correo').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const formulario = evento.currentTarget;
+      const boton = formulario.querySelector('button');
+      const resultado = document.getElementById('resultado-correo');
+      boton.disabled = true;
+      resultado.textContent = 'Enviando…';
+      resultado.className = '';
+      try {
+        const respuesta = await fetch('/admin/correo/prueba', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(formulario)))
+        });
+        const datos = await respuesta.json();
+        resultado.textContent = datos.message;
+        resultado.className = datos.success ? 'bien' : 'mal';
+      } catch {
+        resultado.textContent = 'No se pudo enviar. Inténtalo de nuevo.';
+        resultado.className = 'mal';
+      } finally { boton.disabled = false; }
+    });
 
     document.getElementById('form-borrar').addEventListener('submit', async (evento) => {
       evento.preventDefault();
