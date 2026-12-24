@@ -198,6 +198,7 @@
       <button id="load-data-btn" class="btn primary" disabled>Cargar Datos</button>
     </div>
 
+    <div class="sin-seleccion card" id="vista-inicial"><h3>Busca una persona</h3><p>Verás sus tableros, tarjetas y notas.</p></div>
     <div class="card" id="data-display" style="display:none;">
       <div id="data-loading" class="loading" style="display:none;">Cargando datos del usuario...</div>
       <div id="user-data-content" style="display:none;">
@@ -248,7 +249,7 @@
       input.addEventListener('input', () => {
         const term = input.value.trim().toLowerCase();
         const results = term ? allUsers.filter(u => (u.email||'').toLowerCase().includes(term) || (u.name||'').toLowerCase().includes(term)).slice(0, 20) : [];
-        list.innerHTML = results.map(u => `<li data-email="${u.email}"><strong>${u.name||u.email}</strong><br><span style="font-size:.8rem; color:var(--text-muted)">${u.email}</span></li>`).join('');
+        list.innerHTML = results.map(u => `<li data-email="${escaparHTML(u.email)}"><strong>${escaparHTML(u.name||u.email)}</strong><br><span style="font-size:.8rem; color:var(--text-muted)">${escaparHTML(u.email)}</span></li>`).join('');
         list.style.display = results.length ? 'block' : 'none';
       });
 
@@ -550,19 +551,18 @@
       const rows = currentData.boards.slice().sort(byDateStrAsc).map(b => {
         const cardsCount = Array.isArray((b.data||{}).cards) ? b.data.cards.length : 0;
         return `<tr>
-          <td><strong>${safeText(b.name)}</strong><div style="color:var(--text-muted); font-size:.8rem;">${b.category || '—'}</div></td>
+          <td><strong>${safeText(b.name)}</strong><div style="color:var(--text-muted); font-size:.8rem;">${safeText(b.category || 'Personal')}</div></td>
           <td>${cardsCount}</td>
           <td>${formatDate(b.created_date)}</td>
           <td>${formatDate(b.updated_date)}</td>
-          <td style="color:var(--text-muted); font-size:.8rem;">${b.source_db||''}</td>
           <td class="table-row-actions">
-            <button class="btn-delete-item" title="Eliminar Tablero" onclick="handleDeleteItem('board', { boardId: ${b.id}, sourceDb: '${b.source_db}' })">&times;</button>
+            <button class="btn-delete-item" title="Eliminar tablero" aria-label="Eliminar tablero" onclick="handleDeleteItem('board', { boardId: ${b.id}, sourceDb: '${b.source_db}' })">&times;</button>
           </td>
         </tr>`;
       }).join('');
 
       el.innerHTML = `<div style="overflow:auto"><table>
-        <thead><tr><th>Tablero</th><th>Tarjetas</th><th>Creado</th><th>Actualizado</th><th>Base</th><th></th></tr></thead>
+        <thead><tr><th>Tablero</th><th>Tarjetas</th><th>Creado</th><th>Actualizado</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>`;
     }
@@ -628,6 +628,7 @@
     // ===================  Load data  =====================
     async function loadData(){
       if (!currentSelectedUserEmail) return;
+      document.getElementById('vista-inicial').hidden = true;
       document.getElementById('data-display').style.display = 'block';
       document.getElementById('data-loading').style.display = 'block';
       document.getElementById('user-data-content').style.display = 'none';

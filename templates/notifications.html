@@ -162,11 +162,11 @@
           const tr = document.createElement('tr');
           const messageText = String(n.message || '').substring(0, 40);
           tr.innerHTML = `
-            <td><strong>${n.title || 'Sin título'}</strong><br><span style="font-size:0.8rem; color:var(--text-muted);">${messageText}...</span></td>
+            <td><strong>${escaparHTML(n.title || 'Sin título')}</strong><br><span style="font-size:0.8rem; color:var(--text-muted);">${escaparHTML(messageText)}${String(n.message || '').length > 40 ? '...' : ''}</span></td>
             <td>${formatTargetInfo(n.target_info)}</td>
-            <td>${new Date(n.timestamp).toLocaleString('es-CO')}</td>
+            <td>${new Date(n.timestamp).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</td>
             <td>${n.viewed_count||0}</td>
-            <td><button class="btn danger btn-del-notif" data-id="${n.id}">X</button></td>`;
+            <td><button class="btn danger btn-del-notif" data-id="${n.id}">Eliminar</button></td>`;
           T.appendChild(tr);
         });
       } catch(e){ 
@@ -260,7 +260,7 @@
             const pill = document.createElement('span');
             pill.className = 'selected-user-pill';
             pill.dataset.email = email;
-            pill.innerHTML = `${name} <span class="remove-pill" title="Quitar">&times;</span>`;
+            pill.innerHTML = `${escaparHTML(name)} <span class="remove-pill" title="Quitar">&times;</span>`;
             display.appendChild(pill);
         });
     }
@@ -282,7 +282,7 @@
             const isSelected = selectedEmails.includes(user.email);
             const item = document.createElement('label');
             item.className = 'dropdown-item';
-            item.innerHTML = `<input type="checkbox" data-email="${user.email}" ${isSelected ? 'checked' : ''}><span>${user.name} (${user.email})</span>`;
+            item.innerHTML = `<input type="checkbox" data-email="${user.email}" ${isSelected ? 'checked' : ''}><span>${escaparHTML(user.name)} (${escaparHTML(user.email)})</span>`;
             userList.appendChild(item);
         });
     }

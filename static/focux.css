@@ -33,3 +33,14 @@ button, input, select, textarea { font-family: inherit; }
 .fx-boton { width: 100%; padding: 12px; border: 0; border-radius: 9px; background: var(--fx-naranja-3); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
 .fx-boton:hover { background: var(--fx-naranja-4); }
 .fx-error { color: #b91c1c; font-weight: 500; }
+
+/* ---------- Avatares con iniciales ---------- */
+.fx-avatar { position: relative; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: #ffedd5; color: #9a3412; font-size: .8125rem; font-weight: 700; line-height: 1; }
+.fx-avatar b { font-weight: inherit; }
+.fx-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.fx-avatar[data-tono="1"] { background: #dbeafe; color: #1e40af; }
+.fx-avatar[data-tono="2"] { background: #dcfce7; color: #166534; }
+.fx-avatar[data-tono="3"] { background: #ede9fe; color: #5b21b6; }
+.fx-avatar[data-tono="4"] { background: #fce7f3; color: #9d174d; }
+.fx-avatar[data-tono="5"] { background: #cffafe; color: #155e75; }
+.fx-avatar.resto { background: #e5e7eb; color: #374151; }

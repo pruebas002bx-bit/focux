@@ -9,6 +9,7 @@ import os
 import html
 import json
 import re
+import sys
 import time
 import traceback
 from datetime import datetime, timezone, timedelta
@@ -21,6 +22,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Cargar variables de entorno
 load_dotenv()
+
+# Sin esto, los avisos y errores tardan en aparecer en los Logs de Render.
+sys.stdout.reconfigure(line_buffering=True)
 
 import ia
 import mantenimiento

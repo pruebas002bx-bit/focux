@@ -562,7 +562,7 @@
   <main>
     <div class="header">
       <div>
-        <h2>Dashboard</h2>
+        <h2>Resumen</h2>
         <div class="pill" id="last-updated">
           <div class="loading-spinner"></div>
           Cargando…
@@ -647,7 +647,7 @@
       <div class="grid grid-layout-main">
         <div class="card table-card">
           <div class="table-card-header">
-            <strong style="font-size: 1.1rem;">Actividad Reciente de Usuarios</strong>
+            <strong style="font-size: 1.1rem;">Actividad de usuarios</strong>
             <input type="search" id="user-filter" class="filter-input" placeholder="Filtrar usuarios...">
           </div>
           <div class="table-container">
@@ -671,7 +671,7 @@
         
         <div class="card table-card">
           <div class="table-card-header">
-            <strong style="font-size: 1.1rem;">Tableros Recientes</strong>
+            <strong style="font-size: 1.1rem;">Tableros recientes</strong>
             <input type="search" id="board-filter" class="filter-input" placeholder="Filtrar tableros...">
           </div>
           <div class="table-container">
@@ -705,8 +705,8 @@
               <div class="chart-box">
                   <div class="chart-header">
                     <div>
-                      <h3 class="chart-title">Registro de Usuarios</h3>
-                      <p class="chart-subtitle">Nuevos usuarios por mes</p>
+                      <h3 class="chart-title">Usuarios nuevos</h3>
+                      <p class="chart-subtitle">Registros por mes</p>
                     </div>
                   </div>
                   <div class="chart-canvas-container">
@@ -721,8 +721,8 @@
               <div class="chart-box">
                   <div class="chart-header">
                     <div>
-                      <h3 class="chart-title">Creación de Tableros</h3>
-                      <p class="chart-subtitle">Nuevos tableros por mes</p>
+                      <h3 class="chart-title">Tableros nuevos</h3>
+                      <p class="chart-subtitle">Creados por mes</p>
                     </div>
                   </div>
                   <div class="chart-canvas-container">
@@ -739,8 +739,8 @@
               <div class="chart-box chart-bottom">
                   <div class="chart-header">
                     <div>
-                      <h3 class="chart-title">Top Usuarios Activos</h3>
-                      <p class="chart-subtitle">Los 5 usuarios con más tableros</p>
+                      <h3 class="chart-title">Personas con más tableros</h3>
+                      <p class="chart-subtitle">Las cinco primeras</p>
                     </div>
                   </div>
                   <div class="chart-canvas-container">
@@ -808,7 +808,7 @@
     function getStatusBadge(status, daysInactive = 0) {
       if (status === 'online') return `<span class="status-badge online">En línea</span>`;
       if (status === 'active') return `<span class="status-badge active">Activo</span>`;
-      const daysText = daysInactive > 0 ? ` (${daysInactive}d)` : '';
+      const daysText = daysInactive > 0 ? ` hace ${daysInactive} ${daysInactive === 1 ? 'día' : 'días'}` : '';
       return `<span class="status-badge inactive">Inactivo${daysText}</span>`;
     }
 
@@ -840,7 +840,6 @@
         const now = new Date();
         document.getElementById('last-updated').innerHTML = `Actualizado: ${now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
         
-        toast('Dashboard actualizado', 'success');
         console.log('Dashboard actualizado exitosamente');
       
       } catch (error) {
@@ -916,8 +915,7 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
-            <strong>${user.name || user.email}</strong>
-            ${user.email && user.name ? `<br><small style="color: var(--text-muted);">${user.email}</small>` : ''}
+            <div class="persona">${avatarHTML(user.name || user.email)}<div><strong>${escaparHTML(user.name || user.email)}</strong>${user.email && user.name ? `<small>${escaparHTML(user.email)}</small>` : ''}</div></div>
           </td>
           <td>${getStatusBadge(user.status, user.days_since_login)}</td>
           <td><strong>${user.boards_count || 0}</strong></td>
@@ -939,9 +937,9 @@
       recentBoards.slice(0, 10).forEach(board => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><strong>${board.name || 'Tablero sin nombre'}</strong></td>
-          <td>${board.owner ? board.owner.split('@')[0] : 'N/A'}</td>
-          <td><span class="pill" style="font-size: 0.75rem; padding: 2px 8px;">${board.cards_count || 0}</span></td>
+          <td><strong>${escaparHTML(board.name || 'Tablero sin nombre')}</strong></td>
+          <td>${escaparHTML(board.owner ? board.owner.split('@')[0] : 'Sin dueño')}</td>
+          <td>${board.cards_count || 0}</td>
           <td>${board.created_date ? new Date(board.created_date).toLocaleDateString('es-CO') : 'N/A'}</td>
         `;
         tbody.appendChild(tr);
@@ -972,56 +970,50 @@
         document.getElementById('total-boards-metric').textContent = boards.length;
         document.getElementById('avg-boards-metric').textContent = users.length > 0 ? (boards.length / users.length).toFixed(1) : 0;
       
+        // Meses seguidos y en orden, aunque en alguno no haya nada.
+        const porMes = (filas, campo) => {
+            const fechas = filas.map(f => new Date(f[campo])).filter(f => !isNaN(f));
+            if (!fechas.length) return { etiquetas: [], valores: [] };
+            const clave = f => f.getFullYear() * 12 + f.getMonth();
+            const ultimo = clave(new Date());
+            const primero = Math.max(ultimo - 11, Math.min(ultimo - 5, ...fechas.map(clave)));
+            const etiquetas = [], valores = [];
+            for (let m = primero; m <= ultimo; m++) {
+                etiquetas.push(new Date(Math.floor(m / 12), m % 12, 1).toLocaleString('es-CO', { month: 'short', year: '2-digit' }));
+                valores.push(fechas.filter(f => clave(f) === m).length);
+            }
+            return { etiquetas, valores };
+        };
+
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+        const sinLineas = { grid: { display: false }, border: { display: false } };
+        const cuenta = { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef0f3' }, border: { display: false } };
         const commonOptions = {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false } }
         };
 
-        const usersByMonth = users.reduce((acc, user) => {
-            const month = new Date(user.registration_date).toLocaleString('es-CO', { month: 'short', year: 'numeric' });
-            acc[month] = (acc[month] || 0) + 1;
-            return acc;
-        }, {});
-      
+        const altas = porMes(users, 'registration_date');
         usersByMonthChart = new Chart(document.getElementById('usersByMonthChart'), {
             type: 'bar',
-            data: {
-                labels: Object.keys(usersByMonth),
-                datasets: [{ data: Object.values(usersByMonth), backgroundColor: '#3B82F6', borderRadius: 4 }]
-            },
-            options: { ...commonOptions, scales: { y: { beginAtZero: true } } }
+            data: { labels: altas.etiquetas, datasets: [{ label: 'Usuarios nuevos', data: altas.valores, backgroundColor: '#ea580c', borderRadius: 4, maxBarThickness: 34 }] },
+            options: { ...commonOptions, scales: { x: sinLineas, y: cuenta } }
         });
 
-        const boardsByMonth = boards.reduce((acc, board) => {
-            const month = new Date(board.created_date).toLocaleString('es-CO', { month: 'short', year: 'numeric' });
-            acc[month] = (acc[month] || 0) + 1;
-            return acc;
-        }, {});
-
+        const creados = porMes(boards, 'created_date');
         boardsByMonthChart = new Chart(document.getElementById('boardsByMonthChart'), {
-            type: 'line',
-            data: {
-                labels: Object.keys(boardsByMonth),
-                datasets: [{ data: Object.values(boardsByMonth), borderColor: '#F97316', borderWidth: 3, fill: true, tension: 0.4, backgroundColor: 'rgba(249, 115, 22, 0.1)' }]
-            },
-            options: { ...commonOptions, scales: { y: { beginAtZero: true } } }
+            type: 'bar',
+            data: { labels: creados.etiquetas, datasets: [{ label: 'Tableros nuevos', data: creados.valores, backgroundColor: '#334155', borderRadius: 4, maxBarThickness: 34 }] },
+            options: { ...commonOptions, scales: { x: sinLineas, y: cuenta } }
         });
 
-        const boardsPerUser = users.reduce((acc, user) => {
-            acc[user.name || user.email] = user.boards_count || 0;
-            return acc;
-        }, {});
-        
-        const sortedUsers = Object.entries(boardsPerUser).sort(([, a], [, b]) => b - a).slice(0, 5);
-
+        const primeros = users.filter(u => u.boards_count > 0).sort((a, b) => b.boards_count - a.boards_count).slice(0, 5);
         boardsByOwnerChart = new Chart(document.getElementById('boardsByOwnerChart'), {
-            type: 'doughnut',
-            data: {
-                labels: sortedUsers.map(([user]) => user.split('@')[0]),
-                datasets: [{ data: sortedUsers.map(([, count]) => count), backgroundColor: ['#F97316', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6'], borderWidth: 3, borderColor: '#FFFFFF' }]
-            },
-            options: { ...commonOptions, cutout: '50%', plugins: { legend: { display: true, position: 'right' } } }
+            type: 'bar',
+            data: { labels: primeros.map(u => u.name || u.email), datasets: [{ label: 'Tableros', data: primeros.map(u => u.boards_count), backgroundColor: '#ea580c', borderRadius: 4, maxBarThickness: 26 }] },
+            options: { ...commonOptions, indexAxis: 'y', scales: { x: cuenta, y: sinLineas } }
         });
     }
 

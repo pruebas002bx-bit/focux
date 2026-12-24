@@ -339,8 +339,8 @@
             item.dataset.id = a.id;
             if (a.id === selectedAssistantId) { item.classList.add('active'); }
             item.innerHTML = `
-                <div class="list-item-avatar">${a.avatar_url ? `<img src="${a.avatar_url}" alt="Avatar">` : ''}</div>
-                <span class="list-item-name">${a.name || 'Sin nombre'}</span>`;
+                ${avatarHTML(a.name || 'Sin nombre', a.avatar_url)}
+                <span class="list-item-texto"><strong class="list-item-name">${escaparHTML(a.name || 'Sin nombre')}</strong><small>${a.is_public ? 'Público' : 'Privado'}</small></span>`;
             item.addEventListener('click', () => {
                 selectedAssistantId = a.id;
                 paintAssistantsList(term);
@@ -396,7 +396,6 @@
             paintAssistantsList();
             showPlaceholder(); // Muestra el formulario vacío o el de IA
             populateDbFilter();
-            toast('Datos cargados');
         } catch (e) { 
             console.error(e); 
             toast('No se pudieron cargar los datos iniciales'); 
@@ -519,7 +518,7 @@
             const pill = document.createElement('span');
             pill.className = 'selected-user-pill';
             pill.dataset.email = email;
-            pill.innerHTML = `${name} <span class="remove-pill" title="Quitar">&times;</span>`;
+            pill.innerHTML = `${escaparHTML(name)} <span class="remove-pill" title="Quitar">&times;</span>`;
             $multiSelectDisplay.appendChild(pill);
         });
     }
@@ -536,7 +535,7 @@
             const isSelected = selectedEmails.includes(user.email);
             const item = document.createElement('label');
             item.className = 'dropdown-item';
-            item.innerHTML = `<input type="checkbox" data-email="${user.email}" ${isSelected ? 'checked' : ''}><span>${user.name} <em style="color:var(--text-muted); font-style:normal;">(${user.email})</em></span>`;
+            item.innerHTML = `<input type="checkbox" data-email="${user.email}" ${isSelected ? 'checked' : ''}><span>${escaparHTML(user.name)} <em style="color:var(--text-muted); font-style:normal;">(${user.email})</em></span>`;
             $userList.appendChild(item);
         });
     }

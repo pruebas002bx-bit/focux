@@ -3208,33 +3208,33 @@
                                 </svg>
                             </button>
                             <div class="board-dropdown-menu hidden" id="view-dropdown-menu">
-                                <button id="board-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-t-lg active">
+                                <button id="board-view-btn" class="view-dropdown-item active">
                                     <div class="flex items-center gap-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 14a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                                         Tablero
                                     </div>
                                 </button>
-                                <button id="calendar-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <button id="calendar-view-btn" class="view-dropdown-item">
                                     <div class="flex items-center gap-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                         Calendario
                                     </div>
                                 </button>
-                                <button id="notes-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <button id="notes-view-btn" class="view-dropdown-item">
                                     <div class="flex items-center gap-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                         Notas
                                     </div>
                                 </button>
 
-                                <button id="eisenhower-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-b-lg">
+                                <button id="eisenhower-view-btn" class="view-dropdown-item">
                                     <div class="flex items-center gap-2">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m0 10h2m-2 0h-2"></path></svg>
                                         Eisenhower
                                     </div>
                                 </button>
 
-                                <button id="gantt-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <button id="gantt-view-btn" class="view-dropdown-item">
                                     <div class="flex items-center gap-2">
                                         <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                             <path fill-rule="evenodd" d="M2 5a1 1 0 011-1h14a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1V5zm2 2h12v1H4V7zm0 3h8v1H4v-1zm0 3h5v1H4v-1z" clip-rule="evenodd" />
@@ -3244,7 +3244,7 @@
                                 </button>
 
 
-                                <button id="documents-view-btn" class="view-dropdown-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <button id="documents-view-btn" class="view-dropdown-item">
                                                                     <div class="flex items-center gap-2">
                                                                         <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                                                             <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-5L9 4H4zm2 6a1 1 0 00-1 1v1a1 1 0 102 0v-1a1 1 0 00-1-1z" clip-rule="evenodd" />
@@ -3328,16 +3328,19 @@
                 </button>
                 <div class="h-6 w-px bg-gray-300"></div>
                 
-                <div class="relative">
+                <div id="profile-container" class="relative">
                     <button id="profile-menu-btn" aria-label="Perfil" data-ayuda="Perfil" class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-600 transition-colors text-sm font-medium">
-                        <img src="https://i.ibb.co/0y2M4c0j/image-removebg-preview.png" alt="Perfil" class="h-6 w-6 rounded-full object-cover">
+                        <span id="profile-avatar" class="fx-avatar">·</span>
                         <span class="hidden sm:inline font-semibold">Perfil</span>
                     </button>
 
                     <div id="profile-menu-dropdown" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl z-30 border border-gray-200 py-2">
-                        <div class="px-4 py-3 border-b border-gray-100">
-                            <p class="text-sm text-gray-500">Sesión iniciada como</p>
-                            <p class="font-semibold text-gray-800 truncate" id="user-name">Usuario Focux</p>
+                        <div class="perfil-cabecera">
+                            <span id="profile-avatar-grande" class="fx-avatar">·</span>
+                            <div>
+                                <p id="user-name">Usuario Focux</p>
+                                <p id="user-email"></p>
+                            </div>
                         </div>
                         <div class="py-1">
                             <button id="dashboard-btn" class="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
@@ -3354,7 +3357,7 @@
                             </button>
                         </div>
                         <div class="border-t border-gray-100">
-                             <button id="logout-btn" aria-label="Cerrar sesión" data-ayuda="Cerrar sesión" class="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors mt-1">
+                             <button id="logout-btn" class="w-full text-left flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors mt-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                                 <span>Cerrar Sesión</span>
                             </button>
@@ -3505,7 +3508,7 @@
             <div class="flex-shrink-0 flex items-center justify-between p-4 px-6 border-b bg-white rounded-t-2xl">
                 <h3 class="text-xl font-bold text-gray-800 flex items-center gap-3">
                     <svg class="w-6 h-6 text-orange-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg>
-                    <span>Panorama de Productividad</span>
+                    <span>Tu panorama</span>
                 </h3>
                 <button type="button" id="dashboard-close-btn" class="p-2 rounded-full text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -3519,6 +3522,7 @@
                     <p class="text-sm text-gray-500">Estamos compilando tus datos para darte la mejor perspectiva.</p>
                 </div>
 
+                <div id="dashboard-aviso" class="chat-vacio" hidden></div>
                 <div id="dashboard-grid" class="hidden grid grid-cols-12 gap-6">
                     
                     <div class="col-span-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -3539,7 +3543,7 @@
                             </div>
                             <h4 class="kpi-title">Tareas Completadas</h4>
                             <p id="completed-cards-stat" class="kpi-value">0</p>
-                            <p class="kpi-description">¡Buen trabajo!</p>
+                            <p class="kpi-description">De todos tus tableros</p>
                         </div>
                         <div class="dashboard-kpi-card">
                              <div class="kpi-icon bg-red-100 text-red-600">
@@ -3565,14 +3569,14 @@
                     <div class="col-span-12 grid grid-cols-12 gap-6">
                         <div class="col-span-12 lg:col-span-8">
                             <div class="dashboard-card h-[380px]">
-                                 <h3 class="dashboard-card-title">Carga de Trabajo (Tareas Activas por Columna)</h3>
+                                 <h3 class="dashboard-card-title">Tareas activas por columna</h3>
                                  <div id="workload-chart-container" class="w-full h-full pt-4"></div>
                             </div>
                         </div>
 
                         <div class="col-span-12 lg:col-span-4">
                             <div class="dashboard-card h-[380px]">
-                                <h3 class="dashboard-card-title">Próximos Vencimientos (7 días)</h3>
+                                <h3 class="dashboard-card-title">Vencen en los próximos 7 días</h3>
                                 <ul id="upcoming-tasks-list" class="space-y-3 dashboard-list">
                                 </ul>
                             </div>
@@ -3583,7 +3587,7 @@
                         <div class="dashboard-card">
                             <h3 class="dashboard-card-title flex items-center gap-2">
                                 <svg class="w-5 h-5 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
-                                Tareas Vencidas que Requieren tu Atención
+                                Tareas vencidas
                             </h3>
                             <ul id="overdue-tasks-list" class="dashboard-list max-h-[240px] space-y-3">
                                 </ul>
@@ -3622,6 +3626,10 @@
 
                 <div class="space-y-4">
                     <h4 class="text-base font-semibold text-gray-800">Fondo del Tablero</h4>
+                    <div>
+                        <p class="text-sm font-medium text-gray-700 mb-2">Fondos FOCUX</p>
+                        <div id="board-fondos"></div>
+                    </div>
                     <div>
                         <p class="text-sm font-medium text-gray-700 mb-2">Fondo con Imagen</p>
                         <div class="flex gap-2">
@@ -3735,7 +3743,7 @@
     </div>
 
     <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[51] flex items-center justify-center">
-      <div id="confirm-delete-overlay" class="absolute inset-0 backdrop-blur-sm bg-orange-600 bg-opacity-50"></div>
+      <div id="confirm-delete-overlay" class="absolute inset-0 backdrop-blur-sm bg-black bg-opacity-50"></div>
       <div class="bg-white rounded-lg p-6 z-10 w-80">
         <p id="confirm-delete-message" class="text-gray-800 mb-4">¿Está seguro que desea eliminar?</p>
         <div class="flex justify-end space-x-2">
@@ -3816,7 +3824,7 @@
 
         <!-- Logout Confirmation Modal -->
     <div id="logout-modal" class="hidden fixed inset-0 z-[51] flex items-center justify-center">
-      <div id="logout-overlay" class="absolute inset-0 backdrop-blur-sm bg-orange-600 bg-opacity-50"></div>
+      <div id="logout-overlay" class="absolute inset-0 backdrop-blur-sm bg-black bg-opacity-50"></div>
       <div class="bg-white rounded-lg p-6 z-10 w-80">
         <div class="flex items-center justify-center mb-4">
           <div class="bg-orange-100 rounded-full p-3">
@@ -3978,8 +3986,8 @@
         <div class="bg-white rounded-lg z-10 w-full max-w-5xl max-h-[90vh] flex flex-col transform transition-all scale-95 opacity-0">
             <div class="flex-shrink-0 flex items-center justify-between p-4 border-b">
                 <div>
-                    <h3 class="text-xl font-bold text-gray-800">Elige una Plantilla para tu Tablero</h3>
-                    <p class="text-sm text-gray-500">Comienza con una estructura probada o elige la original para personalizarla.</p>
+                    <h3 class="text-xl font-bold text-gray-800">Elige una plantilla para tu tablero</h3>
+                    <p class="text-sm text-gray-500">Después puedes renombrar, mover o borrar cualquier columna.</p>
                 </div>
                 <button type="button" id="template-selector-close-btn" class="p-1 rounded-full text-gray-400 hover:bg-gray-200">&times;</button>
             </div>
@@ -4021,7 +4029,9 @@
 
     <main class="flex-grow min-h-0 relative">
         <div id="kanban-board-container" class="active">
-            <div id="board-overlay" class="absolute inset-0 bg-black" style="opacity: 0;"></div>
+            <div id="board-photo"></div>
+            <div id="board-overlay" class="bg-black" style="opacity: 0;"></div>
+            <div id="board-summary"></div>
             <div id="kanban-board" class="relative z-10">
                 </div>
         </div>
@@ -4147,63 +4157,42 @@
 
 
 
-        <div id="collaborative-chat-container" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30">
-            <div id="chat-box" class="bg-white/95 backdrop-blur-md rounded-t-lg shadow-2xl border border-gray-200 flex flex-col transition-all duration-300 h-12">
-
-                <div id="chat-header" class="flex items-center justify-between p-3 cursor-pointer border-b border-gray-200 flex-shrink-0">
-                    <h3 class="text-sm font-bold text-gray-800 flex items-center gap-2">
-                        <span>Chat</span>
-                        <span id="chat-total-unread-badge" class="hidden h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">0</span>
-                    </h3>
-                    <svg id="chat-toggle-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </div>
-
-
-                <div class="flex-grow min-h-0 flex flex-col">
-                    <div id="chat-mode-selector" class="flex-shrink-0 p-2 border-b border-gray-200 bg-gray-50 flex gap-2">
-                        <button id="chat-mode-board" class="chat-mode-btn">Chat Grupal</button>
-                        <button id="chat-mode-general" class="chat-mode-btn">Chats Personales</button>
-                        <button id="chat-mode-ai" class="chat-mode-btn">Asistentes</button>
+        <div id="collaborative-chat-container" class="hidden">
+            <section id="chat-box" aria-label="Chat">
+                <button type="button" id="chat-header" aria-expanded="false" aria-controls="chat-cuerpo">
+                    <svg class="chat-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H4l2.5-3A8 8 0 1121 12z"/></svg>
+                    <span class="chat-titulo">Chat</span>
+                    <span id="chat-total-unread-badge" class="hidden">0</span>
+                    <svg id="chat-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="chat-cuerpo">
+                    <div id="chat-mode-selector">
+                        <button type="button" id="chat-mode-board" class="chat-mode-btn">Tablero</button>
+                        <button type="button" id="chat-mode-general" class="chat-mode-btn">Personales</button>
+                        <button type="button" id="chat-mode-ai" class="chat-mode-btn">Asistentes</button>
                     </div>
 
                     <div id="board-chat-view" class="chat-view">
-                        <div id="chat-messages" class="flex-grow p-4 overflow-y-auto flex flex-col gap-2"></div>
-                        <div class="flex-shrink-0 p-2 border-t flex items-center justify-between">
-                            <div id="chat-typing-indicator" class="text-xs text-gray-500 italic h-4"></div>
-                            <button id="open-active-users" class="px-3 py-1 bg-orange-100 text-orange-700 rounded-md text-xs font-semibold hover:bg-orange-200 transition-colors">
-                                Ver Participantes
-                            </button>
+                        <div class="chat-barra">
+                            <span id="chat-typing-indicator"></span>
+                            <button type="button" id="open-active-users">Ver participantes</button>
                         </div>
-                        <div class="flex-shrink-0 p-3 border-t">
-                            <form id="board-chat-form" class="flex items-center gap-2">
-                                <input type="text" id="board-chat-input" placeholder="Escribe en el chat del tablero..." class="chat-input-field" autocomplete="off">
-                                <button type="submit" class="chat-send-btn">
-                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                                </button>
-                            </form>
-                        </div>
+                        <div id="chat-messages" class="chat-mensajes"></div>
+                        <form id="board-chat-form" class="chat-form">
+                            <input type="text" id="board-chat-input" placeholder="Escribe al equipo del tablero" aria-label="Mensaje para el tablero" class="chat-input-field" autocomplete="off">
+                            <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+                        </form>
                     </div>
 
                     <div id="general-chat-view" class="chat-view">
-                      <div id="user-directory-container" class="flex flex-col h-full w-full">
-                          </div>
-                      <div id="conversation-view-container" class="hidden flex-col h-full w-full">
-                          </div>
+                        <div id="user-directory-container" class="chat-panel"></div>
+                        <div id="conversation-view-container" class="chat-panel hidden"></div>
                     </div>
-                    
-                    <div id="ai-chat-view" class="chat-view">
-                        </div>
-                </div>
 
-
+                    <div id="ai-chat-view" class="chat-view"></div>
                 </div>
-            </div>
+            </section>
         </div>
-
-
-
 
         <div id="ai-chat-modal" class="hidden fixed inset-0 z-[51]">
             <div id="ai-chat-overlay" class="modal-overlay fixed inset-0 bg-black bg-opacity-60 opacity-0"></div>
@@ -5322,10 +5311,14 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
 
-    function escaparHTML(texto) {
-        const div = document.createElement('div');
-        div.textContent = texto;
-        return div.innerHTML;
+    // Fondos incluidos: son CSS, no hay nada que descargar.
+    const FONDOS_FOCUX = [['fondo-claro', 'Claro'], ['fondo-arena', 'Arena'], ['fondo-atardecer', 'Atardecer'], ['fondo-brasa', 'Brasa'], ['fondo-grafito', 'Grafito'], ['fondo-oceano', 'Océano'], ['fondo-bosque', 'Bosque'], ['fondo-lavanda', 'Lavanda']];
+    const FONDO_ANTERIOR = 'Chat-GPT-Image-3-ago-2025-20-01-05-1.png';
+
+    // Las fotos de Pexels se piden al tamaño de la pantalla, no en su resolución original.
+    function fondoLigero(url) {
+        if (!/^https:\/\/images\.pexels\.com\//.test(url)) return url;
+        return `${url.split('?')[0]}?auto=compress&cs=tinysrgb&w=${window.innerWidth > 1300 ? 1920 : 1280}`;
     }
 
     function formatAiResponse(text) {
@@ -5425,6 +5418,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (userNameEl && currentUser) {
         userNameEl.textContent = currentUser.email; // Fallback al email si no hay nombre
     }
+    document.getElementById('user-email').textContent = currentUser.email || '';
+    ['profile-avatar', 'profile-avatar-grande'].forEach(id => { document.getElementById(id).textContent = inicialesDe(userNameEl.textContent); });
     
     console.log('🔗 Intentando conectar Socket.IO a:', API_BASE_URL);
 
@@ -5674,8 +5669,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    socket.on('global_chat_conversations', (data) => renderConversationList(data.conversations || []));
-    socket.on('global_chat_history', (data) => renderGeneralChatConversation(data));
 
 
 
@@ -5683,22 +5676,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById('user-directory-container');
         conversationsCache = conversations;
         container.innerHTML = `
-            <div class="flex-shrink-0 p-3 border-b">
-                <div class="flex justify-between items-center mb-2">
-                    <h4 class="font-bold text-gray-800">Chats</h4>
-                    <button id="add-new-conversation-btn" class="px-3 py-1 bg-orange-600 text-white rounded-md text-sm font-medium hover:bg-orange-700">+ Nuevo</button>
-                </div>
+            <div class="chat-barra">
+                <strong>Conversaciones</strong>
+                <button type="button" id="add-new-conversation-btn" class="chat-nuevo">Nuevo chat</button>
             </div>
-            <div class="flex-grow overflow-y-auto">
-                ${conversations.length > 0 ? conversations.map(c => conversationListItemTemplate(c)).join('') : '<div class="p-4 text-center text-sm text-gray-500">No tienes chats.</div>'}
+            <div class="chat-lista">
+                ${conversations.length > 0 ? conversations.map(c => conversationListItemTemplate(c)).join('') : `
+                <div class="chat-vacio"><strong>Aún no tienes conversaciones</strong><p>Escríbele a una persona de tu equipo.</p></div>`}
             </div>
         `;
         container.querySelector('#add-new-conversation-btn').onclick = showUserSelectorModal;
-        container.querySelectorAll('.conversation-list-item').forEach(item => {
-            item.onclick = () => {
-                socket.emit('global_chat_start', { email: currentUser.email, partner_email: item.dataset.email });
-            };
-        });
     }
 
 
@@ -5707,21 +5694,11 @@ document.addEventListener('DOMContentLoaded', () => {
         newChatUserList.innerHTML = '';
         users.forEach(user => {
             const fullName = `${user.first_name} ${user.last_name}`;
-            const initials = fullName.split(' ').map(n=>n[0]).join('').substring(0,2);
-
-            const item = document.createElement('div');
-            item.className = 'flex items-center p-2 rounded-lg cursor-pointer hover:bg-gray-100';
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'persona-fila';
             item.dataset.email = user.email;
-
-            // --- CORRECCIÓN AQUÍ: Se asegura de mostrar nombre y correo ---
-            item.innerHTML = `
-                <div class="chat-avatar ${getUserColor(user.email).bg} mr-3">${initials}</div>
-                <div class="flex-grow">
-                    <div class="font-semibold text-gray-800 text-sm">${fullName}</div>
-                    <div class="text-xs text-gray-500">${user.email}</div>
-                </div>
-            `;
-            // --- FIN DE LA CORRECCIÓN ---
+            item.innerHTML = `${avatarHTML(fullName)}<span class="chat-item-texto"><strong>${escaparHTML(fullName)}</strong><span>${escaparHTML(user.email)}</span></span>`;
 
             item.addEventListener('click', () => {
                 hideUserSelectorModal();
@@ -5732,7 +5709,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('new-chat-user-search').addEventListener('input', (e) => {
             const query = e.target.value.toLowerCase();
-            newChatUserList.querySelectorAll('.flex.items-center').forEach(item => {
+            newChatUserList.querySelectorAll('.persona-fila').forEach(item => {
                 const email = item.dataset.email.toLowerCase();
                 const name = item.querySelector('.font-semibold').textContent.toLowerCase();
                 item.style.display = (email.includes(query) || name.includes(query)) ? 'flex' : 'none';
@@ -6240,6 +6217,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'bg-red-200':    'border-red-400',
       'bg-yellow-200': 'border-yellow-400',
       'bg-green-200':  'border-green-400',
+      'bg-blue-200':   'border-blue-400',
       'bg-indigo-200': 'border-indigo-400',
       'bg-purple-200': 'border-purple-400',
       'bg-pink-200':   'border-pink-400'
@@ -6280,7 +6258,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'note-gray': { name: 'Gris', bg: 'bg-gray-200', border: 'border-gray-400' }
     };
     
-    const getRandomColorClass = () => ['bg-pink-200 text-pink-800', 'bg-purple-200 text-purple-800', 'bg-cyan-200 text-cyan-800'][Math.floor(Math.random() * 3)];
+    // El color depende del texto: la misma etiqueta se ve igual en todas las tarjetas y al recargar.
+    const colorDeEtiqueta = (texto) => ['bg-pink-100 text-pink-800', 'bg-purple-100 text-purple-800', 'bg-cyan-100 text-cyan-800', 'bg-indigo-100 text-indigo-800', 'bg-emerald-100 text-emerald-800', 'bg-orange-100 text-orange-800'][simpleHash(String(texto)) % 6];
     const CHECK_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-black" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>`;
     
     const PEXELS_API_KEY = 'm4fry4g5oHc3bGUbLnPWxlPrs3a0gpzRfXfWsYuyYQi3b27KYSIv0XlK';
@@ -6444,11 +6423,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 boardsData = data.boards || [];
                 // La línea que llamaba a renderStickerPanel() ha sido eliminada de aquí.
 
+                document.body.classList.toggle('sin-tableros', boardsData.length === 0);
                 if (boardsData.length > 0) {
                     processAndRenderBoard(boardsData[0]);
                 } else {
-                    hideMainLoader();
-                    showCreateBoardModal();
+                    mostrarBienvenida();
                 }
                 
                 updateBoardSelector();
@@ -6466,6 +6445,24 @@ document.addEventListener('DOMContentLoaded', () => {
             hideMainLoader();
             throw error;
         }
+    }
+
+    // Primera visita, o cuando se borra el último tablero
+    function mostrarBienvenida() {
+        currentBoardId = null;
+        columnsConfig = [];
+        cardDataStore.clear();
+        boardOptions = { ...DEFAULT_BOARD_OPTIONS };
+        applyBoardOptions();
+        document.getElementById('board-summary').innerHTML = '';
+        board.innerHTML = `
+            <div class="bienvenida">
+                <h2>Hola${currentUser.first_name ? ', ' + escaparHTML(currentUser.first_name) : ''}. Crea tu primer tablero</h2>
+                <p>Ponle un nombre, elige una plantilla y empieza a organizar tus tareas.</p>
+                <button type="button">Crear tablero</button>
+            </div>`;
+        board.querySelector('button').addEventListener('click', showCreateBoardModal);
+        hideMainLoader();
     }
 
     const shareModal = document.getElementById('share-board-modal');
@@ -6549,6 +6546,19 @@ document.addEventListener('DOMContentLoaded', () => {
         blurSlider.value = boardOptions.blurLevel;
         opacitySlider.value = boardOptions.overlayOpacity;
         columnOpacitySlider.value = boardOptions.columnOpacity;
+
+        const fondos = document.getElementById('board-fondos');
+        fondos.innerHTML = FONDOS_FOCUX.map(([clase, nombre]) => `
+            <button type="button" class="fondo-muestra ${!boardOptions.backgroundUrl && boardOptions.backgroundColorClass === clase ? 'elegido' : ''}" data-fondo="${clase}">
+                <span class="${clase}"></span>${nombre}
+            </button>`).join('');
+        fondos.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+            boardOptions.backgroundColorClass = b.dataset.fondo;
+            boardOptions.backgroundUrl = '';
+            applyBoardOptions();
+            scheduleAutoSave();
+            openBoardOptionsModal();
+        }));
 
         boardBgColorSwatches.innerHTML = '';
         BOARD_PASTEL_COLORS.forEach(colorClass => {
@@ -7204,7 +7214,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Error crítico: El contenedor #ai-chat-view no existe.");
             return;
         }
-        aiView.innerHTML = `<div class="p-6 text-center text-sm text-gray-500">Cargando asistentes...</div>`;
+        aiView.innerHTML = '<div class="chat-vacio"><p>Cargando asistentes...</p></div>';
 
         try {
             const response = await fetch(`${API_BASE_URL}/assistants?email=${encodeURIComponent(currentUser.email)}`, {
@@ -7215,24 +7225,21 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const data = await response.json();
             if (data.success && Array.isArray(data.assistants) && data.assistants.length > 0) {
-                availableAssistants = data.assistants.filter(a => a && a.id && a.name && a.avatar_url);
+                availableAssistants = data.assistants.filter(a => a && a.id && a.name);
                 if (availableAssistants.length === 0) {
                     throw new Error("Los datos de los asistentes recibidos son inválidos.");
                 }
 
                 aiView.innerHTML = `
-                    <div class="p-3 border-b flex gap-2">
-                        <input type="text" id="ai-assistant-filter" placeholder="Buscar asistente...">
-                        <button id="group-chat-btn">Reunión</button>
+                    <div class="chat-barra">
+                        <input type="search" id="ai-assistant-filter" class="chat-input-field" placeholder="Buscar asistente" aria-label="Buscar asistente">
+                        <button type="button" id="group-chat-btn" class="chat-nuevo" ${availableAssistants.length < 2 ? 'hidden' : ''} title="Conversar con varios asistentes a la vez">Reunión</button>
                     </div>
-                    <div id="ai-assistant-list" class="flex-1 overflow-y-auto">
+                    <div id="ai-assistant-list" class="chat-lista">
                         ${availableAssistants.map(a => `
-                            <button class="assistant-list-item flex items-center p-3 w-full text-left border-b hover:bg-gray-50 cursor-pointer" data-assistant-id="${a.id}" data-assistant-name="${a.name}" data-assistant-description="${a.description || ''}">
-                                <img src="${a.avatar_url}" alt="${a.name}" class="w-12 h-12 rounded-full mr-3 object-cover">
-                                <div class="min-w-0">
-                                    <div class="font-semibold text-gray-800 truncate">${a.description || 'Asistente de IA'}</div>
-                                    <div class="text-xs text-gray-500 font-medium">${a.name}</div>
-                                </div>
+                            <button type="button" class="assistant-list-item" data-assistant-id="${escaparHTML(a.id)}" data-assistant-name="${escaparHTML(a.name)}" data-assistant-description="${escaparHTML(a.description || '')}">
+                                ${avatarHTML(a.name, a.avatar_url)}
+                                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(a.description || 'Asistente de IA')}</span></span>
                             </button>
                         `).join('')}
                     </div>
@@ -7263,15 +7270,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
             } else {
-                aiView.innerHTML = `<div class="p-6 text-center text-sm text-gray-500">Aún no hay asistentes configurados.</div>`;
+                aiView.innerHTML = '<div class="chat-vacio"><strong>Aún no hay asistentes</strong><p>El administrador puede crearlos desde su panel.</p></div>';
             }
         } catch (error) {
             console.error('Error final al cargar asistentes:', error);
             aiView.innerHTML = `
-                <div class="p-6 text-center text-sm text-red-600">
-                    <p class="font-semibold">No se pudieron cargar los asistentes.</p>
-                    <p class="text-xs mt-1">${error.message}</p>
-                    <button id="retry-assistants-load" class="mt-4 px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300">Reintentar</button>
+                <div class="chat-vacio">
+                    <strong>No se pudieron cargar los asistentes</strong>
+                    <p>Revisa tu conexión e inténtalo de nuevo.</p>
+                    <button type="button" id="retry-assistants-load" class="chat-nuevo">Reintentar</button>
                 </div>
             `;
             document.getElementById('retry-assistants-load').addEventListener('click', loadAndRenderAssistants);
@@ -7289,14 +7296,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         availableAssistants.forEach(a => {
             const item = document.createElement('label');
-            item.className = 'flex items-center p-2 rounded-lg cursor-pointer hover:bg-gray-100';
+            item.className = 'persona-fila';
             item.innerHTML = `
-                <input type="checkbox" data-assistant-id="${a.id}" class="h-4 w-4 text-green-600 focus:ring-green-500 rounded mr-3">
-                <img src="${a.avatar_url}" alt="${a.name}" class="w-8 h-8 rounded-full mr-3 object-cover">
-                <div class="flex-grow">
-                    <span class="text-sm font-medium text-gray-800">${a.description || 'Asistente de IA'}</span>
-                    <p class="text-xs text-gray-500">${a.name}</p>
-                </div>
+                <input type="checkbox" data-assistant-id="${escaparHTML(a.id)}">
+                ${avatarHTML(a.name, a.avatar_url)}
+                <span class="chat-item-texto"><strong>${escaparHTML(a.name)}</strong><span>${escaparHTML(a.description || 'Asistente de IA')}</span></span>
             `;
             item.querySelector('input').addEventListener('change', (e) => {
                 if (e.target.checked) {
@@ -7328,30 +7332,23 @@ document.addEventListener('DOMContentLoaded', () => {
       isGroupChatActive = false;
 
       aiView.innerHTML = `
-        <div class="flex-shrink-0 flex items-center gap-3 p-3 bg-white border-b">
-          <button id="back-to-assistants-btn" class="px-2 py-1 border rounded text-sm hover:bg-gray-50">&larr;</button>
-          <img src="${assistant.avatar_url}" alt="${assistant.name}" class="w-10 h-10 rounded-full object-cover">
-          <div class="min-w-0">
-            <div class="font-semibold text-gray-800 truncate">${assistant.description || 'Asistente de IA'}</div>
-            <p class="text-xs text-green-600 font-medium">${assistant.name}</p>
-          </div>
+        <div class="chat-cabecera">
+          <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          ${avatarHTML(assistant.name, assistant.avatar_url)}
+          <div class="chat-item-texto"><strong>${escaparHTML(assistant.name)}</strong><span>${escaparHTML(assistant.description || 'Asistente de IA')}</span></div>
         </div>
-        <div id="ai-active-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4"></div>
-        <div class="flex-shrink-0 p-3 border-t">
-          <form id="ai-active-chat-form" class="flex items-center gap-2">
-            <input type="text" id="ai-active-chat-input" placeholder="Habla con ${assistant.name.split(' ')[0]}..." class="chat-input-field text-sm" autocomplete="off">
-            <button type="submit" class="chat-send-btn">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-            </button>
-          </form>
-        </div>
+        <div id="ai-active-chat-messages" class="chat-mensajes"></div>
+        <form id="ai-active-chat-form" class="chat-form">
+          <input type="text" id="ai-active-chat-input" placeholder="Pregúntale a ${escaparHTML(assistant.name)}" aria-label="Mensaje para el asistente" class="chat-input-field" autocomplete="off">
+          <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+        </form>
       `;
 
       const messagesContainer = document.getElementById('ai-active-chat-messages');
       if (!chatHistories[assistant.id]) {
         chatHistories[assistant.id] = [{ 
             sender: 'ai', 
-            content: `¡Hola! Soy ${assistant.description}. ¿En qué puedo ayudarte?`,
+            content: `Hola, soy ${assistant.name}. ¿En qué puedo ayudarte?`,
             assistant_id: assistant.id 
         }];
       }
@@ -7375,7 +7372,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!message || !message.content) return;
         
         const isUserMessage = message.sender === 'user';
-        const senderAssistant = message.assistant_id ? availableAssistants.find(a => a.id === message.assistant_id) : null;
+        const senderAssistant = message.assistant_id ? availableAssistants.find(a => String(a.id) === String(message.assistant_id)) : null;
         
         if (!isGroupChatActive && senderAssistant && saveToHistory) {
              if (!chatHistories[senderAssistant.id]) chatHistories[senderAssistant.id] = [];
@@ -7388,40 +7385,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const el = document.createElement('div');
-        el.className = `ai-chat-message ${isUserMessage ? 'from-user' : 'from-ai'}`;
-        
-        let htmlContent;
-
-        if (isUserMessage) {
-            htmlContent = `<div class="ai-chat-bubble">${message.content.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</div>`;
-        } else {
-            // Lógica para chat grupal con un solo avatar de "reunión"
-            if (isGroupChatActive) {
-                htmlContent = `
-                    <div class="flex-shrink-0">
-                        <img src="https://i.ibb.co/KCcD2Bm/imagen-2025-08-17-171553752.png" class="ai-avatar">
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-800 mb-1">${senderAssistant ? senderAssistant.description : 'Reunión'}</p>
-                        <div class="ai-chat-bubble">${message.content.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</div>
-                    </div>
-                `;
-            } else {
-                // Lógica para chat individual
-                const avatarUrl = senderAssistant ? senderAssistant.avatar_url : 'https://i.ibb.co/ZR8zNXGn/imagen-2025-08-17-163425695.png';
-                htmlContent = `
-                    <div class="flex-shrink-0">
-                        <img src="${avatarUrl}" class="ai-avatar">
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold text-gray-800 mb-1">${senderAssistant ? senderAssistant.description : 'Asistente'}</p>
-                        <div class="ai-chat-bubble">${message.content.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</div>
-                    </div>
-                `;
-            }
-        }
-        
-        el.innerHTML = htmlContent;
+        const nombre = senderAssistant ? senderAssistant.name : (isGroupChatActive ? 'Reunión' : 'Asistente');
+        const cuerpo = message.escribiendo
+            ? '<div class="typing-indicator"><span></span><span></span><span></span></div>'
+            : formatAiResponse(message.content);
+        el.className = `burbuja-fila ${isUserMessage ? 'mia' : ''}`;
+        el.innerHTML = `
+            ${isUserMessage ? '' : avatarHTML(nombre, senderAssistant?.avatar_url)}
+            <div class="burbuja-grupo">
+                ${isUserMessage || !isGroupChatActive ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
+                <div class="burbuja">${cuerpo}</div>
+            </div>`;
         container.appendChild(el);
         container.scrollTop = container.scrollHeight;
         return el;
@@ -7463,7 +7437,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const userMsgObj = { sender: 'user', content: userMessage, assistant_id: null };
         appendAiChatMessage(userMsgObj, messagesContainer);
 
-        const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>' }, messagesContainer, false);
+        const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '...', escribiendo: true, assistant_id: isGroupChatActive ? null : assistantsToAsk[0].id }, messagesContainer, false);
         
         const unifiedHistory = currentHistory.map(msg => ({ 
             sender: msg.sender, 
@@ -7505,7 +7479,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         })
                     });
                     const data = await response.json();
-                    const reply = data.success ? (data.reply || '') : 'Lo siento, tuve un problema al procesar tu solicitud.';
+                    const reply = data.success ? (data.reply || '') : (data.message || 'No pude responder. Inténtalo de nuevo en un momento.');
                     return { assistant, reply };
                 } catch (e) {
                     console.error(e);
@@ -7540,35 +7514,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const aiView = document.getElementById('ai-chat-view');
         if (!aiView) return;
 
-        const groupNames = assistants.map(a => a.name.split(' ')[0]).join(', ');
-        const avatars = `<img src="https://i.ibb.co/KCcD2Bm/imagen-2025-08-17-171553752.png" alt="Grupo" class="w-10 h-10 rounded-full object-cover">`;
+        const groupNames = assistants.map(a => a.name).join(', ');
 
         aiView.innerHTML = `
-            <div class="flex-shrink-0 flex items-center gap-3 p-3 bg-white border-b">
-              <button id="back-to-assistants-btn" class="px-2 py-1 border rounded text-sm hover:bg-gray-50">&larr;</button>
-              ${avatars}
-              <div class="min-w-0">
-                <div class="font-semibold text-gray-800 truncate">Reunión con ${groupNames}</div>
-                <p class="text-xs text-green-600 font-medium">Chat en curso</p>
-              </div>
-            </div>
-            <div id="ai-active-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4"></div>
-            <div class="flex-shrink-0 p-3 border-t">
-              <form id="ai-active-chat-form" class="flex items-center gap-2">
-                <input type="text" id="ai-active-chat-input" placeholder="Envía un mensaje a todos..." class="chat-input-field text-sm" autocomplete="off">
-                <button type="submit" class="chat-send-btn">
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                </button>
-              </form>
-            </div>
-        `;
+        <div class="chat-cabecera">
+          <button type="button" id="back-to-assistants-btn" class="chat-boton" aria-label="Volver a los asistentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          ${assistants.slice(0, 3).map(a => avatarHTML(a.name, a.avatar_url)).join('')}
+          <div class="chat-item-texto"><strong>Reunión</strong><span>${escaparHTML(groupNames)}</span></div>
+        </div>
+        <div id="ai-active-chat-messages" class="chat-mensajes"></div>
+        <form id="ai-active-chat-form" class="chat-form">
+          <input type="text" id="ai-active-chat-input" placeholder="Escribe a la reunión" aria-label="Mensaje para el asistente" class="chat-input-field" autocomplete="off">
+          <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+        </form>
+      `;
         
         document.getElementById('back-to-assistants-btn').onclick = loadAndRenderAssistants;
 
         const messagesContainer = document.getElementById('ai-active-chat-messages');
         const firstMessage = {
             sender: 'ai',
-            content: `¡Hola a todos! Soy una reunión con ${groupNames}. ¿En qué podemos ayudar?`,
+            content: `Estás en una reunión con ${groupNames}. Si nombras a un asistente, responde ese asistente.`,
             assistant_id: 'group_greeting'
         };
         appendAiChatMessage(firstMessage, messagesContainer, true);
@@ -7898,6 +7864,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 socket.emit('leave_board', { board_id: currentBoardId });
             }
 
+            // El chat del tablero anterior no debe quedarse en pantalla.
+            if (currentBoardId !== boardData.id) document.getElementById('chat-messages').innerHTML = '';
+
             currentBoardId = boardData.id;
             socket.emit('join_board', { board_id: currentBoardId, email: currentUser.email });
 
@@ -7979,7 +7948,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Ocultar/mostrar botones principales
         document.getElementById('add-column-header-btn').style.display = isEditor ? 'flex' : 'none';
         document.getElementById('board-options-btn').style.display = isEditor ? 'flex' : 'none';
-        document.querySelectorAll('.add-card-btn').forEach(btn => btn.style.display = isEditor ? 'flex' : 'none');
+        document.querySelectorAll('.add-card-btn, .column-add').forEach(btn => btn.style.display = isEditor ? 'flex' : 'none');
 
         // Habilitar/deshabilitar arrastrar y soltar en columnas y tarjetas
         document.querySelectorAll('.kanban-column, .kanban-card').forEach(el => {
@@ -8457,7 +8426,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateBoardSelector() {
         const currentBoard = boardsData.find(b => b.id === currentBoardId);
-        currentBoardName.textContent = currentBoard ? currentBoard.name : 'Tablero no encontrado';
+        currentBoardName.textContent = currentBoard ? currentBoard.name : 'Sin tableros';
 
         currentBoardName.removeEventListener('dblclick', openEditNameModal);
         currentBoardName.addEventListener('dblclick', openEditNameModal);
@@ -8509,7 +8478,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 item.innerHTML = `
                     <div class="flex flex-col flex-grow min-w-0">
-                        <span class="board-name-text truncate">${boardData.name}</span>
+                        <span class="board-name-text truncate" title="${escaparHTML(boardData.name)}">${escaparHTML(boardData.name)}</span>
                         <div class="board-meta-container">
                             <span class="board-category-tag ${categoryClass}" title="Cambiar categoría">${category}</span>
                             ${sharedIndicatorHtml}
@@ -8553,7 +8522,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const createItem = document.createElement('div');
         createItem.className = 'board-dropdown-item create-board-item';
-        createItem.innerHTML = '<span>+ Crear Nuevo Tablero</span>';
+        createItem.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Crear nuevo tablero</span>';
         createItem.addEventListener('click', () => {
             boardDropdownMenu.classList.add('hidden');
             showCreateBoardModal();
@@ -8814,6 +8783,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         loader.style.display = 'flex';
         grid.style.display = 'none';
+        document.getElementById('dashboard-aviso').hidden = true;
 
         try {
             const response = await fetch(`${API_BASE_URL}/boards?email=${encodeURIComponent(currentUser.email)}`, {
@@ -8834,8 +8804,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const columnsMap = new Map((boardData.columns || []).map(col => [col.id, col.title]));
 
                 boardCards.forEach(card => {
+                    const vence = card.endDate || card.startDate;
                     allCards.push({
                         ...card,
+                        dueDate: vence ? vence + 'T00:00:00' : null,
                         boardName: board.name,
                         columnName: columnsMap.get(card.columnId) || 'Sin Columna'
                     });
@@ -8871,7 +8843,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sevenDaysFromNow.setDate(endOfToday.getDate() + 7);
 
             const upcomingTasks = allCards
-                .filter(c => !c.isCompleted && c.dueDate && new Date(c.dueDate) >= endOfToday && new Date(c.dueDate) <= sevenDaysFromNow)
+                .filter(c => !c.isCompleted && c.dueDate && new Date(c.dueDate) >= today && new Date(c.dueDate) <= sevenDaysFromNow)
                 .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
             
             const processedStats = {
@@ -8887,22 +8859,27 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDashboardData(processedStats);
 
         } catch (error) {
-            document.getElementById('dashboard-content').innerHTML = `<div class="p-8 text-center text-red-600">${error.message}</div>`;
+            avisoDashboard('No se pudo cargar tu panorama', error.message);
         } finally {
             loader.style.display = 'none';
-            grid.style.display = 'grid';
         }
+    }
+
+    // Muestra un mensaje en lugar de las gráficas sin borrarlas, para que la ventana se pueda volver a abrir.
+    function avisoDashboard(titulo, texto) {
+        const aviso = document.getElementById('dashboard-aviso');
+        aviso.hidden = !titulo;
+        aviso.innerHTML = titulo ? `<strong>${escaparHTML(titulo)}</strong><p>${escaparHTML(texto)}</p>` : '';
+        document.getElementById('dashboard-grid').style.display = titulo ? 'none' : 'grid';
     }
 
     function renderDashboardData(stats) {
         if (!stats || stats.totalCards === 0) {
-            document.getElementById('dashboard-grid').innerHTML = `<div class="col-span-12 text-center py-16">
-                <h3 class="text-xl font-semibold text-gray-700">No hay datos suficientes para generar un análisis.</h3>
-                <p class="text-gray-500 mt-2">¡Empieza a crear y completar tareas para ver tu productividad en acción!</p>
-            </div>`;
+            avisoDashboard('Todavía no hay tarjetas', 'Crea tu primera tarjeta en el tablero y aquí verás tu avance, tus vencimientos y tu carga de trabajo.');
             return;
         }
 
+        avisoDashboard('');
         document.getElementById('total-cards-stat').textContent = stats.totalCards;
         document.getElementById('completed-cards-stat').textContent = stats.completedCards;
         document.getElementById('overdue-cards-stat').textContent = stats.overdueCards;
@@ -8931,9 +8908,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const li = document.createElement('li');
                 const dueDate = new Date(task.dueDate);
                 const today = new Date();
-                today.setHours(23, 59, 59, 999);
-                const diffTime = dueDate - today;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                today.setHours(0, 0, 0, 0);
+                const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
                 
                 let borderColor = 'border-gray-400';
                 if (diffDays <= 1) borderColor = 'border-red-500';
@@ -8941,8 +8917,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 li.className = `upcoming-task-item ${borderColor}`;
                 li.innerHTML = `
-                    <p class="title truncate">${task.title}</p>
-                    <p class="details">${task.boardName} &bull; Vence en ${diffDays} día(s)</p>
+                    <p class="title truncate">${escaparHTML(task.title)}</p>
+                    <p class="details">${escaparHTML(task.boardName)} &bull; ${diffDays === 0 ? 'Vence hoy' : diffDays === 1 ? 'Vence mañana' : `Vence en ${diffDays} días`}</p>
                 `;
                 upcomingList.appendChild(li);
             });
@@ -8965,8 +8941,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Usamos la clase de borde rojo para todas las vencidas
                 li.className = `upcoming-task-item border-red-500`;
                 li.innerHTML = `
-                    <p class="title truncate">${task.title}</p>
-                    <p class="details">${task.boardName} &bull; Venció hace ${diffDays} día(s)</p>
+                    <p class="title truncate">${escaparHTML(task.title)}</p>
+                    <p class="details">${escaparHTML(task.boardName)} &bull; Venció hace ${diffDays} ${diffDays === 1 ? 'día' : 'días'}</p>
                 `;
                 overdueList.appendChild(li);
             });
@@ -9165,10 +9141,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    document.getElementById('open-active-users')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openActiveUsersModal();
-    });
     document.getElementById('close-active-users')?.addEventListener('click', () => {
       document.getElementById('active-users-modal')?.classList.add('hidden');
     });
@@ -9305,12 +9277,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     const DEFAULT_BOARD_OPTIONS = {
-        backgroundUrl: 'https://i.postimg.cc/52PBb46r/Chat-GPT-Image-3-ago-2025-20-01-05-1.png',
-        backgroundColorClass: null,
+        backgroundUrl: '',
+        backgroundColorClass: 'fondo-claro',
         blurLevel: 0,
-        overlayOpacity: 15,
+        overlayOpacity: 0,
         columnColor: 'bg-gray-50',
-        columnOpacity: 85,
+        columnOpacity: 90,
         telegramConnected: false,
         telegramChatId: '',
         tagColorMode: 'default',
@@ -9379,124 +9351,61 @@ document.addEventListener('DOMContentLoaded', () => {
         const cardColor = task.color || 'bg-white';
         const card = document.createElement('div');
         
-        // Clases base + color dinámico
-        card.className = `kanban-card group ${cardColor} rounded-lg shadow-sm mb-3 flex flex-col border hover:shadow-md hover:border-red-400 transition-all duration-200 relative`;
+        card.className = `kanban-card group ${cardColor}${task.isCompleted ? ' completada' : ''}`;
         card.draggable = true;
         card.id = task.id;
-        
-        // Borde dinámico basado en el color
-        card.style.borderColor = CARD_PASTEL_COLORS[cardColor] || '#e5e7eb';
 
-        // 1. Renderizado de Imagen Adjunta
         const attachmentHtml = task.attachment 
-            ? `<img src="${task.attachment}" alt="Adjunto" class="w-full h-32 object-cover rounded-t-lg">` 
+            ? `<img src="${escaparHTML(task.attachment)}" alt="" class="card-cover" loading="lazy" decoding="async" onerror="this.remove()">` 
             : '';
 
-        // 2. Lógica de Fechas y Estado (Vencido, En curso, etc.)
-        let dateRangeHtml = '';
+        const etiquetas = (Array.isArray(task.tags) ? task.tags : []).map(tag => (typeof tag === 'object' && tag) ? tag.text : tag).filter(Boolean);
+        const tagsHtml = etiquetas.length ? `<div class="card-tags">${etiquetas.map(tagText => {
+            const colorClass = boardOptions.tagColorMode === 'pastel'
+                ? (boardOptions.tagColorClass || PASTEL_TAG_COLORS[0])
+                : (TAGS_CONFIG[tagText]?.color || colorDeEtiqueta(tagText));
+            return `<span class="${colorClass}">${escaparHTML(tagText)}</span>`;
+        }).join('')}</div>` : '';
+
+        const pie = [];
         if (task.startDate && !task.isCompleted) {
-            const startDate = new Date(task.startDate + 'T00:00:00');
-            const endDate = task.endDate ? new Date(task.endDate + 'T00:00:00') : startDate;
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
-            let statusText = '', dateColor = 'text-gray-500';
-            
-            if (today < startDate) {
-                statusText = `(Próximo)`;
-                dateColor = 'text-orange-600';
-            } else if (today >= startDate && today <= endDate) {
-                statusText = `(En curso)`;
-                dateColor = 'text-green-600 font-bold';
-            } else if (today > endDate) {
-                statusText = `(Vencido)`;
-                dateColor = 'text-red-600';
-            }
-            
-            const formattedStart = startDate.toLocaleDateString("es-ES", { day: 'numeric', month: 'short' });
-            const formattedEnd = (task.endDate && task.startDate !== task.endDate)
-                ? endDate.toLocaleDateString("es-ES", { day: 'numeric', month: 'short' })
-                : '';
-            
-            const dateDisplay = formattedEnd ? `${formattedStart} - ${formattedEnd}` : formattedStart;
-
-            dateRangeHtml = `<div class="mt-2 flex items-center text-xs ${dateColor} font-medium"><svg class="w-4 h-4 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><span class="font-semibold">${dateDisplay}</span><span class="ml-1.5 font-normal">${statusText}</span></div>`;
+            const inicio = new Date(task.startDate + 'T00:00:00');
+            const fin = task.endDate ? new Date(task.endDate + 'T00:00:00') : inicio;
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const [estado, nombreEstado] = hoy < inicio ? ['proxima', 'Próxima'] : hoy <= fin ? ['en-curso', 'En curso'] : ['vencida', 'Vencida'];
+            const corta = f => f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+            const rango = task.endDate && task.endDate !== task.startDate ? `${corta(inicio)} – ${corta(fin)}` : corta(inicio);
+            pie.push(`<span class="card-fecha ${estado}" title="${nombreEstado}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>${rango}</span>`);
         }
 
-        // 3. Renderizado de Etiquetas (Tags)
-        const tagsHtml = `<div class="flex flex-wrap gap-x-2 gap-y-1 items-center mt-auto pt-2">${
-            (Array.isArray(task.tags) && task.tags.length > 0) 
-            ? task.tags.map(tag => {
-                const tagText = (typeof tag === 'object' && tag.text) ? tag.text : tag;
-                if (!tagText) return '';
-                let colorClass = '';
-                // Verifica configuración global de colores de etiquetas
-                if (boardOptions.tagColorMode === 'pastel') {
-                    colorClass = boardOptions.tagColorClass || PASTEL_TAG_COLORS[0];
-                } else {
-                    colorClass = TAGS_CONFIG[tagText]?.color || getRandomColorClass();
-                }
-                return `<span class="px-2 py-0.5 text-xs font-medium rounded-full ${colorClass}">${tagText}</span>`;
-            }).join('') 
-            : ''
-        }</div>`;
-
-        // 4. Estadísticas (Checklist, Comentarios) y Asignados
-        let statsAndAssigneesHtml = '';
-        const hasChecklist = task.checklist && task.checklist.length > 0;
-        const hasComments = task.comments && task.comments.length > 0;
-        const hasAssignees = task.assignedTo && task.assignedTo.length > 0;
-        
-        if (hasChecklist || hasComments || hasAssignees) {
-            statsAndAssigneesHtml += '<div class="flex items-center justify-between pt-3 mt-auto">';
-            
-            // Avatares de asignados
-            let assigneesHtml = '';
-            if (hasAssignees) {
-                const avatarsHtml = task.assignedTo.map(email => {
-                    const color = getUserColor(email);
-                    const initials = email.substring(0, 2);
-                    return `<div class="assigned-avatar ${color.bg} ${color.text}" title="${email}">${initials}</div>`;
-                }).join('');
-                assigneesHtml = `<div class="flex -space-x-3">${avatarsHtml}</div>`;
-            }
-            statsAndAssigneesHtml += `<div>${assigneesHtml}</div>`;
-            
-            // Iconos de estadísticas
-            let statsIcons = '';
-            if (hasChecklist) {
-                const completed = task.checklist.filter(i => i.completed).length;
-                statsIcons += `<span class="flex items-center gap-1 text-xs text-gray-500"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg> ${completed}/${task.checklist.length}</span>`;
-            }
-            if (hasComments) {
-                statsIcons += `<span class="flex items-center gap-1 text-xs text-gray-500 ml-3"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 5v8a2 2 0 01-2 2h-5l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2h12a2 2 0 012 2zM7 8H5v2h2V8zm2 0h2v2H9V8zm6 0h-2v2h2V8z" clip-rule="evenodd" /></svg> ${task.comments.length}</span>`;
-            }
-            statsAndAssigneesHtml += `<div class="flex items-center">${statsIcons}</div>`;
-            statsAndAssigneesHtml += '</div>';
+        let progresoHtml = '';
+        if (task.checklist && task.checklist.length > 0) {
+            const completed = task.checklist.filter(i => i.completed).length;
+            const total = task.checklist.length;
+            progresoHtml = `<div class="card-progreso ${completed === total ? 'lleno' : ''}" title="Lista de tareas: ${completed} de ${total}"><i><u style="width:${completed / total * 100}%"></u></i><span>${completed}/${total}</span></div>`;
+        }
+        if (task.comments && task.comments.length > 0) {
+            pie.push(`<span class="card-comentarios" title="Comentarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H4l2.5-3A8 8 0 1121 12z"/></svg>${task.comments.length}</span>`);
+        }
+        if (task.assignedTo && task.assignedTo.length > 0) {
+            pie.push(`<span class="card-personas">${task.assignedTo.slice(0, 3).map(email => avatarHTML(email)).join('')}${task.assignedTo.length > 3 ? `<span class="fx-avatar resto">+${task.assignedTo.length - 3}</span>` : ''}</span>`);
         }
 
-        // 5. Contenido principal (Título y Descripción)
-        const formattedDescription = resumenDeTexto(task.description);
-        const descriptionHtml = formattedDescription ? `<div class="text-sm text-gray-600 mt-1 line-clamp-2 pointer-events-none trix-preview">${formattedDescription}</div>` : '';
-        const completedBadgeHtml = task.isCompleted ? `<span class="absolute top-2 right-2 bg-orange-600 text-white text-xs font-bold px-2 py-1 rounded-full">Completada</span>` : '';
-        
-        const contentHtml = `<div class="p-3 flex flex-col flex-grow"><p class="font-semibold text-gray-800 pointer-events-none">${escaparHTML(task.title)}</p>${descriptionHtml}${dateRangeHtml}${tagsHtml}${statsAndAssigneesHtml}</div>${completedBadgeHtml}`;
-        
-        // 6. Botón de Acciones (El Lápiz)
+        const resumen = resumenDeTexto(task.description);
+        const hecha = task.isCompleted ? '<svg class="card-hecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Completada"><path d="M5 13l4 4L19 7"/></svg>' : '';
+        const contentHtml = `<div class="card-cuerpo">${tagsHtml}<p class="card-titulo">${hecha}${escaparHTML(task.title)}</p>${resumen ? `<p class="card-resumen">${resumen}</p>` : ''}${progresoHtml}${pie.length ? `<div class="card-pie">${pie.join('')}</div>` : ''}</div>`;
+
         const actionsMenuHtml = `
-            <div class="card-actions absolute bottom-2 right-2">
-                <button class="card-actions-btn p-1.5 rounded-full bg-white/50 backdrop-blur-sm hover:bg-gray-200 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 text-gray-500 hover:text-orange-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                    </svg>
+            <div class="card-actions">
+                <button type="button" class="card-actions-btn" aria-label="Acciones de la tarjeta" title="Acciones">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/></svg>
                 </button>
             </div>`;
-            
+
         // Ensamblar HTML
         card.innerHTML = attachmentHtml + contentHtml + actionsMenuHtml;
         
-        // Estilo visual si está completada
-        if (task.isCompleted) { card.classList.add('opacity-70'); }
         
         // 7. Eventos de Drag & Drop
         card.addEventListener('dragstart', (e) => { 
@@ -9542,18 +9451,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    openActiveUsersBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openActiveUsersModal();
-    });
     closeActiveUsersBtn?.addEventListener('click', closeActiveUsersModal);
     closeActiveUsersBtn2?.addEventListener('click', closeActiveUsersModal);
     backdrop?.addEventListener('click', closeActiveUsersModal);
 
     socket.on('user_is_typing', (data) => {
         chatTypingIndicator.innerHTML = `
-            <span class="text-xs text-gray-500 font-medium">${data.user_name} está escribiendo...</span>
-            <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+            ${escaparHTML(data.user_name)} está escribiendo...
         `;
     });
 
@@ -9719,38 +9623,77 @@ document.addEventListener('DOMContentLoaded', () => {
             board.style.gridAutoColumns = '1fr';
             return;
         }
-        const numColsToShow = 5;
-        const containerWidth = boardContainer.clientWidth;
-        const boardStyles = window.getComputedStyle(board);
-        const gap = parseFloat(boardStyles.gap);
-        const paddingLeft = parseFloat(boardStyles.paddingLeft);
-        const paddingRight = parseFloat(boardStyles.paddingRight);
-        const totalPadding = paddingLeft + paddingRight;
-        const totalGap = (numColsToShow - 1) * gap;
-        const availableWidth = containerWidth - totalPadding - totalGap;
-        let columnWidth = Math.floor(availableWidth / numColsToShow);
-        if (columnWidth < 320) columnWidth = 320;
-        board.style.gridAutoColumns = `${columnWidth}px`;
+        // Reparte el ancho entre las columnas que hay, con un mínimo y un máximo cómodos de leer.
+        const estilos = window.getComputedStyle(board);
+        const separacion = parseFloat(estilos.columnGap) || 16;
+        const libre = boardContainer.clientWidth - parseFloat(estilos.paddingLeft) - parseFloat(estilos.paddingRight);
+        const total = Math.max(1, columnsConfig.length);
+        const ancho = Math.floor((libre - (total - 1) * separacion) / total);
+        board.style.gridAutoColumns = `${Math.min(360, Math.max(288, ancho))}px`;
+    }
+
+    // Franja superior del tablero: nombre, avance y personas.
+    function renderBoardSummary() {
+        const franja = document.getElementById('board-summary');
+        const tablero = boardsData.find(b => b && b.id === currentBoardId);
+        if (!franja || !tablero) return;
+        const tarjetas = [...cardDataStore.values()];
+        const hechas = tarjetas.filter(t => t.isCompleted).length;
+        const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+        const vencidas = tarjetas.filter(t => !t.isCompleted && t.startDate && new Date((t.endDate || t.startDate) + 'T00:00:00') < hoy).length;
+        const avance = tarjetas.length ? Math.round(hechas / tarjetas.length * 100) : 0;
+        const personas = (Array.isArray(tablero.shared_with) ? tablero.shared_with : []).filter(p => p && p.user_email);
+        franja.innerHTML = `
+            <div class="resumen-nombre"><h1>${escaparHTML(tablero.name)}</h1><span class="resumen-categoria">${escaparHTML(tablero.category || 'Personal')}</span></div>
+            <div class="resumen-datos">
+                <span><b>${tarjetas.length}</b> ${tarjetas.length === 1 ? 'tarjeta' : 'tarjetas'}</span>
+                ${vencidas ? `<span class="resumen-vencidas"><b>${vencidas}</b> ${vencidas === 1 ? 'vencida' : 'vencidas'}</span>` : ''}
+                <span class="resumen-avance"><i><u style="width:${avance}%"></u></i><b>${avance}%</b> completado</span>
+            </div>
+            <div class="resumen-personas">
+                ${personas.slice(0, 4).map(p => avatarHTML(p.user_name || p.user_email)).join('')}
+                ${personas.length > 4 ? `<span class="fx-avatar resto">+${personas.length - 4}</span>` : ''}
+                ${currentUserPermissionLevel === 'editor' ? '<button type="button" id="resumen-compartir">Compartir</button>' : ''}
+            </div>`;
+        franja.querySelector('#resumen-compartir')?.addEventListener('click', openShareModal);
     }
     
     function applyBoardOptions() {
         if (!boardOptions) return;
-        BOARD_PASTEL_COLORS.forEach(c => boardContainer.classList.remove(c));
-
-        if (boardOptions.backgroundUrl) {
-            boardContainer.style.backgroundImage = `url('${boardOptions.backgroundUrl}')`;
-            boardContainer.style.backgroundColor = '';
-        } else {
-            boardContainer.style.backgroundImage = 'none';
-            boardContainer.classList.add(boardOptions.backgroundColorClass || 'bg-white');
+        // Los tableros guardados con la imagen pesada de antes pasan al fondo claro incluido.
+        if ((boardOptions.backgroundUrl || '').includes(FONDO_ANTERIOR)) {
+            boardOptions.backgroundUrl = '';
+            boardOptions.backgroundColorClass = 'fondo-claro';
+            if (boardOptions.overlayOpacity === 15) boardOptions.overlayOpacity = 0;
         }
 
-        board.style.backdropFilter = `blur(${boardOptions.blurLevel || 0}px)`;
+        const claseFondo = boardOptions.backgroundColorClass || 'fondo-claro';
+        boardContainer.classList.remove(...BOARD_PASTEL_COLORS, ...FONDOS_FOCUX.map(f => f[0]));
+        boardContainer.classList.add(boardOptions.backgroundUrl ? 'fondo-claro' : claseFondo);
+        boardContainer.classList.toggle('fondo-oscuro', Boolean(boardOptions.backgroundUrl) || /brasa|grafito|oceano|bosque/.test(claseFondo));
+
+        const capa = document.getElementById('board-photo');
+        const url = boardOptions.backgroundUrl ? fondoLigero(boardOptions.backgroundUrl) : '';
+        if (capa.dataset.url !== url) {
+            capa.dataset.url = url;
+            capa.classList.remove('lista');
+            capa.style.backgroundImage = '';
+            if (url) {
+                const foto = new Image();
+                foto.onload = () => {
+                    if (capa.dataset.url !== url) return;
+                    capa.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
+                    capa.classList.add('lista');
+                };
+                foto.src = url;
+            }
+        }
+        capa.style.filter = boardOptions.blurLevel ? `blur(${boardOptions.blurLevel}px)` : '';
         boardOverlay.style.opacity = `${(boardOptions.overlayOpacity || 0) / 100}`;
 
         const rgbColor = TAILWIND_TO_RGB[boardOptions.columnColor || 'bg-white'];
         const alpha = (boardOptions.columnOpacity || 100) / 100;
-        document.querySelectorAll('.kanban-column').forEach(colEl => {
+        document.querySelectorAll('#kanban-board .kanban-column').forEach(colEl => {
             colEl.style.backgroundColor = `rgba(${rgbColor}, ${alpha})`;
         });
     }
@@ -9795,11 +9738,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return escaparHTML(texto.replace(/\s+/g, ' ').trim());
     }
 
-    function escaparHTML(texto) {
-        const div = document.createElement('div');
-        div.textContent = texto;
-        return div.innerHTML;
-    }
 
     function formatAiResponse(text) {
         if (!text) return '';
@@ -9814,21 +9752,19 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: 'original',
             title: 'Original',
-            image_url: 'https://i.ibb.co/vx8CdfR7/Sin-t-tulo.png',
             columns_desc: 'Por Hacer | En Proceso | En Revisión | Hecho',
             why: 'La configuración clásica y flexible. Ideal para personalizar desde cero y adaptarse a cualquier flujo de trabajo.',
             how: 'Usa las columnas base y renómbralas o añade nuevas según las fases específicas de tu proyecto.',
             columns: [
-                { title: 'Por hacer (To Do)', color: 'bg-red-200' },
-                { title: 'En proceso (In Progress)', color: 'bg-yellow-200' },
-                { title: 'En revisión (In Review)', color: 'bg-indigo-200' },
-                { title: 'Hecho (Done)', color: 'bg-green-200' }
+                { title: 'Por hacer', color: 'bg-red-200' },
+                { title: 'En proceso', color: 'bg-yellow-200' },
+                { title: 'En revisión', color: 'bg-indigo-200' },
+                { title: 'Hecho', color: 'bg-green-200' }
             ]
         },
         {
             id: 'minimalista',
             title: 'Minimalista Pro',
-            image_url: 'https://i.ibb.co/p6NBY3WD/Sin-t-tulo2.png',
             columns_desc: 'Pendiente | En Curso | Completado',
             why: 'Simplicidad que funciona para el 90% de proyectos. Fácil de entender y mantener.',
             how: 'Limita "En Curso" a un máximo de 3 tareas para enfocarte. Perfecto para equipos pequeños y proyectos personales.',
@@ -9841,7 +9777,6 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: 'sprint',
             title: 'Sprint Semanal',
-            image_url: 'https://i.ibb.co/spXjCSXR/Sin-t-tulo3.png',
             columns_desc: 'Ideas | Esta Semana | Hoy | Finalizado',
             why: 'Combina planificación temporal con ejecución diaria. Muy visual y motivador.',
             how: 'Planifica tu semana el lunes moviendo tareas a "Esta Semana", y cada día elige tus prioridades para "Hoy".',
@@ -9855,7 +9790,6 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: 'pipeline',
             title: 'Pipeline Completo',
-            image_url: 'https://i.ibb.co/GQ85MMqd/Sin-t-tulo4.png',
             columns_desc: 'Por Definir | Listo | Desarrollando | Revisando | Probando | Entregado',
             why: 'Control total del flujo de trabajo con puntos de calidad. Escalable y profesional.',
             how: 'Define criterios claros para cada transición (Definition of Done). Perfecto para equipos de 5-15 personas.',
@@ -9871,7 +9805,6 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: 'scrum',
             title: 'Scrum Moderno',
-            image_url: 'https://i.ibb.co/vx0d8yM2/Sin-t-tulo5.png',
             columns_desc: 'Backlog | Sprint | Desarrollo | Revisión | Producción',
             why: 'Metodología ágil simplificada pero completa. Muy adoptada en la industria tecnológica.',
             how: 'Usa sprints de 1-2 semanas, haz reuniones diarias y retrospectivas. Ideal para equipos de desarrollo.',
@@ -9886,7 +9819,6 @@ document.addEventListener('DOMContentLoaded', () => {
         {
             id: 'multi',
             title: 'Multipropósito',
-            image_url: 'https://i.ibb.co/d0YpVgbj/Sin-t-tulo6.png',
             columns_desc: 'Inbox | Planificado | Ejecutando | Cerrado',
             why: 'Funciona para cualquier tipo de proyecto: creativo, técnico, personal o empresarial.',
             how: '"Inbox" captura todo, "Planificado" prioriza, y "Ejecutando" limita el trabajo en curso.',
@@ -10499,7 +10431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refEl.innerHTML = `
             <a href="${ref.url}" target="_blank" class="flex-shrink-0">
                 <img src="https://icons.duckduckgo.com/ip3/${domain}.ico" 
-                     onerror="this.onerror=null; this.src='https://i.ibb.co/6gT3Y8d/link-symbol-for-interface-svgrepo-com.png';" 
+                     onerror="this.onerror=null; this.src='/static/enlace.svg';" 
                      alt="Icono" class="w-10 h-10 object-contain bg-gray-100 p-1 rounded-md">
             </a>
             <a href="${ref.url}" target="_blank" class="flex-grow min-w-0">
@@ -11035,33 +10967,24 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             // --- FIN DE LA CORRECCIÓN CLAVE ---
             const data = await response.json();
+            if (boardId !== currentBoardId) return; // se cambió de tablero mientras cargaba
             if (data.success) {
                 renderBoardChatMessages(data.messages || []);
             } else {
-                 document.getElementById('chat-messages').innerHTML = `<div class="text-center text-red-500 text-sm p-4">Error: ${data.message}</div>`;
+                 document.getElementById('chat-messages').innerHTML = `<div class="chat-vacio"><strong>No se pudo cargar el chat</strong><p>${escaparHTML(data.message)}</p></div>`;
             }
         } catch (error) {
             console.error("Error cargando historial de chat del tablero:", error);
-            document.getElementById('chat-messages').innerHTML = '<div class="text-center text-red-500 text-sm p-4">Error de conexión al cargar el historial.</div>';
+            document.getElementById('chat-messages').innerHTML = '<div class="chat-vacio"><strong>No se pudo cargar el chat</strong><p>Revisa tu conexión e inténtalo de nuevo.</p></div>';
         }
     }
 
     // 3. Reemplaza la función de renderizado con esta versión mejorada
     function renderBoardChatMessages(messages) {
-        // Apunta al contenedor correcto con el ID 'chat-messages'
         const container = document.getElementById('chat-messages');
         if (!container) return;
-        
-        container.innerHTML = '';
-        let lastSenderEmail = null;
-        
-        messages.forEach(msg => {
-            const isGrouped = msg.user_email === lastSenderEmail;
-            appendBoardChatMessage(msg, isGrouped); // Reutiliza la función de renderizado de burbujas
-            lastSenderEmail = msg.user_email;
-        });
-        
-        // Hacer scroll hasta el final
+        container.innerHTML = messages.length ? '' : '<div class="chat-vacio"><strong>Este chat está vacío</strong><p>Los mensajes los ven todas las personas del tablero.</p></div>';
+        messages.forEach(msg => appendBoardChatMessage(msg));
         container.scrollTop = container.scrollHeight;
     }
 
@@ -11210,16 +11133,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    // Listener para la lista de conversaciones
-    generalChatView.addEventListener('click', (e) => {
-        const convItem = e.target.closest('.conversation-list-item');
-        if (convItem) {
-            const peerEmail = convItem.dataset.email;
-            if (peerEmail) {
-                socket.emit('global_chat_start', { email: currentUser.email, partner_email: peerEmail });
-            }
-        }
-    });
 
 
 
@@ -11473,90 +11386,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+    // Hora para hoy, fecha corta para los demás días
+    function horaCorta(fecha) {
+        const f = fecha ? new Date(fecha) : new Date();
+        if (isNaN(f)) return '';
+        return f.toDateString() === new Date().toDateString()
+            ? f.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })
+            : f.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+    }
+
+    // Burbuja común para el chat del tablero y los chats personales
+    function pintarBurbuja(container, { email, nombre, texto, fecha }) {
+        if (!container || !String(texto || '').trim()) return;
+        container.querySelector('.chat-vacio')?.remove();
+        const mio = (email || '').toLowerCase() === (currentUser.email || '').toLowerCase();
+        const seguido = container.lastElementChild?.dataset.email === email;
+        const contenido = String(texto).trim();
+        const esImagen = /^(https?:\/\/\S+\.(jpe?g|gif|png|webp|svg)|data:image\/\S+)$/i.test(contenido);
+        const cuerpo = esImagen
+            ? `<img src="${escaparHTML(contenido)}" alt="Imagen enviada" loading="lazy">`
+            : escaparHTML(contenido).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+        const fila = document.createElement('div');
+        fila.dataset.email = email;
+        fila.className = `burbuja-fila ${mio ? 'mia' : ''} ${seguido ? 'seguida' : ''}`;
+        fila.innerHTML = `
+            ${mio ? '' : avatarHTML(nombre)}
+            <div class="burbuja-grupo">
+                ${mio || seguido ? '' : `<span class="burbuja-nombre">${escaparHTML(nombre)}</span>`}
+                <div class="burbuja ${esImagen ? 'imagen' : ''}">${cuerpo}<time>${horaCorta(fecha)}</time></div>
+            </div>`;
+        container.appendChild(fila);
+        container.scrollTop = container.scrollHeight;
+    }
+
     function appendBoardChatMessage(msg) {
-        const container = document.getElementById('chat-messages');
-        if (!container) {
-            console.error("Error crítico: No se encontró el contenedor de mensajes #chat-messages.");
-            return;
-        }
-
-        // Determina si el mensaje es del usuario actual
-        const isMe = msg.user_email === currentUser.email;
-        
-        // Comprueba el último mensaje para agrupar burbujas
-        const lastMessageEl = container.querySelector('.chat-message-wrapper:last-child');
-        const lastSenderEmail = lastMessageEl ? lastMessageEl.dataset.email : null;
-        const isGrouped = msg.user_email === lastSenderEmail;
-
-        const wrapper = document.createElement('div');
-        wrapper.dataset.email = msg.user_email;
-        wrapper.className = `chat-message-wrapper animate__animated animate__fadeInUp animate__faster ${isMe ? 'from-me' : 'from-others'} ${isGrouped ? 'grouped' : ''}`;
-        
-        const color = getUserColor(msg.user_email);
-        const userName = msg.user_name || 'Usuario';
-        const initials = userName.split(' ').map(n => n[0]).join('').substring(0, 2);
-        
-        const isSticker = msg.message && /\.(jpeg|jpg|gif|png|webp)$/i.test(msg.message);
-        const messageContent = isSticker 
-            ? `<img src="${msg.message}" alt="Sticker" class="max-w-[120px] max-h-[120px] object-contain">`
-            : `<div class="chat-bubble">${msg.message}</div>`;
-
-        wrapper.innerHTML = `
-            <div class="chat-avatar ${color.bg}" title="${userName}">${initials}</div>
-            <div class="chat-content">
-                <div class="chat-sender-name">${isMe ? 'Tú' : userName.split(' ')[0]}</div>
-                ${messageContent}
-            </div>
-        `;
-        
-        container.appendChild(wrapper);
-        
-        // Forzar el scroll hasta el final para ver el nuevo mensaje
-        setTimeout(() => {
-            container.scrollTop = container.scrollHeight;
-        }, 50);
+        pintarBurbuja(document.getElementById('chat-messages'), { email: msg.user_email, nombre: msg.user_name || msg.user_email || 'Usuario', texto: msg.message, fecha: msg.timestamp });
     }
 
     function appendGeneralChatMessage(msg, container) {
-        if (!container) return;
-
-        // Admite estructuras {text} o {message}
-        const rawContent = (msg && (msg.text || msg.message || '')).trim();
-        const isSticker = /^data:image\//i.test(rawContent) ||
-                          /\.(png|jpe?g|gif|webp|svg)$/i.test(rawContent);
-
-        const lastMessageEl = container.querySelector('.chat-message-wrapper:last-child');
-        const lastSenderEmail = lastMessageEl ? lastMessageEl.dataset.email : null;
-        const isMe = msg.sender_email === currentUser.email;
-        const isGrouped = msg.sender_email === lastSenderEmail;
-
-        // Nombre/Iniciales
-        let senderName = 'Desconocido';
-        if (isMe) {
-            senderName = 'Tú';
-        } else {
-            const peerConv = conversationsCache.find(c => c.peer_email === msg.sender_email);
-            senderName = peerConv ? peerConv.peer_name : (msg.sender_email || 'Usuario');
-        }
-        const initials = senderName.split(' ').map(n => n[0]).join('').substring(0, 2);
-
-        const wrapper = document.createElement('div');
-        wrapper.dataset.email = msg.sender_email;
-        wrapper.className = `chat-message-wrapper animate__animated animate__fadeInUp animate__faster ${isMe ? 'from-me' : 'from-others'} ${isGrouped ? 'grouped' : ''}`;
-
-        const bubble = isSticker
-            ? `<img src="${rawContent}" alt="Sticker" class="max-w-[120px] max-h-[120px] object-contain">`
-            : `<div class="chat-bubble">${rawContent}</div>`;
-
-        wrapper.innerHTML = `
-            <div class="chat-avatar ${getUserColor(msg.sender_email).bg}" title="${senderName}">${initials}</div>
-            <div class="chat-content">
-                <div class="chat-sender-name">${senderName}</div>
-                ${bubble}
-            </div>
-        `;
-        container.appendChild(wrapper);
-        container.scrollTop = container.scrollHeight;
+        const conocido = conversationsCache.find(c => c.peer_email === msg.sender_email)?.peer_name;
+        pintarBurbuja(container, { email: msg.sender_email, nombre: msg.sender_name || conocido || msg.sender_email || 'Usuario', texto: msg.text || msg.message, fecha: msg.ts || msg.timestamp });
     }
 
 
@@ -11591,31 +11461,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     function conversationListItemTemplate(conv) {
-        const initials = (conv.peer_name || 'NN').split(' ').map(n=>n[0]).join('').substring(0,2);
-        const color = getUserColor(conv.peer_email).bg;
-        const lastTs = conv.last_ts ? new Date(conv.last_ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
-        
-        const unreadBadge = conv.unread_count > 0 
-            ? `<span class="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">${conv.unread_count}</span>` 
-            : '';
-
+        const nombre = conv.peer_name || conv.peer_email || 'Usuario';
         return `
-            <div class="group relative conversation-list-item" data-conv-id="${conv.conv_id}" data-email="${conv.peer_email}" data-name="${conv.peer_name}">
-                <div class="chat-avatar ${color} mr-3">${initials}</div>
-                <div class="flex-grow min-w-0">
-                    <div class="font-semibold text-gray-800 text-sm truncate">${conv.peer_name}</div>
-                    <div class="text-xs text-gray-500 truncate">${conv.peer_email}</div>
+            <div class="conversation-list-item" role="button" tabindex="0" data-conv-id="${escaparHTML(conv.conv_id)}" data-email="${escaparHTML(conv.peer_email)}" data-name="${escaparHTML(nombre)}">
+                ${avatarHTML(nombre)}
+                <div class="chat-item-texto">
+                    <strong>${escaparHTML(nombre)}</strong>
+                    <span>${escaparHTML(conv.last_message || conv.peer_email)}</span>
                 </div>
-                <div class="flex flex-col items-end gap-1">
-                    <div class="text-xs text-gray-400 self-start">${lastTs}</div>
-                    ${unreadBadge}
+                <div class="chat-item-lado">
+                    <time>${horaCorta(conv.last_ts)}</time>
+                    ${conv.unread_count > 0 ? `<b>${conv.unread_count}</b>` : ''}
                 </div>
-                
-                <div class="absolute top-1 right-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button class="delete-conversation-btn p-1.5 rounded-full hover:bg-red-100 text-red-600" title="Eliminar chat" data-conv-id="${conv.conv_id}">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-                    </button>
-                </div>
+                <button type="button" class="delete-conversation-btn" title="Eliminar chat" aria-label="Eliminar chat" data-conv-id="${escaparHTML(conv.conv_id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
             </div>
         `;
     }
@@ -11631,32 +11489,22 @@ document.addEventListener('DOMContentLoaded', () => {
         convView.dataset.peerEmail = data.peer_email;
 
         convView.innerHTML = `
-            <div id="conversation-header" class="flex items-center justify-between gap-3 p-3 bg-gray-50 border-b">
-                <div class="flex items-center gap-3">
-                     <button id="back-to-directory-btn" class="p-1 rounded-full hover:bg-gray-200">&larr;</button>
-                     <div class="font-semibold text-sm">${data.peer_name}</div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="clear-active-conversation-btn" class="p-1.5 rounded-full hover:bg-yellow-100 text-yellow-600" title="Vaciar chat" data-conv-id="${data.conv_id}">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                    <button id="delete-active-conversation-btn" class="p-1.5 rounded-full hover:bg-red-100 text-red-600" title="Eliminar chat" data-conv-id="${data.conv_id}">
-                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-                    </button>
-                </div>
+            <div id="conversation-header" class="chat-cabecera">
+                <button type="button" id="back-to-directory-btn" class="chat-boton" aria-label="Volver a las conversaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+                ${avatarHTML(data.peer_name)}
+                <div class="chat-item-texto"><strong>${escaparHTML(data.peer_name)}</strong><span>${escaparHTML(data.peer_email)}</span></div>
+                <button type="button" id="clear-active-conversation-btn" class="chat-texto" title="Borrar los mensajes y conservar el chat" data-conv-id="${escaparHTML(data.conv_id)}">Vaciar</button>
+                <button type="button" id="delete-active-conversation-btn" class="chat-boton peligro" title="Eliminar chat" aria-label="Eliminar chat" data-conv-id="${escaparHTML(data.conv_id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
             </div>
-            <div id="general-chat-messages" class="flex-grow p-4 overflow-y-auto flex flex-col gap-2"></div>
-            <div class="flex-shrink-0 p-3 border-t">
-                <form id="general-chat-form" class="flex items-center gap-2">
-                    <input type="text" id="general-chat-input" placeholder="Escribe un mensaje..." class="chat-input-field" autocomplete="off">
-                    <button type="submit" class="chat-send-btn">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                    </button>
-                </form>
-            </div>
+            <div id="general-chat-messages" class="chat-mensajes"></div>
+            <form id="general-chat-form" class="chat-form">
+                <input type="text" id="general-chat-input" placeholder="Escribe un mensaje" aria-label="Mensaje" class="chat-input-field" autocomplete="off">
+                <button type="submit" class="chat-send-btn" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+            </form>
         `;
 
         const messagesContainer = document.getElementById('general-chat-messages');
+        if (!(data.messages || []).length) messagesContainer.innerHTML = `<div class="chat-vacio"><strong>Empieza la conversación</strong><p>Solo tú y ${escaparHTML(data.peer_name)} verán estos mensajes.</p></div>`;
         (data.messages || []).forEach(msg => appendGeneralChatMessage(msg, messagesContainer));
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
@@ -11786,15 +11634,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // General Chat Toggle
     chatHeader.addEventListener('click', () => {
-        chatBox.classList.toggle('h-12');
-        chatBox.classList.toggle('h-[500px]');
-        chatToggleIcon.classList.toggle('rotate-180');
-        if (!chatBox.classList.contains('h-12')) {
-            setTimeout(() => {
-                const activeMessages = document.querySelector('.chat-view.active > div:first-of-type');
-                if(activeMessages) activeMessages.scrollTop = activeMessages.scrollHeight;
-            }, 300);
-        }
+        const abierto = chatBox.classList.toggle('abierto');
+        chatHeader.setAttribute('aria-expanded', String(abierto));
+        if (abierto) document.querySelectorAll('#chat-box .chat-mensajes').forEach(m => { m.scrollTop = m.scrollHeight; });
     });
 
 
@@ -11939,6 +11781,10 @@ document.addEventListener('DOMContentLoaded', () => {
         profileMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation(); // Evita que el clic se propague al documento y cierre el menú inmediatamente
             profileMenuDropdown.classList.toggle('hidden');
+            profileMenuBtn.setAttribute('aria-expanded', String(!profileMenuDropdown.classList.contains('hidden')));
+        });
+        profileMenuDropdown.addEventListener('click', (e) => {
+            if (e.target.closest('button')) profileMenuDropdown.classList.add('hidden');
         });
 
         // Evento para cerrar el menú si se hace clic en cualquier otro lugar de la página
@@ -12726,7 +12572,7 @@ document.addEventListener('DOMContentLoaded', () => {
         docEl.className = 'document-card group';
 
         docEl.innerHTML = `
-            <img src="${doc.thumbnail_url}" alt="Portada de ${doc.title}" class="doc-thumbnail" onerror="this.onerror=null;this.src='https://i.ibb.co/kVPCQPZf/imagen-2025-08-19-012405491.png';">
+            <img src="${doc.thumbnail_url}" alt="Portada de ${doc.title}" class="doc-thumbnail" onerror="this.onerror=null;this.src='/static/portada-doc.svg';">
             
             <div class="action-overlay absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 z-20">
                 
@@ -12893,7 +12739,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Caso para el fondo de un tablero
                 } else if (pexelsTarget === 'board') {
-                    imageUrl = photo.src.original || photo.src.large2x || photo.src.large;
+                    imageUrl = fondoLigero(photo.src.large2x || photo.src.original || photo.src.large);
                     boardOptions.backgroundUrl = imageUrl;
                     boardOptions.backgroundColorClass = null;
                     applyBoardOptions();
@@ -13268,53 +13114,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    function appendBoardChatMessage(msg, isGrouped = false) {
-        const container = document.getElementById('chat-messages');
-        if (!container) {
-            console.error("Error crítico: No se encontró el contenedor de mensajes #chat-messages.");
-            return;
-        }
-
-        const isMe = msg.user_email === currentUser.email;
-        const lastMessageEl = container.querySelector('.chat-message-wrapper:last-child');
-        const lastSenderEmail = lastMessageEl ? lastMessageEl.dataset.email : null;
-        const isGroupedFinal = msg.user_email === lastSenderEmail;
-
-        const wrapper = document.createElement('div');
-        wrapper.dataset.email = msg.user_email;
-        wrapper.className = `chat-message-wrapper animate__animated animate__fadeInUp animate__faster ${isMe ? 'from-me' : 'from-others'} ${isGroupedFinal ? 'grouped' : ''}`;
-        
-        const color = getUserColor(msg.user_email);
-        const userName = msg.user_name || 'Usuario';
-        const initials = userName.split(' ').map(n => n[0]).join('').substring(0, 2);
-        
-        const isSticker = msg.message && /\.(jpeg|jpg|gif|png|webp)$/i.test(msg.message);
-        const messageContent = isSticker 
-            ? `<img src="${msg.message}" alt="Sticker" class="max-w-[120px] max-h-[120px] object-contain">`
-            : `<div class="chat-bubble">${msg.message}</div>`;
-
-        wrapper.innerHTML = `
-            <div class="chat-avatar ${color.bg}" title="${userName}">${initials}</div>
-            <div class="chat-content">
-                <div class="chat-sender-name">${isMe ? 'Tú' : userName.split(' ')[0]}</div>
-                ${messageContent}
-            </div>
-        `;
-        
-        container.appendChild(wrapper);
-        
-        // --- INICIO DE LA CORRECCIÓN ---
-        // Se añade un pequeño retardo para asegurar que el DOM se actualice
-        // antes de calcular la altura del scroll, garantizando que baje completamente.
-        setTimeout(() => {
-            container.scrollTop = container.scrollHeight;
-        }, 50);
-        // --- FIN DE LA CORRECCIÓN ---
-    }
-
-
-
-
     // Función para insertar imágenes en las notas
     async function insertImageInNote(trixEditor, file) {
         try {
@@ -13683,18 +13482,24 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     function createColumnElement({ id, title, color, attractsToday, attractsOverdue, attractsTag }) {
         const columnEl = document.createElement('div');
-        columnEl.className = `kanban-column rounded-xl border border-gray-200/50 shadow-sm`;
+        columnEl.className = 'kanban-column';
         columnEl.id = id;
         columnEl.draggable = true;
         
         const borderColorClass = COLUMN_COLORS[color] || 'border-gray-400';
         const headerEl = document.createElement('div');
-        headerEl.className = `column-header flex-shrink-0 flex items-center justify-between p-3 rounded-t-xl border-t-4 ${borderColorClass} bg-white/60 backdrop-blur-sm`;
-        headerEl.innerHTML = `<div class="column-drag-handle text-gray-400 hover:text-gray-600 p-1 cursor-grab active:cursor-grabbing"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg></div><div class="flex-grow text-center cursor-pointer" title="Haz clic para editar la columna"><h2 class="text-base font-semibold text-gray-800">${title}</h2></div><span class="card-counter text-sm font-medium bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">0</span>`;
-        headerEl.querySelector('.flex-grow').addEventListener('click', () => openColumnDrawer(id));
+        headerEl.className = `column-header ${borderColorClass}`;
+        headerEl.innerHTML = `
+            <span class="column-dot"></span>
+            <button type="button" class="flex-grow column-title" title="Editar la columna"><h2>${escaparHTML(title)}</h2></button>
+            <span class="card-counter">0</span>
+            <button type="button" class="column-add" aria-label="Añadir tarjeta en ${escaparHTML(title)}" title="Añadir tarjeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <div class="column-drag-handle" title="Arrastrar para mover la columna"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg></div>`;
+        headerEl.querySelector('.column-title').addEventListener('click', () => openColumnDrawer(id));
+        headerEl.querySelector('.column-add').addEventListener('click', () => openCardDrawer(null, id));
         
         const contentArea = document.createElement('div');
-        contentArea.className = 'kanban-column-content p-3 bg-transparent';
+        contentArea.className = 'kanban-column-content';
         contentArea.addEventListener('dragover', e => { 
             e.preventDefault(); 
             if (!draggedCard) return; 
@@ -13758,9 +13563,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         const footerEl = document.createElement('div');
-        footerEl.className = 'column-footer flex-shrink-0 p-2 rounded-b-xl border-t border-gray-200/50 bg-white/60 backdrop-blur-sm';
+        footerEl.className = 'column-footer';
         const addCardBtn = document.createElement('button');
-        addCardBtn.className = 'add-card-btn w-full text-sm text-gray-500 hover:text-orange-600 hover:bg-gray-100/50 p-2 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2';
+        addCardBtn.className = 'add-card-btn';
         addCardBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>Añadir tarjeta`;
         addCardBtn.addEventListener('click', () => openCardDrawer(null, id));
         
@@ -14012,15 +13817,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function moveProgrammedCards() {
         const todayTargetColumn = columnsConfig.find(c => c.attractsToday);
         const overdueTargetColumn = columnsConfig.find(c => c.attractsOverdue);
+        if ((!todayTargetColumn && !overdueTargetColumn) || currentUserPermissionLevel !== 'editor') return;
         let cardsMoved = false;
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
         cardDataStore.forEach(task => {
-            if (!task.dueDate) return;
+            const vence = task.endDate || task.startDate;
+            if (!vence || task.isCompleted) return;
 
-            const dueDate = new Date(task.dueDate + 'T00:00:00Z');
+            const dueDate = new Date(vence + 'T00:00:00');
             const isOverdue = dueDate < today;
             const isToday = dueDate.getTime() === today.getTime();
             
@@ -14263,22 +14070,16 @@ document.addEventListener('DOMContentLoaded', () => {
             notificationsList.innerHTML = '';
             notifications.slice(0, 10).forEach(notification => {
                 const li = document.createElement('li');
-                li.className = `p-4 hover:bg-gray-50 ${notification.read ? 'opacity-75' : 'font-bold'}`;
-                const typeIcon = notification.type === 'admin' ? '📢' : '✅';
-                const timeStr = new Date(notification.timestamp).toLocaleString('es-ES');
+                li.className = notification.read ? 'leida' : '';
+                const timeStr = new Date(notification.timestamp).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
                 li.innerHTML = `
-                    <div class="flex items-start gap-3">
-                        <span class="text-lg mt-1">${typeIcon}</span>
-                        <div>
-                            <p class="text-sm text-gray-900">${notification.title}</p>
-                            <p class="text-sm text-gray-600 mt-1 font-normal">${notification.message}</p>
-                            <p class="text-xs text-gray-400 mt-2 font-normal">${timeStr}</p>
-                        </div>
-                    </div>`;
+                    <strong>${escaparHTML(notification.title)}</strong>
+                    <p>${resumenDeTexto(notification.message)}</p>
+                    <time>${timeStr}</time>`;
                 notificationsList.appendChild(li);
             });
         } else {
-            notificationsList.innerHTML = '<li class="p-4 text-gray-500 text-sm text-center">No tienes notificaciones nuevas.</li>';
+            notificationsList.innerHTML = '<li class="vacia">No tienes notificaciones nuevas.</li>';
         }
         console.log('  -> 3. UI de notificaciones actualizada.');
     }
@@ -14472,16 +14273,10 @@ document.addEventListener('DOMContentLoaded', () => {
             option.href = '#';
             option.className = 'flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100';
             
-            const tagConfig = TAGS_CONFIG[tagText];
-            if (tagConfig) {
-                const colorDot = document.createElement('span');
-                colorDot.className = `tag-color-dot ${tagConfig.color.split(' ')[0]}`;
-                option.appendChild(colorDot);
-            } else {
-                 const placeholderDot = document.createElement('span');
-                 placeholderDot.className = 'tag-color-dot bg-transparent';
-                 option.appendChild(placeholderDot);
-            }
+            const colorDot = document.createElement('span');
+            colorDot.className = `tag-color-dot ${(TAGS_CONFIG[tagText]?.color || colorDeEtiqueta(tagText)).split(' ')[0]}`;
+            option.appendChild(colorDot);
+            if (activeTagFilter === tagText) option.classList.add('active');
             
             const textSpan = document.createElement('span');
             textSpan.textContent = tagText;
@@ -14731,7 +14526,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (cardCounterEl) {
                     cardCounterEl.textContent = visibleCards.length;
                 }
+                column.classList.toggle('sin-tarjetas', visibleCards.length === 0);
             });
+            renderBoardSummary();
     }
     
     // REEMPLAZA la función 'duplicateCard' con esta
@@ -15052,16 +14849,21 @@ function showMoveSuccessModal() {
         const grid = document.getElementById('template-selector-grid');
         grid.innerHTML = '';
         KANBAN_TEMPLATES.forEach(template => {
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'template-card';
+            const alturas = [[3, 2, 4], [2, 3], [4, 2], [3], [2, 2], [3, 2]];
             card.innerHTML = `
-                <img src="${template.image_url}" alt="${template.title}">
-                <h3>${template.title}</h3>
-                <div class="columns-desc">${template.columns_desc}</div>
-                <div class="desc-block">
-                    <strong>Por qué es la mejor:</strong> ${template.why}
-                    <strong>Cómo usarlo:</strong> ${template.how}
-                </div>
+                <span class="plantilla-vista" aria-hidden="true">${template.columns.map((col, i) => `
+                    <span class="plantilla-columna ${COLUMN_COLORS[col.color] || 'border-blue-400'}"><em></em>${alturas[i % alturas.length].map(n => `<i style="--n:${n}"></i>`).join('')}</span>`).join('')}
+                </span>
+                <span class="plantilla-texto">
+                    <span class="plantilla-titulo"><strong>${template.title}</strong><small>${template.columns.length} columnas</small></span>
+                    <span class="plantilla-chips">${template.columns.map(col => `<span class="${COLUMN_COLORS[col.color] || 'border-blue-400'}">${col.title}</span>`).join('')}</span>
+                    <span class="plantilla-porque">${template.why}</span>
+                    <span class="plantilla-como"><b>Cómo usarla.</b> ${template.how}</span>
+                    <span class="plantilla-accion">Usar esta plantilla</span>
+                </span>
             `;
             card.addEventListener('click', () => {
                 createBoardFromTemplate(pendingBoardName, template);
@@ -15727,14 +15529,13 @@ function showMoveSuccessModal() {
     boardBgInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                boardOptions.backgroundUrl = event.target.result;
+            // La foto se guarda dentro del tablero, así que se reduce antes.
+            compressImage(file, 1600, 0.72).then(url => {
+                boardOptions.backgroundUrl = url;
                 boardOptions.backgroundColorClass = null;
                 applyBoardOptions();
                 scheduleAutoSave();
-            };
-            reader.readAsDataURL(file);
+            });
         }
     });
     
@@ -16526,7 +16327,7 @@ function showMoveSuccessModal() {
             { el: () => document.getElementById("notifications-container"), to: () => bottomBar },
             { el: () => document.getElementById("ai-assistant-trigger"), to: () => bottomBar},
             { el: () => document.getElementById("add-column-header-btn"), to: () => bottomBar},
-            { el: () => document.getElementById("logout-btn"), to: () => bottomBar}
+            { el: () => document.getElementById("profile-container"), to: () => bottomBar}
         ];
 
         function moveToMobileLayout() {

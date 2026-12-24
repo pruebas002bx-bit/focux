@@ -244,8 +244,8 @@
     <main>
         <div class="header">
             <div>
-                <h2><i class="fas fa-paper-plane" style="color: #0088cc;"></i> Telegram Sender</h2>
-                <div class="pill">Envía notificaciones a usuarios conectados</div>
+                <h2>Telegram</h2>
+                <div class="pill">Envía avisos a las personas que conectaron su Telegram</div>
             </div>
         </div>
 
@@ -499,8 +499,8 @@
                 <label class="user-item" for="user-${user.email}">
                     <input type="checkbox" id="user-${user.email}" value="${user.email}" ${selectedUsers.has(user.email) ? 'checked' : ''}>
                     <div class="user-item-info">
-                        <div class="user-item-name">${user.first_name || ''} ${user.last_name || ''}</div>
-                        <div class="user-item-email">${user.email}</div>
+                        <div class="user-item-name">${escaparHTML(`${user.first_name || ''} ${user.last_name || ''}`)}</div>
+                        <div class="user-item-email">${escaparHTML(user.email)}</div>
                     </div>
                 </label>
             `).join('');

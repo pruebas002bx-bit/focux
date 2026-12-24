@@ -324,7 +324,7 @@
             <th class="col-checkbox"><input type="checkbox" id="checkbox-all" title="Seleccionar todos"></th>
             <th class="col-db">Base de datos</th>
             <th class="col-user">Usuario</th>
-            <th class="col-email">Email</th>
+            <th class="col-email">Último acceso</th>
             <th class="col-boards ta-center">Tableros</th>
             <th class="col-cards ta-center">Tarjetas</th>
             <th class="col-shared ta-center">Compartidos</th>
@@ -403,9 +403,9 @@
       const date = new Date(dateString);
       const diffMins = Math.floor((new Date() - date) / 60000);
       if (diffMins < 1) return 'Ahora mismo';
-      if (diffMins < 60) return `${diffMins}m`;
-      if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h`;
-       if (diffMins < 10080) return `${Math.floor(diffMins / 1440)}d`;
+      if (diffMins < 60) return `Hace ${diffMins} min`;
+      if (diffMins < 1440) return `Hace ${Math.floor(diffMins / 60)} h`;
+       if (diffMins < 10080) return `Hace ${Math.floor(diffMins / 1440)} d`;
       return date.toLocaleDateString('es-CO');
     }
 
@@ -443,7 +443,7 @@
       items.forEach(b => {
         const ud = b.updated_date ? new Date(b.updated_date).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—';
         html += `<tr>
-                    <td>${b.name||'—'}</td>
+                    <td>${escaparHTML(b.name || '—')}</td>
                     <td class="ta-center">${b.cards_count||0}</td>
                     <td class="ta-center">${b.shared_count||0}</td>
                     <td>${ud}</td>
@@ -528,10 +528,11 @@
           <td class="col-checkbox"><input type="checkbox" class="user-checkbox" data-email="${u.email}"></td>
           <td class="col-db w-nowrap" title="${u.source_db || ''}">${db_display}</td>
           <td class="col-user">
-            <div class="user-name">${u.name||'—'}</div>
-            <div class="user-meta">Último acceso: ${u.last_login ? formatRelativeTime(u.last_login) : 'Nunca'}</div>
+            <div class="persona">${avatarHTML(u.name || u.email)}<div>
+            <div class="user-name">${escaparHTML(u.name || '—')}</div>
+            <div class="user-meta">${escaparHTML(u.email)}</div></div></div>
           </td>
-          <td class="col-email">${u.email}</td>
+          <td class="col-email">${u.last_login ? formatRelativeTime(u.last_login) : 'Nunca'}</td>
           <td class="col-boards ta-center">${u.boards_count||0}</td>
           <td class="col-cards ta-center">${cards_count}</td>
           <td class="col-shared ta-center">${shared_count}</td>

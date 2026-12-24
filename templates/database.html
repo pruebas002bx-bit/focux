@@ -116,7 +116,7 @@
               <thead>
                 <tr>
                   <th>Nombre</th>
-                  <th>Tamaño</th>
+                  <th>Usuarios</th>
                   <th>Última Modificación</th>
                   <th>Acciones</th>
                 </tr>
@@ -302,8 +302,8 @@
 
         T.innerHTML = list.map(db => {
           const name = db.display_name || db.filename || '(sin nombre)';
-          const size = db.size || 'N/D';
-          const lm = db.last_modified ? fmtDateTime(db.last_modified) : 'N/D';
+          const size = db.size || 'Sin registro';
+          const lm = db.last_modified ? fmtDateTime(db.last_modified) : 'Sin registro';
           const filename = db.filename || name;
           const backgroundUrl = db.background_url || '';
           const logoUrl = db.logo_url || ''; // Obtener la URL del logo
@@ -312,7 +312,7 @@
                 data-background-url="${encodeURIComponent(backgroundUrl)}"
                 data-logo-url="${encodeURIComponent(logoUrl)}">
               <td><strong>${name}</strong></td>
-              <td>${size}</td>
+              <td>${String(size).replace(' usuario(s)', '')}</td>
               <td>${lm}</td>
               <td>
                 <div class="table-actions">
