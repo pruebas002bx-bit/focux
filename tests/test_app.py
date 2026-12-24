@@ -603,15 +603,40 @@ def test_llamada_con_un_asistente(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "x")
     foto = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
     base = {"assistant_id": "a-voz", "message": "¿Qué ves?", "voz": True}
-    assert c.post("/chat/ask", json={**base, "imagen": foto}).json["reply"] == "Veo una factura."
-    assert pedidos[0]["model"] in ia.VEN_IMAGENES
-    assert pedidos[0]["messages"][-1]["content"][1]["image_url"]["url"] == foto
-    assert ia.VISTA in pedidos[0]["messages"][0]["content"] and ia.ESTILO_CHAT not in pedidos[0]["messages"][0]["content"]
+    r = c.post("/chat/ask", json={**base, "imagen": foto}).json
+    assert r["reply"] == r["vista"] == "Veo una factura."
+    ver, responder = pedidos
+    assert ver["model"] in ia.VEN_IMAGENES and ver["messages"][-1]["content"][1]["image_url"]["url"] == foto and "response_format" not in ver
+    sistema = responder["messages"][0]["content"]
+    assert responder["model"] == ia.MODELOS[0][1] and "<pantalla>\nVeo una factura." in sistema and ia.ESTILO_CHAT not in sistema
+    # Los demás de la reunión usan esa descripción, sin volver a mirar la imagen.
+    assert c.post("/chat/ask", json={**base, "vista": r["vista"]}).status_code == 200 and len(pedidos) == 3
     assert c.post("/chat/ask", json=base).status_code == 200
-    assert pedidos[1]["messages"][-1]["content"] == "¿Qué ves?" and ia.SIN_VISTA in pedidos[1]["messages"][0]["content"]
+    assert pedidos[3]["messages"][-1]["content"] == "¿Qué ves?" and ia.SIN_VISTA in pedidos[3]["messages"][0]["content"]
     for mala in ("https://interno/foto.jpg", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/jpeg;base64,PHN2Zz4=", ["x"]):
         assert c.post("/chat/ask", json={**base, "imagen": mala}).status_code == 400
-    assert len(pedidos) == 2
+    assert len(pedidos) == 4
+
+
+def test_error_de_la_ia_dice_la_causa(monkeypatch):
+    """Un modelo rechazado no significa que la clave esté mal, y un 400 se reintenta sin opciones adicionales."""
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    enviados = []
+
+    def responde(codigo):
+        def post(url, json, **_):
+            enviados.append(json)
+            return type("R", (), {"status_code": codigo, "text": "", "json": staticmethod(dict)})
+        monkeypatch.setattr(ia.requests, "post", post)
+        with pytest.raises(ia.ErrorIA) as error:
+            ia.describir_imagen("data:image/jpeg;base64,x", "¿Qué ves?")
+        return str(error.value)
+    assert "no tiene permiso para usar el modelo qwen" in responde(403)
+    assert "clave" in responde(401) and "límite" in responde(429)
+    enviados.clear()
+    assert "clave" not in responde(400)
+    assert ["reasoning_effort" in e for e in enviados] == [True, False]
 
 
 def test_voz_a_texto(monkeypatch):
@@ -621,3 +646,22 @@ def test_voz_a_texto(monkeypatch):
     assert subir(c, b"\x1aE\xdf\xa3" + b"0" * 9).json["texto"] == "Hola desde audio.webm"
     assert subir(c, b"nada").status_code == 400
     assert subir(focux.app.test_client(), b"\x1aE\xdf\xa3").status_code == 401
+
+
+def test_reunion_cada_asistente_habla_por_si_mismo():
+    asistente = {"name": "Estratega", "prompt": "Eres estratega.", "knowledge_base": ""}
+    historial = [{"sender": "user", "content": "¿Qué opinan?"}, {"sender": "ai", "nombre": "Comercial", "content": "Bajemos el precio."},
+                 {"sender": "ai", "nombre": "Estratega", "content": "Prefiero mantenerlo."}]
+    m = ia.mensajes_de_chat(asistente, historial, "¿Y entonces?", reunion=["Comercial", "Estratega"])
+    assert "otros asistentes de IA: Comercial. Tú eres Estratega" in m[0]["content"]
+    assert m[2] == {"role": "user", "content": "[Comercial]: Bajemos el precio."}
+    assert m[3] == {"role": "assistant", "content": "Prefiero mantenerlo."}
+    assert "reunión con" not in ia.mensajes_de_chat(asistente, historial, "Hola")[0]["content"]
+
+
+def test_la_ia_recuerda_la_conversacion_reciente():
+    historial = [{"sender": "user" if i % 2 == 0 else "ai", "content": f"mensaje {i} " + "x" * 200} for i in range(60)]
+    m = ia.mensajes_de_chat({"prompt": "", "knowledge_base": ""}, historial, "sigue", extra="tablero")[1:-1]
+    assert len(m) > 18 and m[-1]["content"].startswith("mensaje 59") and sum(len(x["content"]) for x in m) <= 5000
+    numeros = [int(x["content"].split()[1]) for x in m]
+    assert numeros == sorted(numeros)

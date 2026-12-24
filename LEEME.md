@@ -49,7 +49,7 @@ Las notas de la IA usan `GROQ_API_KEY`. En Chrome, Edge y Safari de computador, 
 
 ## Llamadas con los asistentes
 
-No necesitan LiveKit. La voz la pone el navegador, y la IA es la misma del chat: `GROQ_API_KEY`, con `GEMINI_API_KEY` de respaldo. Cada respuesta cuenta como un uso de IA (`IA_MAX_DIARIO`). Cuando la persona muestra algo, la IA recibe una imagen por pregunta; Focux no la guarda.
+No necesitan LiveKit. La voz la pone el navegador, y la IA es la misma del chat: `GROQ_API_KEY`, con `GEMINI_API_KEY` de respaldo. Cada respuesta cuenta como un uso de IA (`IA_MAX_DIARIO`). Cuando la persona muestra algo, un modelo que ve imágenes (`VEN_IMAGENES` en `ia.py`) la describe una vez por pregunta y con ese texto responden los asistentes; Focux no guarda la imagen. La cuenta de Groq debe tener permitido ese modelo.
 
 ## Espacio para archivos del chat
 
@@ -72,6 +72,7 @@ Las imágenes y los archivos se guardan en la base de datos, porque el disco gra
 - `chat.py`: buscar personas, solicitudes para conectarse, chats individuales, grupos y chat del tablero, con archivos, tablas y mensajes fijados. Su pantalla está en `static/chat.js`.
 - `reuniones.py`: videollamadas de los chats, permisos para entrar, notas y resumen de la IA. Su pantalla está en `static/llamada.js` y `static/llamada.css`, y `static/voz.js` pasa la voz a texto.
 - `static/rostros.js`: personajes ilustrados de los asistentes y el movimiento de la boca.
+- `static/reunion.js`: decide qué asistentes responden en una reunión.
 - `static/llamada-asistente.js`: llamadas de voz con los asistentes, que también ven la pantalla o la cámara.
 - `static/graficos.js`: tablas y gráficos del chat, y la ventana para crearlos.
 - `cambios.py`: lo que pasa al guardar un tablero (papelera, menciones, repeticiones, dependencias y automatizaciones).

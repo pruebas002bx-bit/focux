@@ -1333,6 +1333,8 @@ def ask_chat():
     imagen = data.get('imagen') if voz else None
     if imagen and not imagen_valida(imagen):
         return jsonify(success=False, message="No se pudo leer lo que estás mostrando."), 400
+    # En una reunión, la imagen se describe una vez y los demás asistentes reciben ese texto.
+    vista = str(data.get('vista') or '') if voz else ''
 
     try:
         conn = get_db_connection()
@@ -1358,8 +1360,10 @@ def ask_chat():
             conn.close()
         if not assistant:
             return jsonify(success=False, message="Asistente no encontrado."), 404
+        if imagen and not vista:
+            vista = ia.describir_imagen(imagen, message)
         if not tablero:
-            return jsonify(success=True, reply=ia.conversar(assistant, data.get('history'), message, voz=voz, imagen=imagen), acciones=[])
+            return jsonify(success=True, vista=vista, reply=ia.conversar(assistant, data.get('history'), message, voz=voz, vista=vista, reunion=data.get('reunion')), acciones=[])
         datos = tablero['board_data']
         reply, acciones = tablero_ia.conversar(
             assistant, data.get('history'), message,
@@ -1368,9 +1372,9 @@ def ask_chat():
                 'datos': (json.loads(datos) if isinstance(datos, str) else datos) or {},
                 'editable': tablero['permission_level'] == 'editor',
             },
-            data.get('hoy'), voz=voz, imagen=imagen,
+            data.get('hoy'), voz=voz, vista=vista, reunion=data.get('reunion'),
         )
-        return jsonify(success=True, reply=reply, acciones=acciones)
+        return jsonify(success=True, vista=vista, reply=reply, acciones=acciones)
     except ia.ErrorIA as e:
         return jsonify(success=False, message=str(e)), 503
     except Exception:

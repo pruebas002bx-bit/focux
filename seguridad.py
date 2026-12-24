@@ -80,7 +80,7 @@ def limitar_ia(funcion):
     @wraps(funcion)
     def envuelta(*args, **kwargs):
         quien = session.get("email") or "admin"
-        if excede_limite(f"ia:{quien}", 8, 60):
+        if excede_limite(f"ia:{quien}", 15, 60):
             return jsonify(success=False, message="Vas muy rápido. Espera un minuto antes de usar la IA otra vez."), 429
         # El plan gratuito se comparte entre todos: así una persona no lo agota.
         if excede_limite(f"ia-dia:{quien}", MAX_IA_DIARIO, 86400):

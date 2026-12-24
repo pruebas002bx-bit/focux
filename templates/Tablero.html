@@ -3173,6 +3173,7 @@
 <link rel="stylesheet" href="/static/llamada.css">
 <script src="/static/focux.js"></script>
 <script src="/static/rostros.js"></script>
+<script src="/static/reunion.js"></script>
 <script src="/static/herramientas.js"></script>
 <script src="/static/graficos.js"></script>
 <script src="/static/voz.js"></script>
@@ -7769,28 +7770,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('export-gantt-pdf-btn').addEventListener('click', exportGanttToPDF);
 
-    function findMostSuitableAssistant(message, assistants) {
-        const keywords = message.toLowerCase().split(/\s+/);
-        let bestMatch = null;
-        let highestScore = 0;
-
-        assistants.forEach(assistant => {
-            const profile = (assistant.description + ' ' + assistant.name).toLowerCase();
-            let score = 0;
-            keywords.forEach(keyword => {
-                if (keyword.length > 3 && profile.includes(keyword)) {
-                    score++;
-                }
-            });
-            if (score > highestScore) {
-                highestScore = score;
-                bestMatch = assistant;
-            }
-        });
-        return bestMatch;
-    }
-    
-    /* `llamada` llega cuando se le habla en una llamada: { imagen, alElegir }. Devuelve las respuestas. */
+    /* `llamada` llega cuando se le habla en una llamada: { imagen, para, sigue, alElegir, alResponder }. */
     async function askAssistant(userMessage, assistantsToAsk, messagesContainer, llamada = null) {
         const enReunion = messagesContainer.dataset.hilo === 'group';
         const chatHistoryKey = enReunion ? 'group' : assistantsToAsk[0].id;
@@ -7806,79 +7786,64 @@ document.addEventListener('DOMContentLoaded', () => {
             const assistant = assistantsToAsk.find(a => a.id === ultimo.assistant_id) || assistantsToAsk[0];
             const reply = propuesta.estado === 'deshecha' ? 'Listo, el tablero quedó como estaba.' : propuesta.aviso;
             appendAiChatMessage({ sender: 'ai', content: reply, assistant_id: assistant.id }, messagesContainer);
-            return [{ assistant, reply }];
+            llamada?.alResponder({ assistant, reply });
+            return;
         }
 
         const typingIndicator = appendAiChatMessage({ sender: 'ai', content: '...', escribiendo: true, assistant_id: enReunion ? null : assistantsToAsk[0].id }, messagesContainer, false);
         
-        const unifiedHistory = currentHistory.map(msg => ({ 
-            sender: msg.sender, 
-            content: msg.content + notaDePropuesta(msg.propuesta)
-        }));
-
-        let assistantsToRespond = [];
-        if (enReunion) {
-            // 1. Verificar si el usuario se dirigió a un asistente por nombre.
-            const mentionedAssistant = assistantsToAsk.find(a => userMessage.toLowerCase().includes(a.name.toLowerCase()));
-            
-            if (mentionedAssistant) {
-                assistantsToRespond.push(mentionedAssistant);
-            } else {
-                const mostSuitable = findMostSuitableAssistant(userMessage, assistantsToAsk);
-                
-                if (mostSuitable) {
-                    assistantsToRespond.push(mostSuitable);
-                } else {
-                    const randomAssistant = assistantsToAsk[Math.floor(Math.random() * assistantsToAsk.length)];
-                    assistantsToRespond.push(randomAssistant);
-                }
-            }
-        } else {
-            assistantsToRespond = assistantsToAsk;
-        }
-
-        llamada?.alElegir(assistantsToRespond[0]);
+        const turnos = currentHistory.filter(m => m.sender === 'ai' && m.assistant_id).map(m => m.assistant_id);
+        const quienes = !enReunion ? assistantsToAsk : llamada?.para ? [llamada.para] : elegirAsistentes(userMessage, assistantsToAsk, turnos);
+        const nombreDe = id => assistantsToAsk.find(a => a.id === id)?.name;
         const tableroConsultado = boardsData.find(b => b && b.id === currentBoardId);
-        const responses = await Promise.all(
-            assistantsToRespond.map(async (assistant) => {
-                try {
-                    const response = await fetch(`${API_BASE_URL}/chat/ask`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', },
-                        body: JSON.stringify({
-                            assistant_id: assistant.id,
-                            board_id: iaVeTablero() ? tableroConsultado?.id : null,
-                            hoy: fechaLocal(),
-                            message: userMessage,
-                            user_email: currentUser.email,
-                            history: unifiedHistory,
-                            ...(llamada && { voz: true, imagen: llamada.imagen })
-                        })
-                    });
-                    const data = await response.json();
-                    const reply = data.success ? (data.reply || '') : (data.message || 'No pude responder. Inténtalo de nuevo en un momento.');
-                    const propuesta = data.acciones?.length
-                        ? { boardId: tableroConsultado.id, boardName: tableroConsultado.name, acciones: data.acciones, estado: 'pendiente' }
-                        : null;
-                    return { assistant, reply, propuesta };
-                } catch (e) {
-                    console.error(e);
-                    return { assistant, reply: 'Error de conexión.' };
-                }
-            })
-        );
-        
-        typingIndicator.remove();
 
-        for (const r of responses) {
+        let vista = '';   // lo que se ve en la imagen, ya descrito para el primer asistente
+
+        // De a uno: cada asistente conoce lo que acaban de decir los demás.
+        for (const assistant of quienes) {
+            if (llamada && !llamada.sigue()) break;
+            llamada?.alElegir(assistant);
+            const r = { assistant, reply: 'Error de conexión.', propuesta: null };
+            let respondio = false;
+            try {
+                const response = await fetch(`${API_BASE_URL}/chat/ask`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', },
+                    body: JSON.stringify({
+                        assistant_id: assistant.id,
+                        board_id: iaVeTablero() ? tableroConsultado?.id : null,
+                        hoy: fechaLocal(),
+                        message: userMessage,
+                        user_email: currentUser.email,
+                        history: currentHistory.map(m => ({
+                            sender: m.sender,
+                            content: m.content + notaDePropuesta(m.propuesta),
+                            ...(enReunion && m.sender === 'ai' && { nombre: nombreDe(m.assistant_id) }),
+                        })),
+                        ...(enReunion && { reunion: assistantsToAsk.map(a => a.name) }),
+                        ...(llamada && { voz: true, ...(vista ? { vista } : { imagen: llamada.imagen }) })
+                    })
+                });
+                const data = await response.json();
+                respondio = data.success;
+                vista = data.vista;
+                r.reply = data.success ? (data.reply || '') : (data.message || 'No pude responder. Inténtalo de nuevo en un momento.');
+                if (data.acciones?.length) r.propuesta = { boardId: tableroConsultado.id, boardName: tableroConsultado.name, acciones: data.acciones, estado: 'pendiente' };
+            } catch (e) {
+                console.error(e);
+            }
             // La persona ya lo pidió: se aplica de una vez y se puede deshacer.
             if (r.propuesta) {
                 await resolverPropuesta(r.propuesta, null, aplicarPropuesta);
                 if (r.propuesta.estado !== 'aplicada') r.reply = `No pude hacer el cambio. ${r.propuesta.aviso}`;
             }
-            appendAiChatMessage({ sender: 'ai', content: r.reply, assistant_id: r.assistant.id, propuesta: r.propuesta }, messagesContainer);
+            if (assistant === quienes.at(-1) || !respondio) typingIndicator.remove();
+            const fila = appendAiChatMessage({ sender: 'ai', content: r.reply, assistant_id: assistant.id, propuesta: r.propuesta }, messagesContainer);
+            if (typingIndicator.isConnected) fila.after(typingIndicator);
+            llamada?.alResponder(r);
+            if (!respondio) break;   // sin IA o sin cupo, los demás tampoco podrían
         }
-        return responses;
+        typingIndicator.remove();
     }
 
     function startGroupChat() {
@@ -11446,10 +11411,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Llamadas de voz con los asistentes: ver static/llamada-asistente.js. Lo que se habla queda en su chat.
     const llamadaConAsistentes = iniciarLlamadaConAsistentes({
-        responder(texto, { asistentes, hilo, imagen, alElegir }) {
+        responder(texto, { asistentes, hilo, ...llamada }) {
             const caja = document.createElement('div');
             caja.dataset.hilo = hilo;
-            return askAssistant(texto, asistentes, caja, { imagen, alElegir });
+            return askAssistant(texto, asistentes, caja, llamada);
         },
         crearPropuesta,
         alEntrar: () => chatBox.classList.remove('abierto'),

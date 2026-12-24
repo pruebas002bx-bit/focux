@@ -92,7 +92,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     const puedeCompartir = Boolean(navigator.mediaDevices?.getDisplayMedia);
     const inicio = Date.now();
     let estado = 'abre', micPrendido = true, micro = null, muestra = null, turno = 0, cerrada = false;
-    let dicho = '', parcial = '', espera, panel = false, mini = false, hablando = asistentes[0], lineas = [];
+    let dicho = '', parcial = '', espera, panel = false, mini = false, hablando = asistentes[0], dirigido = null, lineas = [];
 
     const el = document.createElement('section');
     el.id = 'llamada';
@@ -106,7 +106,7 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
         <button type="button" class="ll-icono" data-hacer="achicar"></button></header>
       <div class="ll-cuerpo"><div class="ll-escena">
           <div class="ia-muestra" hidden><video autoplay playsinline muted></video><div class="b-nombre"><span></span></div></div>
-          <div class="ia-quienes">${asistentes.map(a => `<div class="ia-asistente" data-id="${e(a.id)}"><div class="ia-orbe"><div class="ia-rostro">${Rostros.dibujar(a)}</div></div><b>${e(a.name)}</b></div>`).join('')}
+          <div class="ia-quienes">${asistentes.map(a => `<div class="ia-asistente" data-id="${e(a.id)}"${enGrupo ? ` role="button" tabindex="0" aria-pressed="false" data-hacer="dirigir" title="Hablarle solo a ${e(a.name)}"` : ''}><div class="ia-orbe"><div class="ia-rostro">${Rostros.dibujar(a)}</div></div><b>${e(a.name)}</b></div>`).join('')}
             <p class="ia-estado"></p><p class="ia-subtitulo"></p><div class="ia-fila"><button type="button" class="ll-secundario" data-hacer="interrumpir" hidden>Interrumpir</button></div></div>
         </div><aside hidden><header><h3>Conversación</h3><button type="button" class="ll-icono" data-hacer="texto" aria-label="Cerrar">${ICONO.cerrar}</button></header>
           <div class="ll-panel"></div><form><input type="text" placeholder="También puedes escribir" aria-label="Escribirle al asistente" maxlength="2000" autocomplete="off"><button type="submit" aria-label="Enviar">${ICONO.enviar}</button></form></aside></div>
@@ -120,9 +120,9 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     function pintar() {
       const visible = estado === 'escucha' && !micPrendido ? 'silencio' : estado;
       $('[data-estado]').textContent = ESTADOS[visible];
-      $('.ia-estado').textContent = ESTADOS[visible];
+      $('.ia-estado').textContent = visible === 'escucha' && dirigido ? `Le hablas a ${dirigido.name}` : visible === 'escucha' && enGrupo ? 'Te escuchamos' : ESTADOS[visible];
       el.dataset.estado = visible;
-      el.querySelectorAll('.ia-asistente').forEach(x => { const suyo = ['piensa', 'habla'].includes(estado) && x.dataset.id === String(hablando.id); x.classList.toggle('activo', suyo); });
+      el.querySelectorAll('.ia-asistente').forEach(x => { const suyo = ['piensa', 'habla'].includes(estado) && x.dataset.id === String(hablando.id); x.classList.toggle('activo', suyo); if (enGrupo) { const elegido = x.dataset.id === String(dirigido?.id); x.classList.toggle('dirigido', elegido); x.setAttribute('aria-pressed', elegido); } });
       $('[data-hacer=interrumpir]').hidden = estado !== 'habla';
       const mic = $('footer [data-hacer=mic]');
       if (mic.dataset.icono !== String(micPrendido)) { mic.querySelector('svg').outerHTML = micPrendido ? ICONO.mic : ICONO.sinMic; mic.dataset.icono = micPrendido; }
@@ -238,14 +238,25 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
       anotar('Tú', texto);
       pasarA('piensa');
       const imagen = foto();
-      const respuestas = await responder(texto, { asistentes, hilo, imagen, alElegir(a) { hablando = a; pintar(); } });
-      for (const r of respuestas) {
+      let siguiente = null, fila = Promise.resolve();
+      await responder(texto, {
+        asistentes, hilo, imagen, para: dirigido,
+        sigue: () => mio === turno && !cerrada,
+        alElegir(a) { siguiente = a; if (estado === 'piensa' && mio === turno) { hablando = a; pintar(); } },
+        // Mientras uno habla, el siguiente ya está preparando su respuesta.
+        alResponder(r) { fila = fila.then(() => presentar(r)); },
+      });
+      await fila;
+      async function presentar(r) {
         if (cerrada) return;
-        hablando = r.assistant;
         anotar(r.assistant.name, r.reply, r.propuesta ? crearPropuesta(r.propuesta) : null);
         if (r.propuesta?.estado === 'aplicada' && !panel) aviso('El tablero cambió. Para volver atrás di «deshazlo» o abre Conversación.');
         if (mio !== turno) return;
+        hablando = r.assistant;
         await decir(r.reply, mio);
+        if (mio !== turno || cerrada || !siguiente || siguiente === r.assistant) return;
+        hablando = siguiente;
+        pasarA('piensa');
       }
       if (mio === turno && !cerrada) pasarA('escucha');
     }
@@ -359,11 +370,13 @@ function iniciarLlamadaConAsistentes({ pedir, avisar, ventana, responder, crearP
     }
 
     const HACER = {
+      dirigir(b) { const a = asistentes.find(x => String(x.id) === b.dataset.id); dirigido = dirigido === a ? null : a; pintar(); },
       mic() { micPrendido = !micPrendido; dicho = parcial = ''; clearTimeout(espera); if (estado === 'escucha') subtitulo(''); pintar(); revisarMicro(); },
       camara: () => mostrar('camara'), pantalla: () => mostrar('pantalla'),
       texto: () => abrirPanel(!panel), voz: ajustes, achicar: () => achicar(!mini), interrumpir, salir,
     };
-    el.addEventListener('click', ev => { const b = ev.target.closest('[data-hacer]'); if (b) HACER[b.dataset.hacer](); });
+    el.addEventListener('click', ev => { const b = ev.target.closest('[data-hacer]'); if (b) HACER[b.dataset.hacer](b); });
+    el.addEventListener('keydown', ev => { if (ev.target.matches('.ia-asistente') && ['Enter', ' '].includes(ev.key)) { ev.preventDefault(); ev.target.click(); } });
     $('aside form').addEventListener('submit', ev => {
       ev.preventDefault();
       const campo = $('aside input'), texto = campo.value.trim();
